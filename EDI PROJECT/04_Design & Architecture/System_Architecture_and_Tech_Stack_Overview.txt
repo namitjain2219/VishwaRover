@@ -1,0 +1,13 @@
+### Vishwa Rover – Prototype and Final System Architecture
+
+The primary objective of Vishwa Rover is to develop an autonomous rover capable of exploring an unfamiliar environment, generating and maintaining its own environmental map, estimating its position, planning safe routes and autonomously returning to a predefined location.
+
+Due to the limited budget of the initial prototype, we are adopting a modular and distributed computing architecture.
+
+In the prototype, an ESP32-based controller will handle sensor acquisition, wheel odometry, orientation estimation, basic occupancy-grid mapping and autonomous navigation. Wireless camera feeds and map visualization will be handled by an external laptop to reduce onboard processing costs during development. The rover will maintain a local representation of its map and will not require continuous laptop commands for its basic autonomous movement.
+
+The software will be developed using modular algorithms so that computationally intensive functions, including advanced visual processing and 3D mapping, can later be migrated to a more powerful onboard computer.
+
+In the final system, the onboard computer will independently execute mapping, localization, path planning and mission-data storage. The laptop will serve only as an optional monitoring and analysis interface.
+
+**The prototype is therefore a budget-constrained implementation and validation stage of the proposed autonomous navigation system, while the final objective remains independent onboard mapping, navigation and return-to-position capability.**

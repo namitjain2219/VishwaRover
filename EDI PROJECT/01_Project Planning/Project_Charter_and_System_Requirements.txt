@@ -1,0 +1,455 @@
+==============================================================================
+  TRUST-AWARE TERRAIN-RELATIVE NAVIGATION ROVER
+  A low-cost rover that corrects its own drift using a stored terrain map,
+  and knows when it should not trust that correction
+==============================================================================
+  Project owner : Rohit
+  Document date : 17 October 2026
+  Budget class  : about Rs 4,800 - 8,200 (estimate; see Section 8)
+  Project type  : Educational / research testbed of a flight-proven principle
+
+  How to read the labels in this document
+    [VERIFIED]   I saw this in a source during research
+    [NOT OPENED] cited by a report or search result, not opened by me
+    [ESTIMATE]   my estimate, not a sourced figure
+    [PROPOSED]   an original design choice for this project, not a published result
+
+
+------------------------------------------------------------------------------
+1. ONE-PARAGRAPH SUMMARY
+------------------------------------------------------------------------------
+On the Moon and Mars there is no GPS, so a rover has to work out where it is
+by itself. Counting wheel turns (dead reckoning) drifts, because wheels slip
+and small errors pile up. Real missions fix this by recognising the terrain
+and matching it to a map made earlier from orbit. This project builds a small
+rover that does the same thing at student scale: it estimates position from
+wheel encoders and an IMU, then corrects the drift by matching its
+downward-facing camera view to a stored map of a printed planetary-terrain
+mat. On top of this, it adds one extra, low-cost feature: a "trust gate"
+that lets the rover judge whether each map correction is reliable, plus a
+measured study of when and why the system breaks on cheap hardware.
+
+
+------------------------------------------------------------------------------
+2. PROBLEM STATEMENT (EXPLAINED)
+------------------------------------------------------------------------------
+2.1  The core problem: "Where am I?" without GPS
+
+  - GPS is not a natural feature of a planet. It is a man-made network of
+    satellites with atomic clocks, a shared time standard and a defined
+    coordinate system. None of these exist around the Moon or Mars today.
+  - Lunar navigation infrastructure is being built but is not yet fully
+    operational. ESA's Moonlight programme plans five satellites (four for
+    navigation, one for communications), with initial operations by the end
+    of 2028 and full operations by 2030. These are plans and can slip.
+    [VERIFIED: ESA press release, IOAG presentation]
+  - Mars has no near-term equivalent. Signals take minutes to reach Earth, so
+    Earth-based positioning is not practical for a moving rover.
+  - So a rover must estimate its own position.
+
+2.2  Why dead reckoning alone is not enough
+
+  Dead reckoning counts wheel rotations and tracks heading to calculate how
+  far the rover has moved. It is simple, but errors only accumulate:
+    - wheels slip on loose or sloping ground,
+    - gyros have bias drift,
+    - cheap motors and encoders have backlash and inconsistent calibration.
+  The estimate drifts further from the truth with every metre driven.
+  Spirit getting stuck in soft Mars soil is the classic example of why wheel
+  motion alone cannot be trusted.
+
+2.3  Why a stored map, and not just a list of coordinates
+
+  Coordinates are labels, not a way to find yourself. "12.3 N, 45.6 E" only
+  helps if the rover already knows its own coordinates, which is the hard
+  part. A map is the tool that lets the rover discover them:
+    - Looking at the ground and recognising "I know this crater" tells the
+      rover where it is.
+    - A map also shows what is in the way (craters, slopes, boulders), so the
+      rover can plan a safe route rather than drive in a straight line.
+    - Without a map, a 5 m position error means stopping 5 m from the target
+      without knowing it.
+    - A map made by one mission can be reused by the next.
+  Here, "stored map" means a reference picture of the ground itself, made in
+  advance and saved so the robot can compare live views against it. It is
+  not a street map with labels. In this project the map is the image of the
+  printed terrain mat; in a real mission it comes from orbital imagery.
+
+2.4  Why this is still not "solved" on cheap, real hardware
+
+  Flight systems work, but they use special hardware, high-quality orbital
+  maps and sensors a student cannot access. Low-cost setups face their own
+  problems:
+    - The map is photographed under one light, and the rover sees the ground
+      under another, so shadows and brightness change what the camera sees.
+    - A map match can be confidently wrong, and one accepted wrong fix can
+      throw the position estimate off.
+    - Cheap cameras (ESP32-CAM class) have rolling-shutter distortion, JPEG
+      compression, motion blur and variable WiFi delay.
+    - Smooth or repetitive terrain gives matching nothing reliable to lock onto.
+
+2.5  The formal problem statement for this project
+
+  "Dead reckoning on a low-cost rover drifts without bound. Map matching
+   against a stored terrain map can bound that drift, but on low-cost
+   hardware the map fixes themselves are sometimes wrong or unavailable.
+   This project builds a drift-correcting rover and answers one measured
+   question: WHERE DOES A LOW-COST MAP-RELATIVE LOCALISER BREAK, AND CAN IT
+   TELL WHEN IT HAS?"
+
+
+------------------------------------------------------------------------------
+3. HONEST POSITIONING: THIS IS INCREMENTAL, ON PURPOSE
+------------------------------------------------------------------------------
+  Research on this topic (Section 10) shows the following are already
+  established and are NOT claimed as new:
+    - Matching a camera view to a stored map to correct position
+      (NASA/JPL Mars 2020, flown).
+    - Fusing odometry/IMU with map fixes in an Extended Kalman Filter.
+    - Downward camera + stored ground-texture map (Princeton Micro-GPS,
+      Hamburg HD Ground, Navy RISE Lab ground-texture SLAM).
+    - Overhead ArUco-marker ground truth and offboard OpenCV processing.
+
+  Both independent reports I reviewed, and my own checks, reach the same
+  verdict: the system as a whole is an INCREMENTAL, EDUCATIONAL TESTBED of a
+  flight-proven principle. No specific student or hobby project matching the
+  full design was found in my searches, but that does not prove none exists.
+
+  The goal is therefore not a new algorithm. The goal is:
+      LOW COST + MEASURED, RELIABLE RESULTS + AN OPEN, REPEATABLE TESTBED.
+  This is a strength when stated openly: judges tend to respect a project
+  that says clearly what it does and does not prove.
+
+
+------------------------------------------------------------------------------
+4. THE NOVELTY FEATURE: THE "TRUST GATE"  [PROPOSED]
+------------------------------------------------------------------------------
+Idea in one line
+  Every map correction gets a trust score. The rover only accepts a
+  correction it can justify, and it records how badly things go when it
+  accepts a wrong one.
+
+Why this feature
+  It adds no hardware (software only, so zero extra cost), it targets a real
+  open problem (false-match rejection), and it produces clear measurable
+  results (detection rate, false-alarm rate, error caused).
+
+How it works (all software)
+  1. Match-quality score for every fix, built from numbers the matcher
+     already produces: inlier count, inlier ratio, spatial spread of inliers,
+     and a texture-richness score for the camera frame.
+  2. Consistency check against dead reckoning: a fix that lands far from
+     where the filter predicted, relative to its current uncertainty, is
+     flagged and not blindly applied (innovation gating in the EKF).
+  3. Texture-confidence map of the printed mat, computed in advance, so the
+     rover "knows" in advance which regions are likely to give good fixes
+     and which (smooth patches) will not. Where fixes are unlikely, it relies
+     on dead reckoning and widens its stated uncertainty.
+  4. Delayed-fix handling: frames are timestamped and a fix that arrives late
+     over WiFi is applied to the correct moment, not the current one.
+
+The measured study that goes with it (the "operating envelope")
+  Experiments run on the real rig, each producing a curve or threshold:
+    a. Speed:       fix success and accuracy versus rover speed, to find the
+                    speed limit of a cheap rolling-shutter, compressed,
+                    WiFi-streamed camera.
+    b. Lighting:    fix accuracy versus lamp angle and brightness, comparing
+                    ORB, SIFT and (optionally) a deep matcher.
+    c. Texture:     fix success versus terrain texture richness, including
+                    deliberately smooth patches.
+    d. Wrong fixes: how much navigation error one accepted bad fix causes,
+                    and how often the trust gate catches it.
+    e. Optional:    degrade the map (blur, lower resolution) to emulate the
+                    orbital-to-ground quality gap.
+
+  Final output: a one-page "operating envelope" (safe speed, lighting range,
+  minimum texture) for the rig, plus open code, parts list and dataset.
+
+Honest limits of this novelty claim
+  - Innovation-based fault detection for Kalman-filter localisation is
+    established (e.g. Arana et al.; ION NAVIGATION vol. 68 no. 4). The
+    method is not new. What may be new is the measured data on an
+    ESP32-CAM-class pipeline. I did not find such a study, but my search was
+    not exhaustive.
+  - A flat printed mat has no relief, so changing the lighting only changes
+    brightness and glare; it cannot create the shadow inversions seen at real
+    planetary scale. The lighting study is a small-scale analogue, not new
+    science. Adding clay or foam relief makes it more meaningful.
+
+
+------------------------------------------------------------------------------
+5. REAL SPACE HERITAGE (WHAT IS ACTUALLY USED, AND WHERE)
+------------------------------------------------------------------------------
+Being accurate here matters, because judges may ask. The principle appears in
+both NASA and ISRO missions, but in different roles:
+
+NASA (Mars 2020 / Perseverance)
+  - Lander Vision System (LVS): during descent, camera images were matched
+    against an onboard orbital map to find position. It used orbital HiRISE
+    imagery (~30 cm/pixel) processed into 12 m/pixel and 6 m/pixel maps for
+    coarse and fine localisation. Reported position error was under 40 m
+    relative to the map. Perseverance landed within 5 m of the LVS target
+    point on 18 February 2021. [VERIFIED: JPL Robotics page]
+  - NOTE: this ran on the landing system (the descent stage) before the
+    rover began driving.
+  - Rover side: visual odometry (using camera images to correct wheel slip)
+    has been used on NASA's Mars rovers, and Perseverance's AutoNav drives
+    itself. [from background knowledge; verify against primary papers, e.g.
+    Maimone, Cheng and Matthies, JFR 2007, before quoting details]
+  - JPL has also researched ground-level TRN for rovers, using landmarks seen
+    from the rover cross-referenced to a map to correct drift ("Topographical
+    Landmarks for Ground-Level Terrain Relative Navigation on Mars",
+    NPO-52169-1). [VERIFIED as listed; operational flight use not confirmed]
+  - JPL/UMN research on fusing IMU data with mapped landmarks in an EKF
+    (Trawny, Mourikis, Roumeliotis et al., 2007; Mourikis et al., 2009) is
+    the closest published match to this project's filter design. [VERIFIED]
+
+ISRO (Chandrayaan-3)
+  - ISRO stated that the Lander Position Detection Camera (LPDC) images help
+    the lander find its latitude and longitude by matching against an onboard
+    Moon reference map. The Lander Hazard Detection and Avoidance Camera was
+    developed by ISRO's Space Applications Centre. [VERIFIED at press-release
+    level only; I found no technical paper confirming algorithm details]
+  - NOTE: this was on the lander during descent, not on the Pragyan rover.
+
+Safe way to say it in a presentation
+  "The same principle, matching camera images to a stored map to fix
+   position, was used in NASA's Perseverance landing system and ISRO's
+   Chandrayaan-3 lander, and visual navigation is used on Mars rovers. This
+   project scales the idea down to a low-cost ground rover."
+  Do NOT say the prototype is equivalent to flight equipment.
+
+
+------------------------------------------------------------------------------
+6. SYSTEM DESIGN
+------------------------------------------------------------------------------
+Hardware (rover)
+  - ESP32 dev board: motor control, encoders, IMU, telemetry
+  - ESP32-CAM, downward-facing, with enclosed LED ring for steady light
+  - MPU6050 IMU, 2 DC motors with encoders, motor driver, 18650 battery pack
+
+Software (laptop, Python + OpenCV)
+  - Frame receiver and camera calibration
+  - Map matcher: ORB/SIFT features + RANSAC against the map mosaic
+  - Trust gate (Section 4)
+  - Extended Kalman Filter: encoders + IMU prediction, map-fix correction
+  - Dashboard and logger comparing estimate against ground truth
+  - Stretch only: hazard detection and A* replanning
+
+Data flow
+  ROVER (ESP32 / ESP32-CAM)  --WiFi-->  LAPTOP
+    encoders, IMU, camera frames          calibrate -> match to map ->
+                                          trust gate -> EKF -> dashboard
+  LAPTOP  --WiFi-->  ROVER (drive commands)
+
+Ground truth (free)
+  Overhead phone camera tracking an ArUco marker on the rover. Accuracy is
+  roughly centimetre-level at best [ESTIMATE], which limits how small an
+  error can credibly be claimed. This limit is stated in the results.
+
+Terrain mat
+  About 1.0 x 0.8 m printed from real planetary imagery (NASA HiRISE for Mars
+  or LRO for the Moon; check NASA media usage guidelines for the specific
+  image). Choose texture-rich regions (craters, ridges, rocks), print on
+  matte material to avoid glare, and add ArUco markers at the edges.
+
+
+------------------------------------------------------------------------------
+7. BUILD PLAN AND MILESTONES (about 12 weeks)
+------------------------------------------------------------------------------
+  v0.0  Map matching proof, no robot. Hand-held phone photos at ~15-20 cm
+        height are located on the map with measurable error.
+        DECISION GATE: if success is below roughly 80-90%, fix terrain
+        texture or camera geometry before building anything else.
+  v0.1  Rover drives and logs consistent encoder and IMU data.
+  v0.2  Dead reckoning vs ground truth: drift-vs-distance plots, 10+ runs.
+  v0.3  Live ESP32-CAM frames matched to the map at a usable fix rate.
+  v0.4  EKF fusion + trust gate: corrected error stays bounded while
+        dead-reckoning error grows.
+  v0.5  Operating-envelope experiments (speed, lighting, texture, wrong
+        fixes). Stretch: hazard avoidance with A*.
+
+Scope rule: lock the minimum demo (drift vs corrected vs ground truth, with
+RMSE) before adding stretch items. Clear numbers beat a half-working planner.
+
+
+------------------------------------------------------------------------------
+8. LOW-COST BUDGET  [ESTIMATE unless marked]
+------------------------------------------------------------------------------
+  ESP32-CAM (AI-Thinker)            Rs 599 - 699   [VERIFIED: Robocraze, KSP]
+  ESP32 dev board                   ~Rs 400        [VERIFIED: KSP Electronics]
+  Chassis (2WD or 3D-printed)       Rs 600 - 1,000
+  2 motors with encoders            Rs 800 - 1,400
+  Motor driver                      Rs 150 - 300
+  MPU6050 IMU                       Rs 150 - 250
+  2x18650 + holder + charger        Rs 600 - 900
+  Buck converter, wires, headers    Rs 300 - 500
+  Printed terrain mat               Rs 500 - 1,500 (get a quote)
+  Foam/clay craters and boulders    Rs 200 - 400
+  Miscellaneous                     Rs 500 - 800
+  ----------------------------------------------------------
+  TOTAL                             about Rs 4,800 - 8,200
+
+  Cost-saving choices: laptop does all processing (no onboard computer),
+  phone and free ArUco markers for ground truth, open-source software only.
+  Buy the ESP32-CAM only after v0.0 passes. Upgrade path if WiFi streaming
+  proves unreliable: Raspberry Pi Zero 2 W.
+
+
+------------------------------------------------------------------------------
+9. VALIDATION: WHAT WILL BE MEASURED
+------------------------------------------------------------------------------
+  - Position RMSE with and without map correction, over at least 10 runs
+  - Map-fix success rate (%)
+  - Final position error after a fixed path
+  - Trust gate: detection rate, false-alarm rate, error caused by accepted
+    wrong fixes
+  - Fix quality vs speed, lighting and texture (the operating envelope)
+  - End-to-end latency from frame capture to applied correction
+  Targets (for example, the success rate at v0.0) are set after the first
+  measurements rather than promised in advance.
+
+Live demonstration
+  The rover drives across the mat. The screen shows three live traces: pure
+  dead reckoning drifting away, the map-corrected estimate, and ground truth.
+  The trust gate is shown rejecting a deliberately bad fix (for example, with
+  the camera briefly covered or a smooth patch under it).
+
+
+------------------------------------------------------------------------------
+10. RESEARCH REFERENCES
+------------------------------------------------------------------------------
+Tags show how far I checked each one.
+
+A. Space missions and agencies
+  1. JPL Robotics, "Terrain Relative Navigation" (Mars 2020 LVS) [VERIFIED]
+     robotics.jpl.nasa.gov/what-we-do/flight-projects/mars-2020-rover/
+     terrain-relative-navigation
+  2. Johnson et al., "The Lander Vision System for Mars 2020 Entry Descent and
+     Landing," NASA NTRS 20190025658 [NOT OPENED]
+  3. Cheng et al., "Implementation of a Map Relative Localization System for
+     Planetary Landing," J. Guidance, Control, and Dynamics, 2023
+     (doi 10.2514/1.G006780) [NOT OPENED]
+  4. NASA NTRS 20100010934, "Mapped Landmark Algorithm for Precision Landing"
+     [VERIFIED as listed]
+  5. NASA/JPL, "Topographical Landmarks for Ground-Level Terrain Relative
+     Navigation on Mars," NPO-52169-1 (software.nasa.gov) [VERIFIED as listed]
+  6. NASA NTRS 20210023848, "Building Maps for TRN Using Blender" [VERIFIED as
+     listed]
+  7. ISRO Chandrayaan-3 LPDC and LHDAC: PTI press report, 22 Aug 2023
+     [VERIFIED at press-release level]
+  8. Maimone, Cheng, Matthies, "Two Years of Visual Odometry on the Mars
+     Exploration Rovers," J. Field Robotics, 2007 [from background knowledge;
+     verify before citing]
+  9. ESA Moonlight programme press release and IOAG status presentation
+     (Cislunar 2026); NASA LunaNet/LCRNS briefing, ICG, June 2024 [VERIFIED]
+
+B. Filtering and navigation
+  10. Trawny, Mourikis, Roumeliotis et al., "Vision-aided inertial navigation
+      for pin-point landing using observations of mapped landmarks," Journal
+      of Field Robotics, 2007 [VERIFIED]
+  11. Mourikis et al., "Vision-aided inertial navigation for spacecraft entry,
+      descent, and landing," IEEE Trans. Robotics, 2009 [VERIFIED]
+  12. Arana, Hafez, Joerger, Spenko, "Integrity monitoring for Kalman
+      filter-based localization" (innovation-based fault detection)
+      [search result seen]
+  13. ION NAVIGATION vol. 68 no. 4: particle-filter integrity monitoring with
+      camera map matching (navi.ion.org) [search result seen]
+
+C. Ground-texture localisation (downward camera + stored map)
+  14. Zhang, Finkelstein, Rusinkiewicz, "Robust Low-Cost Global Localization
+      from Ground Texture" (Micro-GPS), ICRA 2019, Princeton, arXiv 1710.10687
+      [VERIFIED]
+  15. Schmid et al., HD Ground database, ICRA 2022 (Univ. of Hamburg)
+      [VERIFIED to exist]
+  16. Schmid, "Features for Ground Texture Based Localization - A Survey,"
+      arXiv 2002.11948 [VERIFIED to exist]
+  17. Schmid, "Ground Texture Based Localization Using Compact Binary
+      Descriptors," arXiv 2002.11061 [VERIFIED to exist]
+  18. Navy RISE Lab, ground-texture SLAM (github.com/Navy-RISE-Lab/
+      ground-texture-slam) [search result seen]
+
+D. Failure modes (motion, lighting, intermittent fixes)
+  19. Mustaniemi et al., inertial deblurring for feature matching,
+      arXiv 1805.08542 [search result seen]
+  20. MIT thesis, "Illumination-Robust Terrain Relative Navigation for
+      Planetary Descent" (dspace.mit.edu/handle/1721.1/165184)
+      [search result seen]
+  21. JPL poster, "Robust Machine Learning for Autonomous Visual Navigation
+      Under Variable Illumination Conditions" [search result seen]
+  22. Sinopoli et al., "Kalman filtering with intermittent observations,"
+      IEEE Trans. Automatic Control, 2004 [search result seen]
+
+E. Open-source tools
+  23. OpenCV (ORB, SIFT, ArUco, camera calibration)
+  24. cra-ros-pkg/robot_localization (ROS EKF/UKF reference) [NOT OPENED]
+
+Before submitting a formal report, open each source marked [NOT OPENED],
+[search result seen] or [from background knowledge], and confirm the title,
+authors, year and any figure you quote.
+
+
+------------------------------------------------------------------------------
+11. LIMITATIONS VS. THE REAL SYSTEM (STATE THESE UP FRONT)
+------------------------------------------------------------------------------
+  - Flat, indoor, planar scene: no altimeter, no velocimeter, no orbital
+    imagery, no radiation-hardened computer, no real regolith.
+  - Hard floor does not reproduce wheel slip on sand or soft soil.
+  - A top-down camera at constant height avoids the scale and perspective
+    gap between orbital images and a rover's oblique view.
+  - Ground truth is only about centimetre-accurate, so small errors cannot be
+    claimed with confidence.
+  - Flight-grade performance is not claimed. The project demonstrates the
+    principle and measures how it behaves on cheap hardware.
+
+
+------------------------------------------------------------------------------
+12. FUTURE EXTENSIONS
+------------------------------------------------------------------------------
+  - Hazard detection (craters, boulders) with A* replanning
+  - Optical-flow sensor (e.g. PMW3901) for relative motion
+  - Onboard compute (Raspberry Pi Zero 2 W) in place of the laptop
+  - Physical terrain relief (clay/foam) for a more meaningful lighting study
+  - A sand or gravel bed to study wheel slip
+  - Comparison with a modern deep-learning matcher (needs a GPU)
+
+
+------------------------------------------------------------------------------
+13. 30-SECOND PITCH
+------------------------------------------------------------------------------
+  "The Moon and Mars have no GPS, so rovers must find their own position.
+   Counting wheel turns drifts, so real missions also match camera images to
+   a stored map. NASA's Perseverance and ISRO's Chandrayaan-3 landers used
+   this idea during landing. I built a rover for under Rs 8,200 that does the
+   same on a printed Mars terrain mat. It shows the drift, shows the
+   correction, and adds a trust gate that decides whether a correction is
+   believable. I also measured where it fails: how fast it can move, how much
+   the lighting can change, and how smooth the ground can be. It is an
+   incremental, open testbed, and I can tell you exactly what it does and
+   does not prove."
+
+
+------------------------------------------------------------------------------
+14. LIKELY JUDGE QUESTIONS
+------------------------------------------------------------------------------
+  Q: Is this new?
+  A: The principle is not new, and I say so. The contribution is a low-cost,
+     open testbed and measured data on how and when it fails, plus a trust
+     gate that detects bad fixes.
+
+  Q: Why not just use GPS or coordinates?
+  A: There is no GPS on the Moon or Mars, and coordinates only help if you
+     already know your position. The map is what lets the rover discover it.
+
+  Q: How is this different from the Mars 2020 system?
+  A: That system ran on dedicated flight hardware during descent with orbital
+     maps and extra sensors. This is a ground rover on a printed mat with a
+     Rs 600 camera. It demonstrates the principle, not equivalence.
+
+  Q: What happens if a map match is wrong?
+  A: The trust gate scores each fix, rejects inconsistent ones, and I measured
+     how much error one accepted wrong fix causes.
+
+==============================================================================
+  END OF DOCUMENT
+==============================================================================

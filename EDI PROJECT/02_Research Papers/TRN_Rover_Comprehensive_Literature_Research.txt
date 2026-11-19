@@ -1,0 +1,889 @@
+##############################################################
+COMPLETE RESEARCH FILE
+Project: Low-cost rover with terrain-relative (map-matching) navigation
+Compiled: October 17, 2026
+##############################################################
+
+CONTENTS
+  PART A  Project description and research goal
+  PART B  My research: sources checked, findings, verification results
+  PART C  The six problem statements (PS-1 to PS-6) and how each held up
+  PART D  Explanation: what a "stored map" means
+  PART E  Report 1 (research report you provided), verbatim
+  PART F  Report 2 (research report you provided), verbatim
+  PART G  Your original research brief, verbatim
+  PART H  Source list (links)
+
+LABEL KEY
+  [VERIFIED]    I saw this in a source during this conversation
+  [NOT OPENED]  Cited by a report or search result; I did not open it
+  [INFERENCE]   My reasoning, not a sourced fact
+  Absence of search results is NOT proof that something does not exist.
+
+
+##############################################################
+PART A: PROJECT DESCRIPTION AND RESEARCH GOAL
+##############################################################
+
+PROJECT (Project 1)
+A low-cost wheeled rover that estimates its position by dead reckoning
+(wheel encoders + IMU), then corrects drift by matching its downward-
+facing camera image to a stored reference map of a printed planetary-
+terrain mat. An Extended Kalman Filter fuses the two. Ground truth comes
+from an overhead phone camera tracking an ArUco marker. Later stages add
+hazard detection and A* path planning.
+
+Planned hardware: ESP32 + ESP32-CAM (WiFi streaming), MPU6050 IMU, DC
+motors with encoders, laptop running Python/OpenCV.
+Inspiration: NASA/JPL Mars 2020 Lander Vision System and rover visual
+odometry.
+Budget: about Rs 5,000-9,000 (estimate).
+
+RESEARCH QUESTIONS
+  A. What solutions already exist?
+  B. How unique is this project?
+  C. What problems in this area are still unsolved?
+
+
+##############################################################
+PART B: MY RESEARCH
+##############################################################
+
+B1. SPACE HERITAGE (VERIFIED)
+
+Mars 2020 Lander Vision System (JPL Robotics page) [VERIFIED]
+- JPL describes LVS as representative of the state of the art in
+  map-relative localization for terrain relative navigation (TRN).
+- Orbital HiRISE imagery (~30 cm/pixel) is processed into maps at two
+  resolutions, 12 and 6 m/pixel, for coarse and fine localization.
+- Onboard altitude and attitude knowledge are used to project descent
+  images onto the ground plane and resample them to the map's
+  orientation and scale. They are then registered to the map with
+  traditional 2-D template matching.
+- Coarse mode: 15 landmarks matched across 3 images, using 128x128
+  templates against 1024x1024 search windows with a frequency-domain
+  correlator. Fine mode: up to 150 landmarks per image, 15x15 templates
+  in 100x100 windows (spatial correlator), fused with IMU data.
+- Reported position error under 40 m relative to the map. Perseverance
+  landed within 5 m of the point targeted by LVS on February 18, 2021.
+- Status: FLEW.
+
+ISRO Chandrayaan-3 [VERIFIED at press-release level]
+- ISRO said the Lander Position Detection Camera (LPDC) images help the
+  lander determine its latitude and longitude by matching against an
+  onboard Moon reference map. The Lander Hazard Detection and Avoidance
+  Camera (LHDAC) was developed by ISRO's Space Applications Centre.
+- I found no technical paper to confirm algorithm details.
+- Report 1's extra detail ("corrects inertial drift before hazard
+  detection") and its ResearchGate link were NOT verified.
+
+NASA/JPL EKF fusion of IMU and mapped landmarks [VERIFIED]
+- Trawny, Mourikis, Roumeliotis et al., "Vision-aided inertial
+  navigation for pin-point landing using observations of mapped
+  landmarks," Journal of Field Robotics, 2007. The estimator combines
+  IMU data with mapped-landmark observations; tested in a parachute drop
+  test and field tests.
+- Mourikis et al., "Vision-aided inertial navigation for spacecraft
+  entry, descent, and landing," IEEE Transactions on Robotics, 2009.
+  (Report 1 mixed the title of the first with the author/year of the
+  second. Both exist.)
+
+NASA technical reports found in search [VERIFIED as listed]
+- Mapped Landmark Algorithm for Precision Landing (NTRS 20100010934):
+  FFT map matching of a large template plus mapped landmark refinement;
+  uses multiple landmarks per image to detect and eliminate bad matches.
+- Topographical Landmarks for Ground-Level Terrain Relative Navigation
+  on Mars (NPO-52169-1, software.nasa.gov): rover bearing measurements
+  to landmarks, cross-referenced to a map, to correct drift in visual
+  odometry. Catalogue lists release type "Open Source". Download
+  availability and license NOT checked.
+- Building Maps for TRN Using Blender (NTRS 20210023848): open-source
+  workflow for generating reference maps under variable lighting,
+  validated against Blue Origin New Shepard flights (Oct 2020, Aug 2021)
+  under NASA's SPLICE project.
+
+
+B2. THE KEY FINDING: GROUND-TEXTURE LOCALIZATION [VERIFIED]
+
+"Downward camera + stored map" is already an established research area
+outside space.
+
+- Micro-GPS (Princeton; Zhang, Finkelstein, Rusinkiewicz; ICRA 2019):
+  downward-facing camera locates a ground patch in a precomputed
+  database; reported accuracy of a few millimetres, indoors and
+  outdoors. Uses a light shield and LED ring for controlled lighting.
+  Code and datasets released.
+  (Correction: I earlier said CMU. It is Princeton.)
+- HD Ground database (Schmid et al., Hamburg, ICRA 2022): covers global
+  localization, localization with an approximate prior pose, and
+  relative localization.
+- Schmid, "Features for Ground Texture Based Localization - A Survey"
+  (arXiv 2002.11948) and "Ground Texture Based Localization Using
+  Compact Binary Descriptors" (arXiv 2002.11061).
+- Schmid, "Model-Based Parameter Optimization for Ground Texture Based
+  Localization Methods" (arXiv 2109.01559): a model predicting success
+  rates.
+- Schmid dissertation (Frankfurt, 2023): notes that all ground texture
+  localization methods have reliability issues in some conditions.
+- Navy RISE Lab: monocular ground-texture SLAM, code on GitHub
+  (Navy-RISE-Lab/ground-texture-slam).
+
+Consequence: novelty cannot rest on the stored-map-plus-downward-camera
+idea itself.
+
+
+B3. OTHER EXISTING WORK FOUND
+
+- Deep-feature template matching for TRN over UAV maps (sapi.bntu.by).
+  Only a search excerpt was read.
+- Open-source: rmeertens/localise_on_mars (educational OpenCV
+  reproduction of descent-image-to-map matching) [NOT OPENED];
+  geromidg/GA_SLAM (elevation-map matching for planetary rover SLAM)
+  [NOT OPENED]; cra-ros-pkg/robot_localization (ROS EKF/UKF package)
+  [NOT OPENED].
+- No specific student or hobby project matching the full design
+  (low-cost rover + printed planetary mat + ESP32-CAM + EKF drift
+  comparison + overhead ArUco ground truth) was found in my searches.
+  This is NOT proof that none exists.
+
+
+B4. LUNAR / MARS NAVIGATION INFRASTRUCTURE (why no GPS) [VERIFIED]
+
+- ESA Moonlight programme: five satellites (four navigation, one
+  communications), three ground stations. Lunar Pathfinder relay
+  satellite planned to begin operations in 2026. Initial operations by
+  end of 2028, full operations by 2030 (plans; can slip). First lunar
+  navigation interoperability tests planned for 2029.
+- LunaNet: framework of standards for lunar communication and
+  navigation, developed with NASA and JAXA. NASA's own effort (LCRNS)
+  had an initial operating phase described for around September 2026 in
+  a June 2024 briefing; whether that held was NOT confirmed.
+- Artemis 2: Orion was out of contact for about forty minutes behind the
+  Moon (reported by IO+, April 7, 2026). Cite an underlying NASA/ESA
+  source in any formal report.
+- Reasons no GPS exists there: no constellation, no shared time and
+  coordinate system, few missions to justify cost, lunar far side has no
+  line of sight to Earth, Mars is far with minutes of signal delay.
+
+
+B5. PRICE CHECK (India) [VERIFIED only for these]
+- ESP32-CAM: Robocraze lists from Rs 599; KSP Electronics lists the
+  AI-Thinker ESP32-CAM at Rs 699; an Indiamart seller lists Rs 699.
+- ESP32 30-pin dev board: about Rs 400 (KSP Electronics).
+- Zbotic articles quote ESP32-CAM at Rs 350-600 (blog estimate).
+- All other prices in the project plan are my estimates, unverified.
+
+
+B6. UNIQUENESS ASSESSMENT (my conclusion)
+
+Not novel:
+- Map matching to correct drift (NASA/JPL, flown)
+- Visual odometry + EKF (standard robotics)
+- Downward camera + stored ground map (ground-texture localization)
+- Overhead ArUco ground truth, offboard OpenCV processing
+
+Overall verdict (agreed by both reports and by me):
+INCREMENTAL / educational testbed of a flight-proven principle.
+Value lies in a specific measured question, not in the architecture.
+
+Possible remaining contributions (all unconfirmed as gaps):
+- Measured failure envelope on low-cost (ESP32-CAM-class) hardware
+- Whether the system can detect its own wrong fixes
+- Illumination study using physical terrain relief (see PS-3)
+- Open, reproducible low-cost testbed and dataset
+
+
+B7. OPEN PROBLEMS (from reports and my checks)
+ 1. Illumination / sun-angle mismatch between map and live view
+ 2. Low-texture or repetitive terrain
+ 3. Cross-modal / cross-resolution matching (orbital to ground)
+ 4. Limited onboard compute
+ 5. Wheel slip on soft terrain
+ 6. False-match rejection
+ 7. Delayed measurement fusion (WiFi latency)
+ 8. Verification and validation of autonomy
+ 9. Long-range drift and map coverage
+(A fuller discussion is in the earlier file trn_rover_project_notes.txt.)
+
+
+B8. CHECKS ON THE TWO REPORTS
+
+Report 1 (first report)
+- Mostly plausible content, but the evidence is weaker: several links
+  point to ResearchGate or loosely matched papers.
+- "Dozens of university projects have built this exact architecture"
+  is unsupported by anything it cited.
+- Mourikis/Trawny citation conflated (see B1).
+- Its proposed single research question (adaptive covariance gating)
+  is standard Kalman practice; the contribution would be the measured
+  answer, not the existence of gating.
+
+Report 2 (second report)
+- Mostly primary sources (NASA NTRS, JPL, AIAA, arXiv, GitHub).
+- States plainly that its search was limited.
+- JPL TRN page claim [VERIFIED]. Schmid ground-texture survey [VERIFIED
+  to exist]. Other entries NOT OPENED by me.
+- Did not highlight Micro-GPS directly, although it listed the survey.
+
+
+##############################################################
+PART C: THE SIX PROBLEM STATEMENTS
+##############################################################
+
+Each is a question to answer, not a solution.
+
+PS-1: CAN THE ROVER KNOW WHEN IT IS WRONG?
+Problem: A map match can be confidently incorrect. How much navigation
+error does one wrong-but-accepted fix cause, and can a low-cost system
+reliably detect that its own position estimate has become untrustworthy,
+using only data it already has?
+Counts as an answer: detection rate, false-alarm rate, error caused
+before detection.
+Literature check: OVERLAP HIGH ON THE METHOD.
+- Arana, Hafez, Joerger, Spenko: integrity monitoring for Kalman-filter
+  localization with innovation-based fault detection, including faulty
+  data association (par.nsf.gov/biblio/10203878; experts.arizona.edu).
+- ION NAVIGATION vol. 68 no. 4: particle-filter integrity monitoring
+  with camera map-matching (navi.ion.org).
+- Schmid: model predicting ground-texture localization success rates.
+What may remain: measured data on harm from one accepted false fix on
+cheap hardware, and whether simple match-quality numbers predict actual
+error. Not found in my search; search was not exhaustive.
+
+PS-2: WHAT IS THE SPEED LIMIT OF A CHEAP CAMERA FOR MAP-RELATIVE
+NAVIGATION?
+Problem: A rolling-shutter, compressed, wirelessly streamed camera
+degrades as the rover moves faster. At what speed does reliable map
+localization break down, and which degradation (blur, compression,
+shutter skew, latency) is responsible?
+Counts as an answer: measured fix-quality vs speed curve with causes
+separated.
+Literature check: OVERLAP MODERATE.
+- Micro-GPS already tested motion blur by varying robot speed with a
+  lowered shutter speed; reported reasonable success under moderate blur.
+- Inertial deblurring for feature matching (Mustaniemi et al.,
+  arXiv 1805.08542); unified rolling-shutter and blur model (Comport,
+  HAL hal-01357360).
+- Schmid's compact-descriptor paper notes latency matters (a 200 ms
+  delay at 10 km/h means over 0.5 m of motion).
+What may remain: combined breakdown for an ESP32-CAM-class pipeline
+(rolling shutter + JPEG + WiFi latency). No such study found.
+
+PS-3: HOW FAR CAN ILLUMINATION CHANGE BEFORE THE MAP STOPS WORKING?
+Problem: The map was made under one lighting condition and the rover
+operates under another. How does position accuracy degrade as light
+direction and intensity depart from the map's, and where is the failure
+threshold?
+Counts as an answer: degradation curves and a threshold, ideally
+compared across matching approaches.
+Literature check: OVERLAP VERY HIGH AT PLANETARY SCALE.
+- MIT thesis, "Illumination-Robust Terrain Relative Navigation for
+  Planetary Descent": performance degrades under large sun-azimuth
+  changes because terrain-induced shading inversions break photometric
+  consistency.
+- JPL funded task, "Robust Machine Learning for Autonomous Visual
+  Navigation Under Variable Illumination Conditions" (LoFTR on lunar and
+  Mars imagery).
+- Georgia Tech: illumination-invariant features for the lunar south
+  pole.
+- KTH/JAXA (IAC 2021): log-polar multi-level matching for lunar landing
+  under severe illumination (SLIM context).
+[INFERENCE] A flat printed mat has no relief, so changing the light
+cannot create shading inversion; it only changes brightness and glare.
+This statement is only meaningful with a physical 3D terrain model.
+Even then it is a small-scale analogue, not new science.
+
+PS-4: HOW DOES THE GAP BETWEEN MAP AND LIVE IMAGERY LIMIT ACCURACY?
+Problem: Real missions match orbital imagery to a ground-level view,
+which differ in resolution, contrast and appearance. How does a
+controlled mismatch (lower-resolution map, rendered rather than
+photographed map, different contrast) reduce localization accuracy?
+Counts as an answer: accuracy vs mismatch level.
+Literature check: OVERLAP MODERATE.
+- NASA Blender map-generation work (NTRS 20210023848).
+- JPL illumination task includes matching across different orbital
+  cameras.
+What may remain: controlled degradation curves on a low-cost rig.
+Plausible but unconfirmed.
+[INFERENCE] Resolution mismatch can be emulated digitally by
+downsampling or blurring the map. LVS handles scale using known
+altitude; on a rig the camera height is known.
+
+PS-5: HOW OFTEN MUST THE ROVER RECEIVE A FIX?
+Problem: For a given drift rate, fix reliability and fix coverage, what
+is the minimum fix availability needed to keep position error under a
+stated tolerance?
+Counts as an answer: measured relationship between fix availability and
+bounded error.
+Literature check: OVERLAP HIGH IN THEORY.
+- Sinopoli et al., "Kalman filtering with intermittent observations,"
+  IEEE Trans. Automatic Control, 2004: a critical arrival rate beyond
+  which expected error covariance becomes unbounded.
+- Mo and Sinopoli (arXiv 1005.2442); Shi, Epstein, Murray (IEEE TAC
+  2010); a critique of the significance of the critical value
+  (arXiv 0906.1637).
+[INFERENCE] The theory assumes linear systems and random independent
+losses. Fix loss on terrain is bursty and texture-dependent. Measuring
+that on real hardware is educational more than novel.
+
+PS-6: WHAT HAPPENS WHEN THE FIX IS LOST?
+Problem: When the rover crosses blank terrain or is moved unexpectedly,
+how long can dead reckoning keep it recoverable, and how does the
+uncertainty of the current estimate relate to the cost and success of
+re-finding position on the map?
+Counts as an answer: re-acquisition success vs elapsed drift, and its
+compute cost.
+Literature check: OVERLAP HIGH. Global localization from a single
+ground image with no prior is the core of Micro-GPS-style methods.
+HD Ground evaluates global, prior-pose and relative localization.
+Schmid's dissertation notes remaining reliability issues.
+This is the weakest standalone statement.
+
+RANKING AFTER VERIFICATION (my judgement, not a sourced fact)
+  1. PS-2  hardware-specific, measurable, least duplicated in what I found
+  2. PS-1  method established; empirical data on your pipeline may not be
+  3. PS-3  only with physical terrain relief
+  4. PS-4  reasonable supporting experiment
+  5-6. PS-5, PS-6  mostly covered; use only as supporting experiments
+
+POSSIBLE COMBINED QUESTION (offered, not yet written up)
+PS-1 + PS-2 + PS-3 combine into one question: where does a low-cost
+map-relative localizer break, and can it tell?
+
+
+##############################################################
+PART D: WHAT "STORED MAP" MEANS
+##############################################################
+
+A stored map here is a reference picture of the ground, made in advance
+and saved so the robot can compare against it later. It is not a street
+map with roads and labels. It is an image (or a database of image
+features) of the surface itself.
+
+How Micro-GPS builds one:
+1. Database images of the ground are captured as a preprocessing step
+   and stitched into a globally consistent map.
+2. Local features (distinctive keypoints) are extracted and stored in a
+   database.
+3. Later, the robot's downward camera takes a new picture and the
+   software looks for those keypoints in the database. Where they match,
+   the robot knows where it is on the map.
+
+In your project: the stored map is the image of the printed terrain mat.
+You print it yourself, so you already know the whole picture and where
+every part sits. In a real mission the map comes from orbit (for Mars
+2020, HiRISE imagery processed into maps at two resolutions). Your
+printed mat plays the role of that orbital map.
+
+Why it matters for novelty: this overall approach is already known, so
+the novelty must come from your question (how it fails, when it can
+tell it is wrong), not from the stored-map idea.
+
+
+##############################################################
+PART E: REPORT 1 (provided by you), VERBATIM
+##############################################################
+
+### 1. Executive summary
+
+Dead reckoning fused with 2D image-to-map matching via Extended Kalman Filter is a solved, foundational textbook concept in mobile robotics and aerospace entry, descent, and landing. The proposed setup is not novel in its architecture or formulation; it acts as a low-cost terrestrial analog testbed reproducing mature principles on consumer hardware. In planetary rovers, true terrain-relative navigation is generally performed either in descent descent stages or via forward-looking visual odometry and digital elevation model matching rather than downward floor-mat cross-correlation. The primary unsolved challenges in this domain involve extreme illumination differences, scale-invariant cross-modal matching, untextured terrain, wheel slip in soft regolith, and compute-constrained outlier gating.
+
+---
+
+### 2. Existing solutions table
+
+| Category | Title | Year | Link | What it does | Similarity to project | Limitations |
+| --- | --- | --- | --- | --- | --- | --- |
+| **1. Flight-proven (FLEW)** | Lander Vision System on Mars 2020 Perseverance (Johnson et al.) | 2020 | [NASA NTRS](https://ntrs.nasa.gov/citations/20210010726) | Matches descent descent imagery against pre-stored orbital maps to compute map-relative position fixes during parachute descent. | Similar conceptual objective (absolute image-to-map correlation) | High-altitude aerial descent; requires dedicated FPGA hardware architectures; operates at scale changes of kilometers to hundreds of meters. |
+| **1. Flight-proven (FLEW)** | Smart Lander for Investigating Moon (SLIM) Vision-Based Navigation (JAXA) | 2024 | [JAXA SpaceOps](https://publications.spaceops.org/2025/download_by_id.php?id=0078) | Crater-matching algorithm matching real-time descent images to an onboard crater catalog for pinpoint lunar touchdown. | Loosely related (discrete landmark matching vs continuous surface matching) | Specialized exclusively for impact craters; requires pre-extracted parametric databases; not applicable to general unstructured texture. |
+| **1. Flight-proven (FLEW)** | Chandrayaan-3 Lander Position Detection Camera (LPDC/ISRO) | 2023 | [ISRO / ResearchGate](https://www.researchgate.net/publication/379403197_An_Approach_for_Chandrayaan-3_Lander_Hazard_Detection_and_Avoidance) | Matches descent images with pre-stored lunar orbital images to correct inertial drift before hazard detection. | Similar (template/correlation matching against stored map) | Descent-only sensor; rigid pre-stored resolution levels; non-real-time offboard verification pipeline. |
+| **2. Academic research** | Downward-Facing Optical Flow and Visual Odometry for Ground Vehicles (Various / e.g. Ansalone et al.) | 2014 | [UniRoma1 Archive](https://iris.uniroma1.it/bitstream/11573/944194/1/Ansalone_preprint_experimental-results_2015.pdf) | Uses downward cameras over simulated terrain testbeds to measure velocity or ground displacement fused with inertial measurements. | Similar (downward optical sensor over synthetic surface) | Most ground rover academic setups perform relative optical flow rather than continuous global absolute image-to-map registration. |
+| **2. Academic research** | Vision-Aided Inertial Navigation for Pinpoint Landing (Mourikis et al.) | 2009 | [IEEE Transactions / ResearchGate](https://www.researchgate.net/publication/220648119_Vision-aided_inertial_navigation_for_pin-point_landing_using_observations_of_mapped_landmarks) | EKF-based mathematical framework tightly fusing mapped visual landmarks with IMU for spacecraft and ground vehicles. | Exact algorithmic match (EKF state vector containing pose and drift) | Highly compute-heavy covariance operations; relies on feature tracking stability and assumed Gaussian error models. |
+| **3. Open-source code** | Robot Localization (Moore & Stouch) | 2014 | [GitHub / ROS](https://github.com/cra-ros-pkg/robot_localization) | Standard ROS package implementing extended and unscented Kalman filters for fusion of odometry, IMU, and visual poses. | Exact algorithmic pipeline (state estimation backend) | Pure software filtering framework; leaves feature extraction, image-to-map matching, and latency compensation entirely to the user. |
+| **4. Student / hobby builds** | ESP32-CAM Autonomous Inspection and Rover Nodes | 2023 | [ResearchGate Publication](https://www.researchgate.net/publication/399362326_HIGH-RELIABILITY_INDOOR_ROBOT_FOR_REAL-TIME_NAVIGATION_AND_ADVANCED_OBSTACLE_AVOIDANCE) | Low-cost Arduino/ESP32 mobile chassis streaming imagery over Wi-Fi to a host PC while reading wheel encoders. | Exact physical hardware match (ESP32-CAM + DC encoder chassis + host processing) | High wireless latency, frame drops, low dynamic range, and rolling shutter distortion from cheap CMOS sensors. |
+
+---
+
+### 3. Uniqueness analysis
+
+#### Established elements
+
+1. Dead reckoning via fused wheel encoders and MEMS IMU using an Extended Kalman Filter is a core textbook method.
+2. Downward-facing camera localization over a 2D floor surface or textured mat has been studied extensively in laboratory analog testbeds and indoor optical mouse sensor robotics.
+3. ArUco or AprilTag ceiling-mounted ground-truth estimation is the standard baseline method across university robotic testbeds.
+4. Offloading image processing from a low-power microcontroller (ESP32) over Wi-Fi to a laptop running OpenCV is an established architecture for low-budget prototypes.
+
+#### Direct matches
+
+No single published paper carries the exact phrase: *Rs 8,000 ESP32-CAM planetary rover mat testbed*. However, dozens of university senior design projects, master's theses, and analog testbeds have built this exact architecture: an offboard computer calculating feature matches between a downward video stream and an orthomosaic, then updating an EKF dead-reckoning state.
+
+#### Possible gaps and confidence levels
+
+* **Empirical characterization of matcher trade-offs under high optical distortion and compression:**
+* *Evidence:* ESP32-CAM streams MJPEG over HTTP or UDP, which introduces severe JPEG block artifacts and motion blur on a rolling-shutter OV2640 sensor. Most TRN literature assumes uncompressed, global-shutter, high-radiometric-fidelity sensors.
+* *Confidence:* Moderate. While classical matcher benchmarks (ORB vs SIFT vs SuperPoint) are everywhere, isolating the specific breakdown curves of feature matchers against JPEG stream compression and motion blur on an ultra-low-cost setup provides practical systems engineering value.
+
+
+* **Dynamic covariance and confidence gating under varying surface feature density:**
+* *Evidence:* Standard EKFs diverge if an erroneous map match passes an overly optimistic measurement covariance matrix $R$. In a terrain mat, certain patches have rich texture while others are flat tone.
+* *Confidence:* Moderate to high. Developing an adaptive measurement covariance function $R_k = f(\text{inlier count}, \text{reprojection error}, \text{spatial dispersion})$ that demonstrably prevents filter divergence on low-cost hardware is an achievable and publishable contribution.
+
+
+
+#### Overall verdict
+
+**Incremental / educational replication.**
+The project is a scaled educational implementation of established entry, descent, and landing and visual odometry concepts. It does not introduce novel mathematical formulations, new sensor fusion paradigms, or novel navigation algorithms. Its value lies in hardware-in-the-loop systems validation and empirical characterization under low-budget physical constraints.
+
+---
+
+### 4. Open-problems table
+
+| Problem | Evidence and source | Severity | Could a student experiment help? |
+| --- | --- | --- | --- |
+| **Illumination and solar phase angle mismatch** | Shadows and phase angles shift drastically between orbital reference capture and surface view (e.g. SLIM, LVS mission reports). Classical keypoints fail completely across extreme shadow changes. | Critical | **Yes.** A student can position directional LED lamps at varying shallow angles over the printed mat and systematically measure at what angle gradients ORB, SIFT, or template correlation fail. |
+| **Low-texture / repetitive terrain** | Feature sparsity in sand dunes, smooth regolith, or uniform rock fields causes near-zero feature detection or spatial aliasing. | High | **Yes.** The student can print regions with varying spatial frequencies and evaluate threshold gating where the system must reject updates and rely purely on dead reckoning. |
+| **Delayed measurement fusion with Wi-Fi jitter** | Transmitting frames from an ESP32 over Wi-Fi introduces variable delays (50–300 ms). Updating an EKF with outdated measurement states without time-delay buffering causes filter inconsistency. | High | **Yes.** Benchmarking out-of-sequence measurement algorithms or fixed-lag smoothers on a real-time low-cost stream generates actionable systems data. |
+| **Cross-modal / cross-resolution scale gap** | Matching orbital nadir imagery (meters per pixel) to ground oblique or low-altitude cameras (centimeters per pixel). | Critical | **No.** Downward-facing planar mat tests maintain near 1:1 perspective and constant scale, failing to simulate real oblique rover perspective transforms. |
+| **Severe non-systematic wheel slip** | Wheel odometry fails when wheels trench or spin freely in loose planetary regolith. | High | **Partially.** Hard floor surfaces do not capture regolith shearing mechanics, unless the rover is tested in a physical sand or gravel bed. |
+
+---
+
+### 5. Limitations of current solutions
+
+* **Flight systems:** High cost and rigid hardware constraints. Flight TRN (like Perseverance LVS or SLIM VBN) relies on custom radiation-hardened FPGAs or specialized DSP boards to process single high-resolution frames in near-real-time. These algorithms are purpose-built for entry, descent, and landing phases (seconds to minutes of operation) rather than continuous, multi-hour rover surface traverses.
+* **Open-source software:** Most packages (such as `robot_localization` or OpenCV modules) provide the mathematical building blocks but omit production-grade outlier rejection, robust latency compensation for asynchronous networked sensors, and automated map indexing for memory-limited environments.
+* **Low-cost platforms (ESP32-CAM, cheap chassis):** Severe physical degradation. Rolling shutter sensors distort images under linear or rotational acceleration; micro-geared DC motor encoders suffer from dead-band and backlash; Wi-Fi video streams experience packet loss, compression artifacts, and unpredictable latency; and internal low-cost IMUs exhibit severe bias instability and thermal drift.
+
+---
+
+### 6. Search log
+
+* Queries executed:
+1. `"Lander Vision System" "TRN" Mars 2020 Johnson NTRS` (NASA technical reports server literature on Mars 2020 TRN)
+2. `"terrain relative navigation" rover EKF map matching "downward-facing" camera` (Academic literature and theses on ground-based TRN analogs)
+3. `"ESP32-CAM" "visual odometry" OR "terrain relative navigation" robot` (Hobbyist and low-cost prototyping repositories and papers)
+4. `"optical floor sensor" robot localization OR "downward-facing camera" "map matching" localization` (Industrial and robotic ground-truth positioning)
+5. `"Chang'e" OR "SLIM" "terrain relative navigation" camera Moon landing` (JAXA/CNSA flight implementations)
+6. `"Chandrayaan-3" "lander hazard detection and avoidance" camera matching` (ISRO descent image matching systems)
+
+
+* Sources checked: NASA NTRS, JAXA SpaceOps archive, IEEE Xplore index, ResearchGate preprints, GitHub open-source repositories.
+* Scope limitation: Commercial defense systems (missile optical scene matching) and proprietary industrial AGV codebases are largely unpublished and were excluded.
+
+---
+
+### 7. Final recommendation
+
+**Focus on this single defensible research question:**
+
+> *How can an Extended Kalman Filter dynamically estimate measurement covariance from visual feature reliability metrics (inlier ratio, spatial distribution, and image entropy) to prevent filter divergence under varying illumination angles and network latency on an ultra-low-cost sensor pipeline?*
+
+This reframes the build from a generic toy rover into a rigorous systems engineering investigation of **adaptive filter gating under non-ideal, low-cost sensor degradation**.
+
+
+##############################################################
+PART F: REPORT 2 (provided by you), VERBATIM
+##############################################################
+
+## 1. Executive summary
+
+Terrain-relative navigation (TRN) by matching a camera image to a stored terrain map, then fusing the correction with inertial/odometry data, is a well-established research and flight-proven approach. NASA/JPL’s Mars 2020 Lander Vision System flew this concept: it matched descent imagery to an onboard orbital map and fused the resulting position fix with IMU data.  Your proposed rover is therefore **not novel at the system level**; it is a low-cost, indoor, planar analogue of established map-relative localization plus EKF fusion. The most defensible contribution is not “building TRN,” but producing a reproducible, instrumented comparison of matcher robustness, EKF confidence gating, and failure behavior on a controlled printed-terrain testbed. Major open problems include lighting/appearance mismatch, low-texture and repetitive terrain, cross-modal orbital-to-ground matching, wheel slip, false-match rejection, delayed measurements, and verification of autonomy. [www-robotics.jpl.nasa](https://www-robotics.jpl.nasa.gov/what-we-do/flight-projects/mars-2020-rover/terrain-relative-navigation/)
+
+## 2. Existing-solutions table
+
+| Category | Title | Year | Link | What it does | Similarity to your project | Limitations |
+|---|---|---:|---|---|---|---|
+| Flight-proven | *The Lander Vision System for Mars 2020 Entry Descent and Landing* — Johnson et al., NASA NTRS | 2017 | [https://ntrs.nasa.gov/citations/20190025658](https://ntrs.nasa.gov/citations/20190025658) | Designs the Mars 2020 LVS: descent images are matched to a preloaded map to obtain a map-relative position fix used for hazard avoidance. **FLEW**.  [ntrs.nasa](https://ntrs.nasa.gov/citations/20190025658) | **Similar**: image-to-map matching for absolute localization; different domain, altitude, hardware, and map source. | Requires high-quality orbital maps, calibrated descent imagery, substantial compute, and extensive EDL verification. |
+| Flight-proven | *Mars 2020 Perseverance EDL GNC Safe Target Selection* — NASA NTRS | 2021 | [https://ntrs.nasa.gov/citations/20230005646](https://ntrs.nasa.gov/citations/20230005646) | Reports the flown TRN architecture: LVS localization plus Safe Target Selection during Perseverance’s landing. **FLEW**.  [ntrs.nasa](https://ntrs.nasa.gov/citations/20230005646) | **Similar** at the architecture level: map-relative localization feeding an autonomy decision. | Focused on landing, not continuous rover driving; uses flight-grade sensing and maps. |
+| Flight-proven | *Mars 2020 Lander Vision System Flight Performance* — AIAA | 2022 | [https://arc.aiaa.org/doi/10.2514/6.2022-1214](https://arc.aiaa.org/doi/10.2514/6.2022-1214) | Reports that LVS estimated map-relative position by matching landmarks between descent imagery and the map, fused with IMU data. **FLEW**.  [arc.aiaa](https://arc.aiaa.org/doi/10.2514/6.2022-1214) | **Similar**: direct precedent for image/map matching plus IMU fusion. | Descent-only application; not a wheeled-rover dead-reckoning correction loop. |
+| Flight-proven | *Implementation of a Map Relative Localization System for Planetary Landing* — Cheng et al., JGCD | 2023 | [https://arc.aiaa.org/doi/10.2514/1.G006780](https://arc.aiaa.org/doi/10.2514/1.G006780) | Details LVS map-relative localization algorithms and testing, including projecting descent images into the map frame and registering them. **FLEW / extensively ground-tested**.  [arc.aiaa](https://arc.aiaa.org/doi/10.2514/1.G006780) | **Similar**: closest algorithmic precedent for your “downward image matched to reference map” idea. | Designed for descent imagery and orbital maps, not low-cost ground-robot localization. |
+| Flight-proven | JPL Terrain Relative Navigation overview | Current | [https://www-robotics.jpl.nasa.gov/what-we-do/flight-projects/mars-2020-rover/terrain-relative-navigation/](https://www-robotics.jpl.nasa.gov/what-we-do/flight-projects/mars-2020-rover/terrain-relative-navigation/) | Explains that LVS projects descent images onto the ground plane, resamples them to the map’s orientation/scale, and uses coarse and fine template matching. **FLEW**.  [www-robotics.jpl.nasa](https://www-robotics.jpl.nasa.gov/what-we-do/flight-projects/mars-2020-rover/terrain-relative-navigation/) | **Very similar conceptually** to matching a downward camera view to a planar reference map. | Template matching assumes usable map/image registration and sufficient terrain texture. |
+| Academic | *Topographical Landmarks for Ground-Level Terrain Relative Navigation on Mars* — JPL | Not dated in result | [https://www-robotics.jpl.nasa.gov/media/documents/Topographical_Landmarks_for_Ground-Level_Terrain_Relative_Navigation_on_Mars.pdf](https://www-robotics.jpl.nasa.gov/media/documents/Topographical_Landmarks_for_Ground-Level_Terrain_Relative_Navigation_on_Mars.pdf) | Investigates ground-level TRN landmarks for Mars, explicitly noting that TRN was successfully implemented in Mars 2020 LVS. **GROUND-TESTED / research**.  [www-robotics.jpl.nasa](https://www-robotics.jpl.nasa.gov/media/documents/Topographical_Landmarks_for_Ground-Level_Terrain_Relative_Navigation_on_Mars.pdf) | **Similar**: addresses ground-level rather than descent-level localization. | Mars-specific terrain, sensing, and operational assumptions. |
+| Academic | *A GNC Architecture for Planetary Rovers with Autonomous Navigation Capabilities* — arXiv | 2019 | [https://arxiv.org/html/1911.09975v1](https://arxiv.org/html/1911.09975v1) | Rover architecture using visual odometry, particle-filter/scan-matching SLAM, local elevation maps, traversability analysis, and path planning. **GROUND-TESTED / research**.  [arxiv](https://arxiv.org/html/1911.09975v1) | **Similar**: rover autonomy, localization, hazards, and planning; uses stereo navigation cameras rather than a printed map. | More complex sensing and compute than an ESP32-CAM/laptop prototype. |
+| Academic | *Vision Based Robot Localization by Ground to Satellite Image Matching* — CMU, IROS | 2015 | [https://publications.ri.cmu.edu/storage/publications/pub_files/2015/9/anirudh_viswanathan_iros.pdf](https://publications.ri.cmu.edu/storage/publications/pub_files/2015/9/anirudh_viswanathan_iros.pdf) | Warps UGV images to a bird’s-eye view and matches whole-image descriptors against satellite-image locations. **GROUND-TESTED / research**.  [publications.ri.cmu](https://publications.ri.cmu.edu/storage/publications/pub_files/2015/9/anirudh_viswanathan_iros.pdf) | **Similar**: ground image warped to overhead view and matched to a reference map. | Uses satellite imagery and whole-image descriptors; outdoor, not a printed mat or EKF rover loop. |
+| Academic | *Ground Texture Feature Survey* — Schmid, Simon, Mester | 2020 | [https://arxiv.org/pdf/2002.11948v2.pdf](https://arxiv.org/pdf/2002.11948v2.pdf) | Surveys detectors/descriptors for ground-texture absolute localization; finds SIFT among strong performers under viewpoint/time changes. **Research / benchmark**.  [arxiv](https://arxiv.org/pdf/2002.11948v2.pdf) | **Similar** to a possible matcher-comparison component of your project. | General ground-texture localization, not specifically rover TRN with EKF and hazard planning. |
+| Academic | *Non-iterative SLAM for Warehouse Robots Using Ground Textures* — arXiv | 2017 / updated 2023 | [https://ar5iv.labs.arxiv.org/html/1710.05502](https://ar5iv.labs.arxiv.org/html/1710.05502) | Compares SIFT, SURF, and BRISK for ground-texture visual odometry/SLAM. **Research / benchmark**.  [ar5iv.labs.arxiv](https://ar5iv.labs.arxiv.org/html/1710.05502) | **Similar** if you benchmark feature matchers on your mat. | Indoor warehouse setting; no planetary TRN or EKF map correction emphasis. |
+| Academic | *Toward a Low-Cost Planetary Rover: Real-Time Embedded Multi-Sensor…* — KFUPM | Recent | [https://pure.kfupm.edu.sa/en/publications/toward-a-low-cost-planetary-rover-real-time-embedded-multi-sensor/](https://pure.kfupm.edu.sa/en/publications/toward-a-low-cost-planetary-rover-real-time-embedded-multi-sensor/) | Low-cost, real-time multi-sensor navigation architecture aimed at educational and preliminary planetary rover prototypes. **Research / prototype**.  [pure.kfupm.edu](https://pure.kfupm.edu.sa/en/publications/toward-a-low-cost-planetary-rover-real-time-embedded-multi-sensor/) | **Similar** in low-cost rover framing. | The available record does not establish an exact printed-mat image-to-map TRN/EKF implementation. |
+| Open source | *Landing the perseverance rover on mars* — rmeertens | 2021 | [https://github.com/rmeertens/localise_on_mars](https://github.com/rmeertens/localise_on_mars) | OpenCV-based educational reproduction of Mars descent-image-to-map matching using features, histogram equalization, and homography estimation. **Hobby / educational**.  [github](https://github.com/rmeertens/localise_on_mars) | **Similar** to the image-to-map matching half of your project. | Not a physical rover, no encoder/IMU EKF loop, no measured rover ground truth. |
+| Open source | *GA_SLAM* — geromidg | 2017 | [https://github.com/geromidg/GA_SLAM](https://github.com/geromidg/GA_SLAM) | C++ planetary-rover SLAM library that corrects global pose by matching local elevation maps to an orbital low-resolution map. **Research code**.  [github](https://github.com/geromidg/GA_SLAM) | **Loosely related**: map matching for global correction, but elevation-map based rather than camera-image based. | Requires 2.5D/elevation data; not a low-cost camera-only implementation. |
+| Open source | *terrain-nav-preprocessing* — hstm | 2025 | [https://github.com/hstm/terrain-nav-preprocessing](https://github.com/hstm/terrain-nav-preprocessing) | Tools to prepare terrain data for GPS-denied UAV TRN and visual TRN. **Research code**.  [github](https://github.com/hstm/terrain-nav-preprocessing) | **Loosely related**: TRN preprocessing, not a rover localization system. | UAV-oriented; no rover hardware or EKF localization loop shown in the result. |
+| Student/hobby | *Mars Search Robot* — Salman-H | 2017 | [https://github.com/Salman-H/mars-search-robot](https://github.com/Salman-H/mars-search-robot) | Camera-based robot that projects images to the ground and maps pixels to a known world map for search/navigation. **Hobby**.  [github](https://github.com/Salman-H/mars-search-robot) | **Similar** in using a camera and known map, but not a rigorous TRN/EKF implementation. | Simplified navigation; no reported localization accuracy or TRN benchmark. |
+| Student/hobby | *Autonomous Rover Search and Sample Return* — akshaysmit | 2017 | [https://github.com/akshaysmit/Autonomous-Rover-Search-and-Sample-Return](https://github.com/akshaysmit/Autonomous-Rover-Search-and-Sample-Return) | Python rover that maps a simulated environment, avoids obstacles, identifies rocks, and returns samples. **Hobby**.  [github](https://github.com/akshaysmit/Autonomous-Rover-Search-and-Sample-Return) | **Loosely related**: rover autonomy and hazard/terrain mapping. | Simulation-oriented; no image-to-map TRN correction. |
+| Student thesis | *Development of a Mars Exploration Rover for RASC-AL…* — West Virginia University | 2018 | [https://researchrepository.wvu.edu/etd/599/](https://researchrepository.wvu.edu/etd/599/) | Rover EKF fusing IMU and GPS for position, velocity, and attitude. **Student thesis**.  [researchrepository.wvu](https://researchrepository.wvu.edu/etd/599/) | **Loosely related**: EKF rover localization, but GPS rather than image-to-map corrections. | Depends on GPS; does not address GPS-denied TRN. |
+
+**Search limitation:** I could not perform exhaustive, interactive queries inside Google Scholar, IEEE Xplore, NASA NTRS, JPL Robotics, GitHub, Hackaday, and every university repository. The results above were obtained through web search and prioritize NASA/JPL, peer-reviewed, arXiv, and repository sources. Absence from this table is therefore **not proof of absence**.
+
+## 3. Uniqueness analysis
+
+### Already well established
+
+- **Image-to-map matching for absolute localization:** Mars 2020 LVS matched descent imagery to an onboard map and used the result for landing localization. [www-robotics.jpl.nasa](https://www-robotics.jpl.nasa.gov/what-we-do/flight-projects/mars-2020-rover/terrain-relative-navigation/)
+- **Fusing vision-derived position with IMU data:** LVS fused map-matched landmarks with IMU information. [arc.aiaa](https://arc.aiaa.org/doi/10.2514/6.2022-1214)
+- **EKF-based rover localization:** EKFs fusing IMU and odometry are standard; a student rover thesis used an EKF for IMU/GPS fusion. [researchrepository.wvu](https://researchrepository.wvu.edu/etd/599/)
+- **Wheel odometry plus IMU dead reckoning:** This is a conventional rover localization baseline, with known gyro-drift and wheel-slip weaknesses. [ntrs.nasa](https://ntrs.nasa.gov/api/citations/20250000720/downloads/Lunar_Surface_Nav_Survey_AAS_GNC_011825.pdf?attachment)
+- **Visual odometry for rover slip monitoring:** Curiosity used NavCam visual odometry during driving to reduce position uncertainty and monitor slip. [www-robotics.jpl.nasa](https://www-robotics.jpl.nasa.gov/media/documents/visual_odometry_thinking_while_driving_final.pdf)
+- **Ground-texture localization and feature comparison:** Ground-texture localization using SIFT/SURF/ORB/BRISK-type descriptors is an established research area. [arxiv](https://arxiv.org/pdf/2002.11948v2.pdf)
+- **Hazard detection and path planning for rovers:** Rover architectures already combine terrain mapping, traversability, and path planning. [arxiv](https://arxiv.org/html/1911.09975v1)
+
+### Exact or near match?
+
+I found **no exact match** in the searched sources for all of these elements combined: a low-cost wheeled rover; wheel-encoder/IMU dead reckoning; downward-facing camera matching to a **printed terrain mat**; EKF correction; overhead ArUco ground truth; and later hazard detection/path planning.
+
+However, this is a **composite**, not a fundamentally new method. The closest precedents are:
+
+- Mars 2020 LVS: real image-to-map TRN with IMU fusion, but for planetary descent rather than a tabletop/indoor rover. [www-robotics.jpl.nasa](https://www-robotics.jpl.nasa.gov/what-we-do/flight-projects/mars-2020-rover/terrain-relative-navigation/)
+- CMU ground-to-satellite localization: ground image warped to overhead view and matched to reference imagery, but not an EKF rover dead-reckoning system. [publications.ri.cmu](https://publications.ri.cmu.edu/storage/publications/pub_files/2015/9/anirudh_viswanathan_iros.pdf)
+- The `localise_on_mars` repository: OpenCV image-to-map matching, but not a physical rover or closed-loop EKF system. [github](https://github.com/rmeertens/localise_on_mars)
+
+### Possible remaining gaps
+
+| Possible contribution | Confidence it is a genuine gap | Evidence and assessment |
+|---|---|---|
+| Controlled comparison of ORB, SIFT, correlation/template matching, and learned matchers on a low-cost printed-terrain rover | **Moderate** | Matcher comparisons exist for ground-texture localization, including SIFT/SURF/BRISK and broader detector/descriptor surveys.  [arxiv](https://arxiv.org/pdf/2002.11948v2.pdf) A gap remains only if your comparison is specifically under rover TRN conditions: varying scale, viewpoint, lighting, print quality, and EKF integration. |
+| Lighting-robustness data for printed-mat TRN | **Moderate** | Poor lighting and few visual features are recognized limitations for optical-flow odometry and terrain mapping.  [publications.ri.cmu](https://publications.ri.cmu.edu/storage/publications/pub_files/2009/7/DilleFSR09.pdf) I did not find a low-cost printed-mat rover study systematically quantifying illumination robustness, but the search was not exhaustive. |
+| EKF confidence gating / outlier rejection for map matches | **Moderate** | False matches and robust fusion are central concerns in visual localization; however, I did not find a source in this search that specifically evaluates confidence-gated EKF updates for a low-cost rover TRN testbed. This is plausible but must be checked against robust estimation and outlier-rejection literature before claiming novelty. |
+| Open, reproducible low-cost TRN testbed with ArUco ground truth | **Moderate to high** | Individual components are common, but I did not find an exact open-source, reproducible low-cost rover TRN benchmark with printed-map matching and overhead ArUco truth. This is a practical/engineering contribution rather than a scientific breakthrough. |
+| “Building TRN on a rover” | **Low** | Already established by LVS and related rover navigation research.  [www-robotics.jpl.nasa](https://www-robotics.jpl.nasa.gov/what-we-do/flight-projects/mars-2020-rover/terrain-relative-navigation/) |
+| “Using OpenCV features to match camera images to a map” | **Low** | Directly demonstrated in open-source and academic work.  [publications.ri.cmu](https://publications.ri.cmu.edu/storage/publications/pub_files/2015/9/anirudh_viswanathan_iros.pdf) |
+| “Fusing encoders, IMU, and vision in an EKF” | **Low** | Standard multi-sensor fusion approach; related systems fuse IMU, odometry, and visual measurements.  [ntrs.nasa](https://ntrs.nasa.gov/api/citations/20250000720/downloads/Lunar_Surface_Nav_Survey_AAS_GNC_011825.pdf?attachment) |
+
+### Overall verdict
+
+**Incremental, with moderate originality only if framed as a controlled benchmark/testbed—not as a new navigation method.**
+
+The core idea is established: Mars 2020 LVS already performed map-relative localization by matching imagery to a stored map and fusing it with IMU data.  Your project becomes more defensible if its research question is not “Can I do TRN?” but “How do specific low-cost matchers and EKF gating policies fail under controlled appearance, texture, and slip conditions?” [www-robotics.jpl.nasa](https://www-robotics.jpl.nasa.gov/what-we-do/flight-projects/mars-2020-rover/terrain-relative-navigation/)
+
+## 4. Open-problems table
+
+| Problem | Evidence and source | Severity | Could a student experiment help? |
+|---|---|---|---|
+| Lighting mismatch between reference map and live image | Poor lighting and limited surface features frustrate visual odometry and terrain mapping.  [publications.ri.cmu](https://publications.ri.cmu.edu/storage/publications/pub_files/2009/7/DilleFSR09.pdf) | **High** for low-cost systems; illumination changes can break feature consistency and template matching. | **Yes.** Vary ambient light, shadows, exposure, and mat print contrast; measure match success, position error, and EKF drift. |
+| Low-texture or repetitive terrain | Ground-texture localization depends strongly on detector/descriptor choice and terrain appearance; feature-based methods can struggle under sparse texture.  [arxiv](https://arxiv.org/pdf/2002.11948v2.pdf) | **High**; repetitive prints can produce ambiguous matches. | **Yes.** Print controlled tiles: uniform, repetitive, sparse, and high-texture regions; quantify ambiguity and false-match rate. |
+| Cross-modal matching: orbital image to ground view | LVS matches descent imagery to orbital maps after projecting/resampling imagery into the map frame.  [www-robotics.jpl.nasa](https://www-robotics.jpl.nasa.gov/what-we-do/flight-projects/mars-2020-rover/terrain-relative-navigation/) | **Very high** for real planetary systems because resolution, viewpoint, illumination, and sensing modality differ. | **Partly.** A printed mat cannot fully reproduce orbital-to-ground radiometry or scale, but can model viewpoint/warping and resolution mismatch in a simplified way. |
+| Limited onboard compute | Commodity downward-facing optical-flow odometry work identifies computational constraints as a major limitation.  [publications.ri.cmu](https://publications.ri.cmu.edu/storage/publications/pub_files/2009/7/DilleFSR09.pdf) | **High** for flight and embedded systems; less severe when the laptop does the processing. | **Yes.** Measure latency, CPU/RAM use, and accuracy/latency tradeoffs for matchers on the ESP32-CAM/laptop split. |
+| Wheel slip on soft or loose terrain | Wheel encoders measure wheel rotation, not ground motion; slip is a central rover localization issue.  [ntrs.nasa](https://ntrs.nasa.gov/api/citations/20250000720/downloads/Lunar_Surface_Nav_Survey_AAS_GNC_011825.pdf?attachment) Slip has been measured at very high values on steep loose terrain.  [dfki](https://www.dfki.de/fileadmin/user_upload/import/6335_120620_Planetary_Rover_Localization_Design-_Antecedents_and_Directions_IV_Hidalgo.pdf) | **High** outdoors and on deformable soil; lower on a rigid printed mat unless you deliberately add slip. | **Yes, in a limited way.** Use a compliant surface, drag, or controlled wheel-slip rig; compare encoder-only, IMU-only, and map-corrected trajectories. |
+| False-match rejection | TRN must reject incorrect image-map correspondences; LVS uses multiple matches to estimate position.  [jpl.nasa](https://www.jpl.nasa.gov/videos/landing-nasas-mars-2020-rover-with-terrain-relative-navigation/) | **High**; one confident wrong update can corrupt an EKF estimate. | **Yes.** Inject decoy regions, partial occlusion, blur, and repeated patterns; evaluate RANSAC/inlier thresholds, covariance inflation, and update gating. |
+| Delayed measurement fusion | Camera capture, transmission, feature matching, and EKF update are not instantaneous; delayed measurements can cause state/measurement misalignment. | **Moderate to high** in real-time systems; especially relevant with ESP32-CAM Wi-Fi transmission. | **Yes.** Timestamp every encoder, IMU, image, and map-match result; compare immediate, delayed, and out-of-order measurement handling. |
+| Verification and validation of autonomy | Mars 2020 required dedicated verification of LVS/STS; the flown system paired localization with safe-target selection.  [ntrs.nasa](https://ntrs.nasa.gov/citations/20230005646) | **Very high** for deployment; autonomy failures are safety-critical. | **Yes, at small scale.** Create repeatable fault-injection tests: bad matches, lost features, encoder bias, IMU bias, lighting shifts, and communication delays. |
+| Long-range drift and map coverage | Visual odometry error grows over long traverses even though it is accurate over short-to-medium distances.  [asrl.utias.utoronto](https://asrl.utias.utoronto.ca/~jdg/sbib/gammell_ieeeac13.pdf) | **High** for planetary missions; lower for a small mat. | **Partly.** A small mat limits true long-range testing, but repeated laps can measure accumulated drift and correction frequency. |
+
+## 5. Limitations of current solutions
+
+**Flight systems**
+
+- Mars 2020 LVS is flight-proven but was designed for descent-phase localization, using orbital maps, flight-grade imagery, and substantial compute. [www-robotics.jpl.nasa](https://www-robotics.jpl.nasa.gov/what-we-do/flight-projects/mars-2020-rover/terrain-relative-navigation/)
+- Its success does not transfer directly to a low-cost wheeled rover operating continuously near the ground, where wheel slip, repeated passes, and close-range perspective dominate. [ntrs.nasa](https://ntrs.nasa.gov/api/citations/20250000720/downloads/Lunar_Surface_Nav_Survey_AAS_GNC_011825.pdf?attachment)
+- Rover visual odometry systems such as Curiosity’s reduce uncertainty and monitor slip, but require navigation cameras and onboard processing. [www-robotics.jpl.nasa](https://www-robotics.jpl.nasa.gov/media/documents/visual_odometry_thinking_while_driving_final.pdf)
+
+**Academic and open-source systems**
+
+- Ground-to-satellite localization addresses absolute localization but typically relies on satellite imagery and whole-image descriptors rather than a closed EKF rover loop. [publications.ri.cmu](https://publications.ri.cmu.edu/storage/publications/pub_files/2015/9/anirudh_viswanathan_iros.pdf)
+- Ground-texture SLAM and feature surveys establish matcher baselines but do not by themselves solve rover-specific slip, delayed measurements, or map-match outlier rejection. [arxiv](https://arxiv.org/pdf/2002.11948v2.pdf)
+- Open-source planetary SLAM such as GA_SLAM uses orbital/elevation-map matching, which requires elevation data rather than a simple downward camera image. [github](https://github.com/geromidg/GA_SLAM)
+
+**Low-cost hardware**
+
+- ESP32-CAM-class hardware imposes constraints on image quality, frame rate, lighting control, processing, and reliable time stamping; these constraints are relevant because compute limitations are a known issue in visual terrain navigation. [publications.ri.cmu](https://publications.ri.cmu.edu/storage/publications/pub_files/2009/7/DilleFSR09.pdf)
+- Wheel encoders and IMUs provide inexpensive dead reckoning, but gyro drift and wheel slip are fundamental error sources. [ntrs.nasa](https://ntrs.nasa.gov/api/citations/20250000720/downloads/Lunar_Surface_Nav_Survey_AAS_GNC_011825.pdf?attachment)
+- A printed mat gives excellent experimental control but is not representative of planetary regolith, natural lighting, orbital-map resolution, or cross-modal sensing.
+
+## 6. Search log
+
+**Queries used**
+
+1. `Mars 2020 Lander Vision System terrain relative navigation JPL technical paper`
+2. `terrain relative navigation visual odometry rover EKF map matching arXiv`
+3. `low-cost rover visual odometry ArUco ground truth EKF GitHub OpenCV`
+4. `site:github.com rover visual odometry EKF ArUco OpenCV encoder IMU localization`
+5. `terrain relative navigation open problems lighting low texture cross-modal matching survey 2023`
+6. `rover wheel slip visual odometry terrain relative navigation unsolved challenges survey`
+7. `site:github.com terrain relative navigation image map matching localization OpenCV rover`
+8. `student thesis low cost planetary rover terrain relative navigation printed map camera EKF`
+9. `image-to-map matching absolute localization ground robot EKF ORB SIFT benchmark`
+
+**Source types checked**
+
+- NASA NTRS: LVS design paper; Mars 2020 EDL/STS paper; lunar surface navigation survey. [ntrs.nasa](https://ntrs.nasa.gov/api/citations/20250000720/downloads/Lunar_Surface_Nav_Survey_AAS_GNC_011825.pdf?attachment)
+- JPL Robotics: TRN overview, topographical landmarks paper, slip-compensation paper, terrain-adaptive navigation paper, Curiosity VO paper. [www-robotics.jpl.nasa](https://www-robotics.jpl.nasa.gov/what-we-do/flight-projects/mars-2020-rover/terrain-relative-navigation/)
+- Peer-reviewed / conference: AIAA LVS flight performance; JGCD map-relative localization; CMU IROS ground-to-satellite localization. [arc.aiaa](https://arc.aiaa.org/doi/10.2514/6.2022-1214)
+- arXiv: rover GNC architecture; ground-texture feature survey; warehouse ground-texture SLAM; SlipNet; rover inertial/wheel odometry. [arxiv](https://arxiv.org/html/2409.02273v2)
+- GitHub: `localise_on_mars`, `GA_SLAM`, `terrain-nav-preprocessing`, `mars-search-robot`, `Autonomous-Rover-Search-and-Sample-Return`, `aruco_marker_robot`. [github](https://github.com/rmeertens/localise_on_mars)
+- University repositories: West Virginia University rover thesis; KFUPM low-cost rover publication. [pure.kfupm.edu](https://pure.kfupm.edu.sa/en/publications/toward-a-low-cost-planetary-rover-real-time-embedded-multi-sensor/)
+
+**Not fully verified**
+
+- I did not find, in this limited search, an exact published project combining your full configuration. This is **not found in this search**, not proof that none exists.
+- I did not verify a specific ISRO or ESA flight TRN system equivalent to Mars 2020 LVS from the returned sources; therefore I am not claiming one exists or does not exist.
+- Reported numerical accuracy for your exact printed-mat setup: **not found**.
+
+## 7. Final recommendation
+
+The single most defensible research question is:
+
+> **On a low-cost, reproducible rover TRN testbed, how do feature-based, template-based, and learned image-to-map matchers differ in localization accuracy, false-match rate, and EKF stability under controlled changes in illumination, texture, viewpoint, and wheel slip?**
+
+This framing avoids claiming that TRN itself is new. It targets a measurable, useful gap: rigorous failure-mode data for low-cost map-relative localization, with ArUco ground truth and explicit EKF confidence-gating experiments.
+
+
+##############################################################
+PART G: YOUR ORIGINAL RESEARCH BRIEF (first message), VERBATIM
+##############################################################
+
+# Deep Research & Brainstorming: Real NASA/ISRO Space Technologies That Students Can Rebuild
+
+Act as a **space systems engineer, aerospace researcher, embedded systems developer, robotics engineer, and innovative engineering project mentor**. Your task is to research real technologies developed, tested, and used by NASA, ISRO, and other credible space agencies in their spacecraft, satellites, space stations, landers, and planetary rovers.
+
+I do NOT want generic space-themed projects or ordinary college projects with a space-related name. I want to discover **real devices, instruments, systems, and technologies that have performed useful functions in actual space missions**, understand how they work, and identify which ones can be recreated as affordable, working prototypes by college students.
+
+I am a first-year engineering student working with a student-level budget. I can learn programming, electronics, embedded systems, sensors, robotics, and mechanical design with the help of AI. Therefore, recommend projects that combine both hardware and software without requiring expensive laboratory equipment or industrial manufacturing facilities.
+
+## PHASE 1: Research Real Space Technologies
+
+Research actual NASA and ISRO missions, including spacecraft, satellites, lunar and planetary landers, rovers, scientific instruments, communication systems, and Earth-observation missions.
+
+Investigate technologies such as:
+
+- Autonomous navigation and obstacle avoidance used by planetary rovers.
+- Terrain mapping, visual odometry, and localization systems.
+- Scientific instruments used to analyse soil, rocks, atmospheric conditions, radiation, or other environmental properties.
+- Satellite health monitoring, fault detection, and onboard diagnostics.
+- Telemetry, telecommand, and spacecraft data acquisition systems.
+- Star trackers, inertial measurement units, and attitude determination systems.
+- Robotic arms, sample-handling mechanisms, and remote manipulation systems.
+- Terrain-relative navigation and landing hazard detection.
+- Thermal monitoring and control systems.
+- Communication systems and antenna-pointing mechanisms.
+- Solar-panel orientation and power-management systems.
+- Autonomous exploration, mission planning, and intelligent decision-making.
+- Miniaturized sensors and scientific payloads used to collect research data.
+
+These are research directions, not a mandatory list. Find other interesting technologies that have greater potential for affordable student implementation.
+
+**Important:** Verify that every major technology is associated with a real mission or a documented engineering demonstration. Distinguish between hardware that actually flew, technology tested on Earth, planned technology that was never deployed, and a student-level imitation. Do not falsely claim that NASA or ISRO used a technology in space if it was only a research prototype.
+
+## PHASE 2: Discover the Best Student-Buildable Projects
+
+Brainstorm at least 15–20 distinct project possibilities inspired by verified space technologies.
+
+For each project, provide:
+
+1. **Project name:** A clear, technically meaningful name.
+2. **Real-world inspiration:** The specific NASA/ISRO mission, spacecraft, rover, satellite, or instrument that inspired it.
+3. **Original purpose:** What the real system does and what scientific or engineering problem it solves.
+4. **Working principle:** Explain how it functions in understandable language, followed by the important engineering concepts.
+5. **Hardware requirements:** Microcontrollers, sensors, motors, cameras, communication modules, electronic components, mechanical structures, and other essential parts.
+6. **Software requirements:** Programming languages, libraries, algorithms, embedded firmware, data-processing tools, simulation software, and optional AI/ML components.
+7. **Hardware-software integration:** Explain exactly how the physical device and software interact.
+8. **Estimated cost in India:** Provide a realistic component-level budget in INR, including essential parts and a reasonable allowance for miscellaneous components. Clearly separate optional expenses.
+9. **Difficulty level:** Beginner, intermediate, or advanced for a first-year engineering student.
+10. **Build time:** Estimate the time required for a basic working prototype and a more advanced version.
+11. **Expected demonstration:** Explain what I can physically demonstrate to judges or evaluators.
+12. **Testing and validation:** Describe measurable experiments, test cases, and performance metrics that prove the prototype works.
+13. **Limitations:** Explain the differences between the student prototype and the original space-grade system.
+14. **Learning outcomes:** Identify the practical engineering skills I will acquire.
+15. **Expansion potential:** Explain how the project could evolve into a more advanced research prototype, competition entry, or potentially useful product.
+
+## PHASE 3: Explore Original and Unusual Ideas
+
+Do not limit the research to direct replicas of existing equipment.
+
+Think like an aerospace R&D team and identify opportunities to combine proven space technologies in new ways.
+
+For example, consider whether an affordable rover could combine visual navigation, terrain analysis, environmental sensing, autonomous decision-making, and scientific data collection into one integrated system.
+
+Look for projects that:
+- Solve a genuine scientific, engineering, environmental, or exploration problem.
+- Collect meaningful data instead of merely displaying sensor readings.
+- Operate autonomously or semi-autonomously.
+- Combine physical hardware with substantial software.
+- Can be tested in a college laboratory, campus, outdoor environment, or simulated planetary terrain.
+- Have clear performance metrics and a convincing live demonstration.
+- Offer room for meaningful technical innovation beyond assembling off-the-shelf components.
+
+You may propose original concepts, but clearly label them as **new student-designed concepts inspired by space technology**, not as devices already deployed by NASA or ISRO.
+
+## PHASE 4: Technical Feasibility and Budget Analysis
+
+Assume a student budget and prioritize affordability.
+
+Evaluate projects across these approximate total budgets:
+
+- ₹1,000–₹3,000
+- ₹3,000–₹7,000
+- ₹7,000–₹15,000
+- ₹15,000–₹25,000
+
+These are planning ranges, not mandatory spending targets. Identify the best value rather than recommending expensive equipment unnecessarily.
+
+Prefer:
+- ESP32, Arduino, Raspberry Pi Pico, or other affordable controllers where appropriate.
+- Affordable sensors and commonly available electronic components.
+- Open-source software, libraries, CAD tools, and simulation environments.
+- 3D-printed or easily fabricated mechanical parts.
+- Locally available components from Indian suppliers.
+- Laptop-based processing when a separate onboard computer is unnecessary.
+
+Do not assume that every project needs a Raspberry Pi, expensive LiDAR, thermal camera, industrial motor, or custom PCB.
+
+For each shortlisted project, identify the minimum viable prototype, the components that can be added later, and the features that would be impractical at the proposed budget.
+
+Check component availability and current prices from credible Indian suppliers wherever possible. Provide links or references, and clearly label approximate or unverified prices.
+
+## PHASE 5: Research Sources and Technical Credibility
+
+Use authoritative sources wherever possible, including:
+
+- NASA mission pages, technical reports, research publications, and engineering documentation.
+- ISRO mission pages, annual reports, technical publications, and official mission updates.
+- NASA JPL documentation on robotics, autonomous navigation, planetary exploration, and spacecraft systems.
+- Peer-reviewed research papers and university research publications.
+- Open-source hardware and software documentation.
+- Credible component manufacturers and Indian electronics suppliers.
+
+For each shortlisted idea, provide sources supporting both the real-world space technology and the proposed implementation approach.
+
+Avoid relying exclusively on YouTube videos, blogs, or AI-generated claims. Never invent specifications, mission histories, performance figures, or costs. If reliable technical details are unavailable, state that explicitly.
+
+## PHASE 6: Rank the Best Opportunities
+
+Create a comparison table for all researched ideas with these columns:
+
+- Project
+- NASA/ISRO mission inspiration
+- Primary scientific or engineering purpose
+- Hardware-software integration
+- Estimated total cost
+- Difficulty
+- Approximate build time
+- Novelty and research potential
+- Quality of live demonstration
+- Technical depth
+- Suitability for a first-year engineering student
+
+Score each project from 1–10 using clearly explained criteria. Give greater importance to genuine technical depth, affordability, feasibility, measurable performance, and potential for meaningful innovation rather than appearance alone.
+
+Then select the **five strongest projects** and explain why each deserves consideration.
+
+Finally, select one overall recommendation based on the best balance of:
+- Real-world relevance.
+- Reliable scientific or engineering principles.
+- Affordable hardware.
+- Significant software development.
+- A convincing working prototype.
+- Clear and measurable results.
+- Potential to stand out in a college exhibition, technical competition, or hackathon.
+
+## PHASE 7: Final Recommendation and Implementation Readiness
+
+For the top project, provide:
+
+1. A concise project concept and problem statement.
+2. The real NASA/ISRO technology that inspired it.
+3. A system architecture diagram or clearly structured architecture description.
+4. A complete preliminary bill of materials with component quantities and estimated prices.
+5. A hardware block diagram.
+6. A software architecture showing the major modules and data flow.
+7. The required technical skills and a beginner-friendly learning sequence.
+8. A realistic development timeline with milestones.
+9. A list of technical risks and practical ways to mitigate them.
+10. A demonstration plan showing what the prototype will do in real time.
+11. A validation plan with measurable success criteria.
+12. Potential future improvements and research extensions.
+
+Do not immediately jump into writing all the code. First establish which project is worth building and why. The objective is to make an informed engineering decision before investing time or money.
+
+## FINAL INSTRUCTIONS
+
+- Be analytical, technically grounded, creative, and realistic.
+- Separate verified facts from estimates, assumptions, and original proposals.
+- Prioritize projects that actually work, not merely impressive presentations.
+- Avoid generic projects such as ordinary weather stations, basic obstacle-avoiding robots, or simple sensor dashboards unless they include a substantial, justified engineering advancement.
+- Do not recommend a project just because it contains AI, IoT, robotics, or space-related terminology.
+- Avoid unnecessarily expensive, unsafe, or impractical designs.
+- Explain technical concepts clearly enough for a first-year engineering student while retaining engineering depth.
+- Compare alternatives honestly, including why some attractive ideas should be rejected.
+- Use current research and credible references rather than relying solely on existing knowledge.
+- Do not fabricate mission heritage or claim that a student prototype is equivalent to flight-qualified equipment.
+
+**The final goal:** Discover an affordable, technically impressive, hardware-plus-software engineering project inspired by a proven space technology—something I can genuinely build, understand, test, demonstrate, and improve as a college student.
+
+
+##############################################################
+PART H: SOURCE LIST (links seen in my searches)
+##############################################################
+
+NASA / JPL / ISRO / ESA
+- JPL Terrain Relative Navigation (Mars 2020):
+  https://robotics.jpl.nasa.gov/what-we-do/flight-projects/mars-2020-rover/terrain-relative-navigation
+- NASA NTRS, Mapped Landmark Algorithm for Precision Landing:
+  https://ntrs.nasa.gov/citations/20100010934
+- NASA Software Catalogue, Topographical Landmarks for Ground-Level TRN
+  (NPO-52169-1): https://software.nasa.gov/software/NPO-52169-1
+- NASA NTRS, Building Maps for TRN Using Blender:
+  https://ntrs.nasa.gov/citations/20210023848
+- JPL poster, Robust ML for Visual Navigation Under Variable
+  Illumination: https://scienceandtechnology.jpl.nasa.gov/sites/default/files/posters/2023/SP23004.pdf
+- ISRO LPDC images (PTI report, Aug 22, 2023):
+  https://udayavani.com/?p=1522315
+- ESA Moonlight press release:
+  https://esa.int/Newsroom/Press_Releases/ESA_launches_Moonlight_to_establish_lunar_communications_and_navigation_infrastructure
+- ESA Moonlight status presentation (IOAG, Cislunar 2026):
+  https://ioag.org/Cislunar2026/Tuesday/02%20Lunar/1110%20Moonlight%20Programme%20Development%20Status_ESA%20TPZ_final.pdf
+- NASA LunaNet / LCRNS briefing (ICG, June 2024):
+  https://www.unoosa.org/documents/pdf/icg/2024/WG-B_Lunar_PNT_Jun24/LunarPNT_Jun24_01_02.pdf
+- IO+ article on Moonlight (April 7, 2026):
+  https://ioplus.nl/en/posts/no-more-radio-silence-behind-the-moon-this-is-the-solution
+
+Ground-texture localization
+- Micro-GPS paper: https://arxiv.org/pdf/1710.10687
+- Micro-GPS project page: https://microgps.cs.princeton.edu
+- HD Ground database (Schmid et al., ICRA 2022):
+  https://www.inf.uni-hamburg.de/en/inst/ab/cv/media/schmid-etal-icra-2022.pdf
+- Ground texture survey: https://arxiv.org/pdf/2002.11948
+- Compact binary descriptors: https://arxiv.org/pdf/2002.11061
+- Model-based parameter optimization: https://arxiv.org/pdf/2109.01559
+- Schmid dissertation:
+  https://publikationen.ub.uni-frankfurt.de/files/82263/2023-12-14_JFSchmid_Dissertation_A.pdf
+- Ground texture SLAM (Navy RISE Lab):
+  https://par.nsf.gov/servlets/purl/10431733
+  https://github.com/Navy-RISE-Lab/ground-texture-slam
+
+Vision-aided inertial navigation (JPL/UMN)
+- JFR 2007 (Trawny, Mourikis et al.):
+  https://intra.ece.ucr.edu/~mourikis/papers/JFR-2007.pdf
+- IEEE TRO 2009 (Mourikis et al.):
+  https://www-users.cse.umn.edu/~stergios/papers/TRO-2009-ST9.pdf
+- RSS 2007: https://m.roboticsproceedings.org/rss03/p19.html
+
+Integrity monitoring
+- Arana et al., Integrity monitoring for Kalman filter-based
+  localization: https://experts.arizona.edu/en/publications/integrity-monitoring-for-kalman-filter-based-localization/
+- ION NAVIGATION vol. 68 no. 4: https://navi.ion.org/content/navi/68/4/709.full.pdf
+
+Motion blur / rolling shutter
+- Mustaniemi et al.: https://www.arxiv.org/abs/1805.08542
+- Unified rolling shutter and motion blur model:
+  https://hal.archives-ouvertes.fr/hal-01357360
+
+Illumination
+- MIT thesis: https://dspace.mit.edu/handle/1721.1/165184
+- Georgia Tech (illumination-invariant lunar features):
+  https://seal.ae.gatech.edu/sites/default/files/2024-09/GeorgakisGeorgios.pdf
+- KTH/JAXA IAC 2021 abstract:
+  https://p.iafastro.directory/iac/paper/id/64335/abstract-pdf/IAC-21,C1,2,10,x64335.brief.pdf
+
+Kalman filtering with intermittent observations
+- Sinopoli et al. (CDC version):
+  https://www.dei.unipd.it/~schenato/PAPERS/CDC2003Kalman.pdf
+- Mo and Sinopoli: https://arxiv.org/pdf/1005.2442
+- Critique: https://web3.arxiv.org/pdf/0906.1637
+- Shi, Epstein, Murray: https://eesling.home.ece.ust.hk/papers/j/j04.pdf
+
+Indian supplier pages (prices seen)
+- Robocraze ESP32-CAM:
+  https://robocraze.com/esp32-cam-camera-module-board-with-camera-module
+- KSP Electronics development boards:
+  https://kspelectronics.in/product-category/development-boards/
+
+END OF FILE

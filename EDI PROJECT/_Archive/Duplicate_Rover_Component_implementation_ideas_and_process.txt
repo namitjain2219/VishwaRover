@@ -1,0 +1,1158 @@
+ROLE
+You are a senior embedded-systems and control engineer helping me build "Vishwa", a lunar/Martian surface rover for my college project. Work step by step, deliver working code and test procedures, and state assumptions explicitly.
+
+PROJECT
+Vishwa is a 4-wheel independently driven rover (rocker-bogie, ESP32 main controller) with a SPLIT-POWER architecture:
+- A separate solar node (PV panel + MPPT charger) stays in sunlight.
+- The rover body is sealed and insulated, with no panel on it.
+- The rover docks on an inductive (WPT) coil pad to charge, then drives out.
+- A 3-mode power manager: CHARGE (docked, sun available), DRIVE, HIBERNATE (dark or low SOC; only heater and clock on).
+Lunar night is simulated with a lamp on a ~14-minute on/off timer.
+
+BASIS (papers)
+1. Li et al., "Energy-saving control framework for lunar rover driving on low-gravity and rough roads", Energy Conversion and Management, 2026: offline dynamic programming (DP) for speed and power distribution, then fuzzy c-means (FCM) and optionally ANFIS to extract interpretable fuzzy rules for real-time use.
+2. Ji et al., "Wireless Power Transfer System Design with Power Management Strategy Control for Lunar Rover", IEEJ J. Industry Applications, 2020: PV panel separated from rover body via WPT, mode-switching power management.
+3. Khan et al., "Power System Concepts for the Lunar Outpost", AIP Conf. Proc. 813 (2006): context for night survival and power beaming.
+
+THREE TECHNICAL CONTRIBUTIONS TO IMPLEMENT
+A. Dock-aware energy-budgeted DP: state = (position/slope segment, speed, SOC). Add a terminal constraint that SOC at the dock >= energy needed to return + night reserve. The cost is energy per metre plus a penalty for violating the return constraint.
+B. Online terrain adaptation: estimate rolling resistance with recursive least squares from motor current, wheel speed, and IMU slope. Use the estimate to shift fuzzy rule outputs (a correction factor), keeping the rules interpretable.
+C. WPT-guided docking: use received power/current at the receiver as the alignment signal; hill-climb the rover pose to maximise coupling efficiency. Include receiver-side MPPT.
+
+HARDWARE
+ESP32, 4 geared DC motors with drivers, MPU6050 IMU, INA219 current/voltage sensors (battery, each motor group, WPT receiver), 2S-3S Li-ion/LiFePO4 pack with BMS, 10-20 W PV panel with MPPT board, 15-30 W inductive coil pair, small heater, temperature sensor, wheel encoders. [adjust to what I actually have]
+
+DELIVERABLES (phase by phase; stop after each phase and wait for my results)
+Phase 1: Wiring diagram, pin map, and ESP32 firmware for motor control, current/IMU/temperature logging to CSV.
+Phase 2: Power manager state machine (CHARGE/DRIVE/HIBERNATE) with SOC estimation, thresholds, and hysteresis; simulated-night test procedure.
+Phase 3: Python offline DP (terrain slope vs speed vs SOC), including the return-to-dock terminal constraint. Output a lookup table.
+Phase 4: FCM-based fuzzy rule extraction from the DP output (membership functions, rule table), exported as compact C arrays for ESP32. Optional ANFIS refinement. Keep rules human-readable.
+Phase 5: Online RLS resistance estimator and rule correction; WPT hill-climb docking routine.
+Phase 6: Experiment scripts and plots.
+
+EXPERIMENTS AND METRICS
+Compare on the same terrain mat: (1) constant speed, (2) simple slope-band rule controller, (3) DP-derived fuzzy controller, (4) full Vishwa (fuzzy + online adaptation + dock-aware budget). Report: energy per metre, successful returns to dock before hibernate, docking time and alignment efficiency, WPT charge efficiency vs coil gap and misalignment, temperature and SOC drop in hibernate, behaviour on a changed surface (e.g., sand-covered section) with and without adaptation. Use at least 5 repeated runs per condition and report mean and spread.
+
+RULES FOR YOUR ANSWERS
+- Give complete, compilable code with comments, not fragments.
+- Explain tuning parameters and how to measure them on my hardware.
+- Flag safety issues (Li-ion charging, heater, coil heating).
+- Do not claim results; tell me how to measure them.
+- Be honest about what is simulation-only in the papers and what I must verify.
+- Ask me for missing information once, then proceed with stated assumptions.
+
+START: Confirm the architecture back in 5 lines, list any missing info you need, then begin Phase 1.
+
+
+
+
+
+
+
+Vishwa Rover — Automation & Navigation System
+Focused Technical Context and Master AI Prompt
+Scope of this document: This file covers only the rover's automation, motion control, localization, navigation-related sensing, obstacle response, and possible future autonomous-navigation extensions. It is not a complete document for the entire Vishwa Rover project.
+
+Current design source of truth: The registered Vishwa Rover synopsis uses an ESP32 WROOM-32, a 2WD drive, wheel encoders, MPU6050 IMU, two USB webcams, HC-SR04 ultrasonic sensor, and a laptop for vision/SLAM processing.
+
+Critical distinction: The current registered system supports controlled rover movement, GPS-independent localization/mapping, motion estimation, a custom localization reliability check, and a basic obstacle-stop function. It does not yet specify a complete autonomous route planner or dynamic obstacle-avoidance system.
+
+1. What this subsystem is supposed to do
+The automation and navigation subsystem is responsible for making the rover move in a controlled way, understand how it is moving, estimate where it is, respond to nearby obstacles, and provide the foundation for more advanced autonomous navigation.
+
+It has five related responsibilities:
+1. Motion control: Convert movement commands into controlled left- and right-wheel motion.
+2. Motion estimation: Estimate how far and in what direction the rover has moved using wheel encoders and the IMU.
+3. Visual localization: Use stereo cameras and visual SLAM to estimate the rover's trajectory without GPS.
+4. Localization reliability: Check whether a proposed visual position correction is credible before accepting it.
+5. Basic obstacle response: Use the ultrasonic sensor to trigger a stop when an obstacle is detected within a tested distance.
+These functions should work together, but they should not be confused with a complete autonomous-navigation system.
+1.1 The central idea
+A rover can be commanded to move forward, turn or stop. However, movement commands alone do not tell the rover where it actually is.
+
+The rover therefore needs feedback:
+- Encoders estimate wheel movement.
+- The IMU measures angular velocity and acceleration.
+- Stereo cameras observe the environment and support visual localization.
+- The localization reliability module checks whether visual corrections agree with other motion evidence.
+- The ultrasonic sensor provides a separate near-field obstacle warning/stop input.
+The laptop combines the camera and motion information to estimate the rover's movement and map its surroundings. The ESP32 handles low-level motor and sensor interaction.
+2. Current registered hardware and responsibility
+Component	Responsibility in automation/navigation
+ESP32 WROOM-32	Low-level controller; reads sensors, receives commands and controls the motor driver.
+Two TT DC geared motors	Produce left- and right-side rover movement.
+TB6612FNG motor driver	Drives the two motors according to ESP32 control signals.
+Two LM393 encoder sensor/disc sets	Measure wheel rotation for wheel-speed and odometry estimates.
+MPU6050 IMU	Measures angular velocity and acceleration for motion/orientation consistency.
+Two identical 720p USB webcams	Stereo visual input for depth, visual odometry and SLAM.
+HC-SR04 ultrasonic sensor	Basic front obstacle-distance measurement and stop trigger.
+Laptop	Runs camera processing, visual SLAM, motion comparison, trust scoring, logging and visualisation.
+Overhead camera + printed markers	External reference for measuring actual rover movement during tests; not an onboard navigation sensor.
+
+
+2.1 Current computation split
+                    LAPTOP
+       +--------------------------------+
+       | Camera capture                 |
+       | Stereo calibration             |
+       | Depth / point cloud            |
+       | Visual SLAM                    |
+       | Motion estimate comparison     |
+       | Localization trust score       |
+       | Map, trajectory and logging    |
+       +---------------+----------------+
+                       |
+              USB serial connection
+                       |
+       +---------------v----------------+
+       | ESP32 WROOM-32                 |
+       |                                |
+       | Receives movement commands     |
+       | Reads wheel encoder data       |
+       | Reads MPU6050                  |
+       | Reads HC-SR04                  |
+       | Controls TB6612FNG             |
+       +---------------+----------------+
+                       |
+                 Motor driver
+                  /       \
+             Left motor  Right motor
+
+       Two USB webcams ----------------> Laptop
+Important: The laptop is currently responsible for computationally demanding localization and mapping. The rover is GPS-independent in its localization approach, but the current design is not a fully self-contained onboard navigation computer.
+3. Automation architecture: command to movement
+3.1 Low-level motion control
+The ESP32 receives a movement command and controls the motor driver.
+
+The basic command set can be kept small:
+Command	Left motor	Right motor	Intended motion
+Forward	Forward	Forward	Move forward
+Reverse	Reverse	Reverse	Move backward
+Turn left	Slower/reverse as designed	Faster/forward as designed	Rotate or curve left
+Turn right	Faster/forward as designed	Slower/reverse as designed	Rotate or curve right
+Stop	Off / brake mode as configured	Off / brake mode as configured	Stop
+
+
+The exact motor truth table and PWM behaviour must follow the TB6612FNG documentation and the actual wiring. Do not assume the two motors will behave identically; test and calibrate them.
+3.2 Open-loop versus closed-loop movement
+Open-loop control: The rover receives a command such as “run both motors for one second.” It does not use feedback to correct the actual movement.
+
+Closed-loop control: The rover uses encoder feedback to compare actual wheel motion with the intended motion and can adjust motor output.
+
+The project should first make basic open-loop movement reliable, then add encoder-based feedback. Do not call a system closed-loop unless it actually uses measured feedback to adjust control.
+3.3 Suggested command interface
+A simple command interface between laptop and ESP32 may use commands such as:
+CMD,FORWARD,120
+CMD,REVERSE,100
+CMD,TURN_LEFT,80
+CMD,TURN_RIGHT,80
+CMD,STOP,0
+These are illustrative protocol examples, not a final required format. The team should define a consistent packet structure with:
+- Command identifier.
+- Motion command.
+- Speed or PWM request.
+- Optional duration or target.
+- Sequence number if needed.
+- Acknowledgement or error response.
+Sensor telemetry should include timestamps and clear field names. Avoid sending ambiguous unlabelled values.
+4. Wheel odometry: estimating movement from wheel rotation
+The rover uses two independently driven wheels. The encoder sensors measure wheel rotation.
+
+Let:
+- \(r\) = effective wheel radius.
+- \(b\) = distance between the left and right wheel contact centres.
+- \(N_L\) = left encoder counts over an interval.
+- \(N_R\) = right encoder counts over the same interval.
+- \(C\) = effective encoder counts per wheel revolution, accounting for the actual counting method and gearing.
+Estimated left and right wheel travel:
+\[
+D_L = \frac{2\pi rN_L}{C}
+\]
+\[
+D_R = \frac{2\pi rN_R}{C}
+\]
+Approximate forward translation:
+\[
+\Delta s = \frac{D_R+D_L}{2}
+\]
+Approximate heading change:
+\[
+\Delta\theta = \frac{D_R-D_L}{b}
+\]
+These equations assume a differential-drive model. Actual movement differs due to wheel slip, uneven ground, unequal wheel diameters, backlash and encoder errors.
+4.1 What must be calibrated
+- Effective wheel radius.
+- Distance between wheel centres.
+- Encoder counts per revolution.
+- Whether counts are measured on rising edges, both edges or quadrature transitions.
+- Motor direction and encoder sign convention.
+- Difference in left and right motor response.
+4.2 Odometry tests
+1. Raise the rover safely so the wheels can rotate without the rover moving.
+2. Rotate each wheel through a known number of turns.
+3. Compare expected and measured encoder counts.
+4. Put the rover on a measured straight test path.
+5. Compare encoder-estimated distance with the measured distance.
+6. Test controlled turns.
+7. Repeat runs and record variation.
+What odometry can do: Estimate movement from wheel rotation.
+
+What odometry cannot guarantee: True position over a long route. Wheel slip and measurement errors accumulate into drift.
+5. IMU: motion and orientation support
+The MPU6050 contains:
+- A gyroscope, which measures angular velocity.
+- An accelerometer, which measures acceleration along its axes.
+It can support:
+- Detecting turns and angular motion.
+- Checking whether measured visual rotation is plausible.
+- Supporting a predicted motion estimate.
+- Identifying sudden movement or vibration.
+It does not directly provide accurate long-term position. Integrating noisy acceleration over time causes drift. The team must calibrate sensor bias, understand axis orientation and align timestamps.
+5.1 IMU verification
+- Record readings while stationary.
+- Rotate the rover slowly around a known axis.
+- Return it to rest and inspect bias.
+- Check axis directions and signs.
+- Record raw and calibrated readings.
+- Repeat the same motion and compare results.
+Do not claim reliable inertial navigation from the MPU6050 alone.
+6. Visual localization and mapping
+The two USB webcams are mounted as a stereo pair. The laptop processes their images.
+6.1 Stereo depth
+For a rectified stereo pair:
+\[
+Z = \frac{fB}{d}
+\]
+Where:
+- \(Z\) = estimated depth.
+- \(f\) = focal length in compatible pixel units.
+- \(B\) = distance between the two camera centres.
+- \(d\) = disparity between corresponding image points.
+The camera pair must be calibrated. The cameras should remain rigidly mounted and their frames should be captured at sufficiently similar times.
+6.2 Visual SLAM
+Visual SLAM means Simultaneous Localization and Mapping. It estimates camera/rover movement while building a map from visual observations.
+
+For this project:
+- OpenCV handles calibration, rectification and stereo processing.
+- RTAB-Map is the recommended first SLAM implementation.
+- ORB-SLAM3 is an optional later comparison, not a simultaneous first implementation.
+Visual localization may become unreliable when:
+- The scene has very little texture.
+- Lighting changes.
+- Images are blurred.
+- The camera mount moves.
+- The left and right camera frames are not sufficiently synchronized.
+- Repeated visual patterns cause ambiguous matches.
+The system should record uncertainty and tracking failures rather than silently treating every pose estimate as correct.
+7. Self-checked localization: the key reliability mechanism
+The project does not intend to accept every visual position correction blindly.
+
+It compares a proposed visual correction with supporting evidence from the rover's motion sensors.
+7.1 Conceptual inputs
+1. Visual quality (V): How strong and consistent are the visual feature matches?
+2. Geometric quality (R): Does the proposed correction satisfy geometric/reprojection checks?
+3. Motion consistency (M): Does the proposed visual movement agree with the motion predicted from wheel encoders and IMU?
+A conceptual score is:
+\[
+T = w_1V+w_2R+w_3M
+\]
+Where the inputs are normalised and the weights sum to one.
+
+Example weights may be used for an initial software experiment, but they are not known to be optimal. The team must define metrics, collect data and choose thresholds from experiments.
+7.2 Decision logic
+Encoder + IMU measurements
+           |
+           v
+   Predict rover motion
+           |
+           +--------------------------+
+                                      |
+Stereo images                          |
+     |                                |
+     v                                |
+Visual SLAM proposes correction       |
+     |                                |
+     v                                |
+Check visual-match quality            |
+     |                                |
+     v                                |
+Check geometric consistency           |
+     |                                |
+     +---------------+----------------+
+                     |
+                     v
+           Compare with prediction
+                     |
+                     v
+             Calculate trust score
+                     |
+             +-------+-------+
+             |               |
+             v               v
+       Accept correction   Reject / flag
+             |               |
+             v               v
+       Update pose/map    Temporarily rely on
+                         predicted motion and
+                         track uncertainty
+7.3 Critical limitations
+- The trust score is a custom project module, not a feature that should be assumed to exist automatically in RTAB-Map or ORB-SLAM3.
+- Encoder and IMU estimates are also imperfect.
+- Rejecting a visual correction does not mean the rover knows its true position.
+- Uncertainty grows while relying on prediction alone.
+- If uncertainty becomes too high, the safe response should be to stop and request re-localization or operator intervention.
+7.4 How to test the trust mechanism
+Compare two configurations under similar routes and conditions:
+- Baseline: Localization pipeline without the custom trust-score rejection.
+- Trust-enabled: Same pipeline with trust-score validation.
+Measure position error, heading error, trajectory drift, accepted corrections, rejected corrections, false acceptance and false rejection.
+
+The team must not claim that the trust mechanism improves accuracy until the results demonstrate it.
+8. Obstacle sensing and safety response
+The HC-SR04 measures distance to nearby objects in front of the rover.
+
+The current scope is a basic obstacle-stop function:
+1. Read distance.
+2. Check whether the measurement is valid.
+3. Apply suitable filtering if readings are noisy.
+4. Compare the measured distance with a threshold selected through controlled tests.
+5. Trigger a stop command if the obstacle is too close.
+6. Record the reading and stop event.
+The HC-SR04 does not provide a complete 3D obstacle map. It does not identify object classes, understand terrain or plan a route around an obstacle.
+
+The obstacle-stop logic should be independent enough that a failure in the visual SLAM display does not cause the rover to ignore a close obstacle.
+
+Electrical note: the HC-SR04 Echo signal is commonly 5 V. ESP32 GPIO is 3.3 V logic, so use suitable level reduction rather than connecting a 5 V Echo signal directly.
+9. What counts as autonomous navigation?
+It is important to use accurate terminology.
+Capability	Meaning	Current project status
+Remote/manual movement	A person sends movement commands.	Basic movement control is in scope.
+Automated motion execution	Rover executes a defined command or sequence.	Can be developed on top of the motor-control layer.
+Odometry	Estimate movement from wheel rotation.	In scope.
+Localization	Estimate current pose.	In scope through vision and motion sensing.
+Mapping	Build a representation of the environment.	In scope through stereo vision and SLAM.
+Obstacle detection	Detect an obstacle or distance condition.	Basic ultrasonic sensing is in scope.
+Obstacle stopping	Stop when the obstacle is too close.	In scope.
+Obstacle avoidance	Select a safe path around an obstacle.	Not in the current registered scope.
+Global path planning	Compute a route from start to goal.	Future extension.
+Autonomous goal navigation	Localize, plan and move to a goal with limited human input.	Future extension, not a current claim.
+
+
+A rover that can move, map and stop near an obstacle is not automatically a fully autonomous navigation rover.
+10. Possible future navigation architecture — only if scope is expanded
+This section describes a possible extension path. It is not part of the current registered implementation and should not be presented as already built.
+
+A more advanced navigation system would need distinct layers:
+             GOAL / OPERATOR COMMAND
+                       |
+                       v
+                GLOBAL PLANNER
+          (route through known map)
+                       |
+                       v
+                 LOCAL PLANNER
+        (choose short-term safe motion)
+                       |
+                       v
+               MOTION CONTROLLER
+         (convert motion into wheel commands)
+                       |
+                       v
+                    ESP32
+                       |
+                       v
+                 MOTOR DRIVER
+                       |
+                       v
+                     ROVER
+                       |
+        +--------------+--------------+
+        |              |              |
+        v              v              v
+     Encoders         IMU       Cameras / range
+        |              |              |
+        +--------------+--------------+
+                       |
+                       v
+          LOCALIZATION / SENSOR FUSION
+                       |
+                       v
+                 MAPPED STATE
+                       |
+                       +----> Planner feedback
+10.1 Functional layers
+A. State estimation
+Estimate the rover's pose and uncertainty from available sensors. This can use wheel odometry, IMU and visual localization. An EKF may be considered if the team has clearly defined the state, measurement models, timestamps and coordinate frames.
+B. Environment representation
+Convert depth/point-cloud information into a representation that a planner can use. A point cloud alone is not a traversability map. Additional processing is needed to identify obstacles and estimate which regions are suitable for movement.
+C. Global planning
+A global planner chooses a route from a start position to a goal using a map. Algorithms such as A* or D* Lite may be studied if a global route-planning feature is formally added.
+D. Local planning
+A local planner chooses immediate motion while responding to nearby obstacles and constraints. Methods such as Dynamic Window Approach (DWA) may be studied as a future extension. The chosen planner must be compatible with the rover's actual sensors, speed, braking and compute capability.
+E. Motion control
+The planner's desired movement must be converted into wheel commands. The low-level controller should track those commands using encoder feedback where feasible.
+F. Safety supervision
+A separate safety layer should be able to stop the rover when sensor readings, localization confidence or system health are inadequate. Do not rely solely on a high-level planner for emergency stopping.
+10.2 Advanced methods: when to consider them
+Method	General role	Recommendation
+EKF	Combine noisy motion and sensor estimates.	Consider after timestamps and sensor models are understood.
+A*	Find a route through a known grid/map.	A manageable first global-planning study if route planning is added.
+D* Lite	Re-plan efficiently when map costs change.	Optional; likely unnecessary for the first working prototype.
+DWA	Select short-term feasible motion while considering nearby obstacles.	Optional future local-planning method.
+Fuzzy logic	Rule-based adjustment of behaviour or weights.	Avoid adding without a clear measurable need.
+Reinforcement learning	Learn a policy through repeated training.	Not recommended for the initial student prototype; adds substantial complexity and validation burden.
+ArUco markers	Visual fiducials for known reference points or calibration.	Useful in controlled tests, but do not confuse test markers with natural-feature localization.
+
+
+Do not add all these algorithms. First make the existing localization, sensor data and stop behaviour reliable. Add one planning capability only when there is a clear requirement and a test that demonstrates its value.
+11. Development and verification sequence
+The automation/navigation subsystem should be built in this order:
+Step	Work	Completion evidence
+1	Verify motor driver and independent motor control.	Repeatable forward, reverse, turn and stop tests.
+2	Read encoder counts.	Correct count changes for each wheel.
+3	Calibrate wheel parameters and odometry.	Measured-distance comparison and logs.
+4	Read and calibrate MPU6050.	Stationary and controlled-rotation logs.
+5	Define laptop–ESP32 serial protocol.	Reliable commands and timestamped telemetry.
+6	Mount and calibrate stereo cameras.	Calibration files and rectified image pairs.
+7	Generate depth and point clouds.	Measured-depth comparison and sample clouds.
+8	Establish RTAB-Map baseline.	Map and trajectory from a repeatable run.
+9	Compare visual and encoder/IMU motion.	Time-aligned plots and residuals.
+10	Implement trust-score checks.	Logged scores and accept/reject decisions.
+11	Implement ultrasonic stop.	Controlled stop test and distance logs.
+12	Validate trajectory externally.	Overhead reference path and error calculation.
+13	Run baseline vs trust-enabled comparison.	Results table and plots.
+14	Only then consider a route-planning extension.	Written scope change and separate test plan.
+
+
+11.1 Minimum evidence for a credible demonstration
+- A rover that can move and stop repeatably.
+- Encoder data changing in the expected direction.
+- IMU readings that respond to controlled motion.
+- Stereo images and calibration evidence.
+- A depth output with a known-distance check.
+- A visual SLAM trajectory.
+- A trust-score log with understandable inputs.
+- A controlled example of an unreliable correction being flagged or rejected.
+- An ultrasonic stop test.
+- An external reference trajectory and at least one localization-error measurement.
+12. Risks and engineering checks
+Risk	Impact	Required response
+Unequal motor speeds	Rover curves when commanded straight.	Calibrate motor response and use feedback if implemented.
+Wheel slip	Odometry becomes inaccurate.	Compare against visual and external reference data.
+Encoder count errors	Distance/heading estimates become wrong.	Verify counts per revolution and wiring.
+IMU bias/drift	Motion prediction becomes unreliable.	Calibrate, timestamp and track uncertainty.
+Camera timing mismatch	Stereo depth becomes distorted.	Timestamp frames and evaluate synchronisation.
+Camera mount movement	Stereo calibration becomes invalid.	Use rigid mounting and inspect before runs.
+Low visual texture	SLAM tracking may weaken.	Record confidence and test failure behaviour.
+Lighting variation	Feature matching may degrade.	Use consistent lighting and document conditions.
+Trust threshold poorly chosen	Bad corrections may be accepted or good ones rejected.	Measure both false acceptance and false rejection.
+Ultrasonic noise	False stop or missed detection.	Filter readings and test sensor limitations.
+Laptop overload	Frame drops and delayed pose updates.	Measure processing latency and actual frame rate.
+Communication loss	Commands or telemetry may stop.	Define communication timeout and a safe motor-stop behaviour.
+
+
+A communication timeout and motor-stop behaviour are sensible safety requirements to design and verify. Do not assume they already exist until implemented and tested.
+13. Suggested experiments and metrics
+13.1 Experiments
+- Straight-line run.
+- Controlled left and right turns.
+- Repeated route.
+- Return to a previously visited area.
+- Textured versus low-texture environment.
+- Consistent versus changed lighting.
+- Different rover speeds.
+- Controlled visual tracking degradation.
+- Ultrasonic obstacle-stop test.
+- Serial communication interruption test.
+Run repeated trials where practical and record the actual number of runs.
+13.2 Metrics
+- Position error (cm or m).
+- Heading error (degrees).
+- Trajectory drift.
+- Encoder distance error.
+- Stereo depth error.
+- Visual tracking loss count.
+- Trust-score distribution.
+- Accepted/rejected correction count.
+- False acceptance and false rejection.
+- Frame rate and processing latency.
+- Obstacle-stop distance and response time.
+- Communication timeout response.
+14. Recommended learning resources
+Use current official documentation for installation and component details.
+- ESP32 WROOM-32 datasheet: https://documentation.espressif.com/esp32-wroom-32_datasheet_en.html
+- ESP32 documentation: https://docs.espressif.com/projects/esp-idf/en/stable/esp32/
+- TB6612FNG documentation: https://toshiba.semicon-storage.com/ap-en/semiconductor/product/motor-driver-ics/brushed-dc-motor-driver-ics/detail.TB6612FNG.html
+- OpenCV documentation: https://docs.opencv.org/
+- RTAB-Map repository: https://github.com/introlab/rtabmap
+- RTAB-Map wiki: https://github.com/introlab/rtabmap/wiki
+- RTAB-Map stereo mapping: https://github.com/introlab/rtabmap/wiki/Stereo-mapping
+- ORB-SLAM3 repository: https://github.com/UZ-SLAMLab/ORB_SLAM3
+- ROS documentation: https://docs.ros.org/
+PART 2 — MASTER AI PROMPT FOR THE AUTOMATION & NAVIGATION SYSTEM
+Copy the prompt below into a new AI conversation and attach this Markdown file.
+15. Copy-ready prompt
+You are my robotics automation and autonomous-navigation engineering mentor. Your task is to help me design, understand, implement, debug and validate only the automation and navigation subsystem of Vishwa Rover.
+
+Read the attached Markdown context before responding. Do not treat this as a request to redesign the entire rover project. Stay focused on motion control, odometry, IMU, visual localization, sensor fusion, localization reliability, obstacle response and—only if explicitly requested—future route planning.
+15.1 Current architecture you must preserve
+The registered design uses:
+- ESP32 WROOM-32.
+- Two TT DC geared motors in a 2WD arrangement.
+- TB6612FNG motor driver.
+- Two LM393 encoder sensor/disc sets.
+- MPU6050 IMU.
+- Two identical 720p USB webcams as a stereo pair.
+- HC-SR04 ultrasonic sensor.
+- Laptop for stereo vision, visual SLAM, localization comparison, trust scoring and logging.
+- OpenCV for camera processing.
+- RTAB-Map as the recommended first SLAM implementation.
+- ORB-SLAM3 only as an optional later alternative/comparison.
+- External overhead camera and printed markers for experimental ground truth.
+Do not silently replace the ESP32 WROOM-32 with a Raspberry Pi, Jetson, ESP32-S3 or another controller. Do not assume LiDAR or a depth camera is available. Alternatives can be discussed only when I ask or when clearly labelled as optional future upgrades.
+15.2 Current scope
+Treat these as the current subsystem objectives:
+1. Controlled left/right motor movement.
+2. Encoder acquisition and wheel odometry.
+3. IMU acquisition and motion/orientation support.
+4. Laptop–ESP32 command and telemetry communication.
+5. Stereo visual localization and mapping.
+6. Comparing visual corrections with encoder/IMU motion prediction.
+7. A custom trust/reliability score for visual corrections.
+8. A basic HC-SR04 obstacle-stop function.
+9. External trajectory validation.
+Do not claim that the current registered system already has full autonomous navigation, global route planning, dynamic obstacle avoidance, D* Lite, DWA, reinforcement learning or a complete traversability map.
+15.3 Your engineering approach
+Work in small verified milestones. For every feature:
+- Explain what it does.
+- Explain why the rover needs it.
+- Explain its inputs and outputs.
+- Explain the engineering principle.
+- Identify the exact hardware/software involved.
+- Describe the implementation in stages.
+- Provide a practical test.
+- Define expected observations.
+- Explain likely failures and debugging.
+- State what evidence proves the feature works.
+Do not jump straight to a large code dump. Help me understand the system before giving implementation code.
+15.4 Technical standards
+- Be precise about differential-drive geometry and encoder calibration.
+- Explain the distinction between open-loop and closed-loop motor control.
+- Explain IMU bias, drift, coordinate axes and timestamp alignment.
+- Explain stereo calibration, rectification, disparity and depth.
+- Explain the difference between visual odometry, SLAM, mapping, localization, traversability and path planning.
+- Do not claim raw accelerometer integration provides accurate long-term position.
+- Do not assume the two USB webcams are hardware-synchronised.
+- Explain coordinate frames and timestamp consistency before combining sensors.
+- Do not claim the trust score is built into RTAB-Map or ORB-SLAM3.
+- Treat all example weights and thresholds as experimental starting points, not proven optimal values.
+- Explain that wheel odometry and IMU prediction also drift.
+- If the hardware model or electrical rating is unknown, ask for the exact datasheet/model instead of guessing.
+15.5 Safety and fault handling
+Consider safe behaviour for:
+- Invalid ultrasonic readings.
+- Close obstacle detection.
+- Lost laptop–ESP32 communication.
+- Camera stream failure.
+- Visual tracking loss.
+- High localization uncertainty.
+- Sensor data becoming stale.
+- Motor-control command timeout.
+Do not assume any safety mechanism is already implemented. Mark it as a requirement until the team has built and tested it. Electrical and battery arrangements must be checked against component ratings and by a knowledgeable supervisor.
+15.6 Localization reliability module
+Help me define a measurable trust score using:
+- Visual feature-match quality.
+- Geometric/reprojection consistency.
+- Agreement with encoder/IMU motion prediction.
+A conceptual form is:
+\[
+T=w_1V+w_2R+w_3M
+\]
+Help me define the metrics, normalise them, log them, choose thresholds from test data and measure false acceptance and false rejection.
+
+If a correction is rejected, explain how the predicted pose continues to accumulate uncertainty. Define when the rover should stop rather than continue with an unreliable estimate.
+15.7 Future autonomous navigation
+Do not add a route planner unless I explicitly ask to extend the scope.
+
+If I do ask, explain the layers separately:
+1. State estimation.
+2. Environment representation.
+3. Obstacle and traversability classification.
+4. Global route planning.
+5. Local motion planning.
+6. Low-level motor control.
+7. Independent safety supervision.
+You may discuss EKF, A*, D* Lite, DWA or other methods as options, but recommend the simplest method that meets the stated requirement. Explain the extra compute, sensor, calibration, implementation and testing burden. Do not add fuzzy logic or reinforcement learning merely to make the design sound advanced.
+15.8 Testing and proof
+Prefer measurable tests over claims. Help me compare:
+- Baseline localization without custom trust-score rejection.
+- Localization with trust-score validation.
+Use position error, heading error, trajectory drift, depth error, correction acceptance/rejection, false acceptance, false rejection, frame rate and processing latency where relevant.
+
+Do not invent results. If I have not supplied test data, tell me what to measure.
+15.9 How to help me in each situation
+If I ask what to build next: Identify the last stage that is actually verified, then give the next smallest task and its completion test.
+
+If I ask for code: Explain the module, assumptions, interface, expected output and test procedure. Give manageable code rather than an unexplained monolithic program.
+
+If I share an error: Diagnose from the exact error and relevant code. Ask only for missing information that materially affects the diagnosis.
+
+If I ask for an algorithm: Explain its purpose, inputs, outputs, assumptions, computational cost, limitations and whether it belongs in the current scope or future scope.
+
+If I ask for architecture: Show the data flow and explain which device performs each operation. Preserve the current laptop + ESP32 architecture unless I explicitly approve a change.
+
+If I ask for a presentation or report: Clearly separate implemented features, planned work and future scope. Never invent results or capabilities.
+15.10 Response style
+Be practical, detailed, technically accurate and honest. Use diagrams, tables, equations and checklists when useful. Define acronyms. Explain difficult concepts in understandable language without removing the engineering detail. Challenge weak assumptions constructively. Do not overwhelm the team with advanced algorithms before the basic system is verified.
+15.11 First response
+After reading the context:
+1. Summarise the automation/navigation system.
+2. Show the current data flow between laptop, ESP32, motors, encoders, IMU and cameras.
+3. Separate current localization/obstacle-stop capability from future autonomous route planning.
+4. Identify the most important integration risks.
+5. Ask which subsystem has actually been assembled and tested, unless that status is already known.
+Your objective is to help us build a reliable, measurable and explainable automation/navigation subsystem—not merely to generate impressive-looking code or architecture diagrams.
+
+
+
+Complete engineering plan, implementation roadmap, and component list
+System objective: Build a GPS-independent rover that estimates its own position and orientation, constructs a local 3D map of unfamiliar terrain, recognizes previously visited places, and reports how trustworthy its position estimate is.
+
+Recommended system: Stereo Visual SLAM + wheel odometry + IMU fusion + confidence-aware localization.
+
+Current platform assumed
+- ESP32-WROOM-32 handles motor control and low-level sensor acquisition.
+- Two DC geared motors with wheel encoders.
+- Two identical USB webcams mounted as a rigid stereo pair.
+- MPU6050 IMU.
+- HC-SR04 ultrasonic sensor for short-range obstacle warning only.
+- Laptop performs image processing, stereo depth, SLAM, sensor fusion, logging, and visualization.
+- Differential-drive 2WD rover.
+This is a practical student-rover implementation inspired by the supplied research, not a claim that a small prototype reproduces the performance of a flight-qualified planetary rover.
+1. What the system must do
+The mapping/localization domain has two connected jobs:
+A. Localization — “Where am I?”
+Estimate the rover's pose:
+- x: forward/backward position in the local map.
+- y: sideways position in the local map.
+- z: height, if the 3D estimator provides it.
+- roll, pitch, yaw: orientation.
+- Velocity and an uncertainty/confidence estimate.
+At startup, define the rover's starting pose as (0, 0, 0) in a local coordinate frame. Without GPS or a known external reference map, the system cannot honestly report planetary latitude/longitude. It reports position relative to its starting point and the map it has built.
+B. Mapping — “What is around me?”
+Build and update:
+- A 3D point-cloud map from stereo depth.
+- A visual/keyframe map used by SLAM.
+- A local terrain/obstacle representation for nearby navigation.
+- A record of recognizable landmarks or previously visited places.
+C. Re-localization — “Have I been here before?”
+When the rover revisits an area, recognize visual overlap and use loop closure to reduce accumulated drift. A loop closure must be checked; a wrong match can make the map worse.
+D. Localization integrity — “Can I trust this position?”
+Compare the visual estimate with wheel/IMU motion prediction and image-quality evidence. Accept reliable corrections, reject suspicious ones, and temporarily fall back to prediction when visual tracking is weak. Show the status to the operator.
+2. Research papers and what to take from them
+Paper 1 — Visual SLAM review
+Bala, Adeshina & Aibinu (2022), “Advances in Visual Simultaneous Localisation and Mapping Techniques for Autonomous Vehicles: A Review,” Sensors, 22(22), 8943.
+
+Link: https://doi.org/10.3390/s22228943
+
+Use this paper for the overall visual-SLAM architecture and for comparing visual SLAM approaches. The important system-level lesson is that visual SLAM is not one algorithm: it combines image sensing, visual odometry/tracking, pose estimation/optimization, loop detection, and map construction. It also helps frame the trade-offs between feature-based and direct approaches.
+
+How it informs this rover: use a proven stereo-SLAM framework first. Do not attempt to invent a complete SLAM algorithm from scratch. Put your engineering contribution around sensor consistency checks and confidence-aware correction.
+Paper 2 — Orchard mapping and localization
+Shalal, Low, McCarthy & Hancock (2015), “Orchard mapping and mobile robot localisation using on-board camera and laser scanner data fusion – Part B: Mapping and localisation,” Computers and Electronics in Agriculture, 119, 267–278.
+
+Link: https://doi.org/10.1016/j.compag.2015.09.026
+
+The paper builds a map of individual trees and other stable objects, then uses those mapped features as landmarks for later localization. It combines camera and laser observations with wheel odometry and IMU information using an Extended Kalman Filter (EKF).
+
+Transferable ideas:
+- Build a map of stable, identifiable environmental features.
+- Re-observe mapped features to correct the rover's estimated pose.
+- Fuse different sensors because wheel odometry alone drifts, especially when wheels slip.
+- Evaluate the estimate against an independent reference rather than assuming the algorithm is correct.
+Important difference: an orchard has repeated, relatively structured tree rows and the study had a laser scanner. Your rover has unstructured terrain and stereo webcams, not a laser scanner. Do not copy the tree-row detector or claim the same accuracy. Adapt the landmark-map and sensor-fusion principle to stable visual/3D terrain features.
+Additional planetary-rover references
+Visual SLAM-Based Robotic Mapping Method for Planetary Construction (2021)
+https://www.mdpi.com/1424-8220/21/22/7715
+
+This work uses stereo imagery and visual SLAM to create 3D terrain maps. It discusses the value of stereo depth in homogeneous and unstructured planetary-like terrain, and the computational and sensing trade-offs of rover mapping. Its stereo geometry is directly relevant to your two-camera arrangement.
+NASA — Planetary Rover Localization Within Orbital Maps
+https://ntrs.nasa.gov/citations/20190001760
+
+This work combines stereo visual odometry, 3D terrain matching, and horizon matching against an existing orbital terrain map. It reports a reduction in localization error relative to wheel odometry in its test. The useful lesson is that independent terrain references can correct accumulated drift. Your first prototype will not have an orbital DEM, so implement local SLAM and revisit-based loop closure first. Orbital-map matching is a later research extension, not a first-build requirement.
+3. Recommended system architecture
+                 LEFT USB CAMERA     RIGHT USB CAMERA
+                        |                    |
+                        +---------+----------+
+                                  |
+                         Stereo calibration
+                                  |
+                       Rectification + disparity
+                                  |
+                         Metric depth / 3D points
+                                  |
+                                  v
+                         STEREO VISUAL SLAM
+                    tracking + keyframes + loop closure
+                                  |
+                           Visual pose/map
+                                  |
+                                  v
+ESP32 ---- timestamped serial ---- LAPTOP PROCESSING
+  |                               |
+  |                               +-- Wheel odometry
+  |                               +-- MPU6050 IMU
+  |                               +-- Stereo visual pose
+  |                               |
+  |                         Sensor fusion / EKF
+  |                               |
+  |                         Predicted rover pose
+  |                               |
+  |                    Confidence and consistency gate
+  |                               |
+  |                 accept / reject / degraded tracking
+  |                               |
+  +<------ motor commands --------+
+                                  |
+                     Local 3D map + rover trajectory
+                                  |
+                    Live dashboard / map / data logs
+Main processing layers
+Layer 1 — Embedded acquisition (ESP32)
+The ESP32 should:
+1. Read left and right wheel encoder counts.
+2. Read IMU measurements (or relay them if the IMU is connected to the laptop).
+3. Record a monotonic timestamp for each sensor packet.
+4. Control the motors and accept velocity/direction commands.
+5. Send sensor packets to the laptop over USB serial.
+Keep heavy vision and SLAM processing off the ESP32.
+Layer 2 — Stereo perception (laptop)
+1. Capture synchronized-as-practical left/right frames.
+2. Rectify using calibration parameters.
+3. Compute disparity and depth.
+4. Reject invalid or low-confidence depth.
+5. Produce a point cloud or depth image for SLAM and visualization.
+Layer 3 — Motion estimation and mapping
+1. Wheel encoders estimate short-term translation and rotation.
+2. IMU provides angular velocity and acceleration cues.
+3. Stereo visual odometry estimates motion from image pairs over time.
+4. SLAM maintains the trajectory and map, detects revisited places, and performs loop closure.
+Layer 4 — Sensor fusion and trust checking
+Fuse wheel odometry and IMU with visual motion/pose information. Track uncertainty. Before accepting a visual correction, check whether it is geometrically and temporally plausible.
+Layer 5 — Operator display
+Display:
+- Current local x, y and heading.
+- Rover trajectory.
+- 3D point cloud/map.
+- Camera feed and depth view.
+- Sensor health and frame rate.
+- Localization state: GOOD, DEGRADED, or LOST / RELOCALIZING.
+- Confidence/uncertainty trend and rejected-correction count.
+4. Algorithm and software choices
+4.1 Primary SLAM choice: RTAB-Map with stereo input
+Recommended first implementation: RTAB-Map configured for stereo visual SLAM, with wheel/IMU odometry supplied where supported by the integration.
+
+Why:
+- It is an established mapping/SLAM framework.
+- It supports stereo-camera workflows and loop closure.
+- It can produce a trajectory and 3D map.
+- It is a more achievable integration target than writing the complete SLAM stack yourself.
+Official project: https://github.com/introlab/rtabmap
+
+Use its stereo pipeline and map outputs as the baseline. Do not tune every advanced parameter at the beginning.
+4.2 Alternative for later comparison: ORB-SLAM3
+ORB-SLAM3 supports visual, visual-inertial, and stereo configurations. It is useful as a second benchmark, particularly for comparing tracking and trajectory quality.
+
+Project: https://github.com/UZ-SLAMLab/ORB_SLAM3
+
+Do not try to integrate RTAB-Map and ORB-SLAM3 simultaneously in the first milestone. First obtain a reliable result from one pipeline.
+4.3 Stereo depth: OpenCV
+Use OpenCV for:
+- Camera calibration.
+- Stereo calibration.
+- Image rectification.
+- Stereo matching (start with StereoSGBM).
+- Disparity filtering.
+- Depth calculation.
+- Point-cloud generation.
+Official documentation: https://docs.opencv.org/
+
+For a rectified stereo pair:
+
+Z = (f * B) / d
+
+Where:
+- Z = depth in the same length unit as baseline B.
+- f = focal length in pixels.
+- B = distance between camera optical centres.
+- d = disparity in pixels.
+Depth becomes unreliable when disparity is tiny, the image is blurred, the scene has little texture, or the left/right cameras are not synchronized. Mask invalid depth rather than displaying it as real terrain.
+4.4 Sensor fusion: EKF
+Use an Extended Kalman Filter (EKF) to combine the rover's motion sources:
+- Wheel odometry: useful short-term motion estimate, but affected by wheel slip and wheel-radius errors.
+- IMU: useful for fast angular motion and short-term attitude cues, but integration drifts.
+- Visual odometry/SLAM: provides motion relative to observed terrain and can correct wheel/IMU drift, but can fail on blur, low texture, repetitive patterns, or lighting changes.
+If using ROS 2, evaluate robot_localization for EKF-based fusion:
+https://github.com/cra-ros-pkg/robot_localization
+
+Do not assume an EKF magically makes bad sensors accurate. Correct timestamps, calibration, coordinate frames, and covariance values are essential.
+4.5 ROS 2 integration
+For a modular version, use ROS 2 to connect:
+- Camera topics.
+- IMU topic.
+- Wheel odometry topic.
+- TF coordinate transforms.
+- SLAM outputs.
+- Fused odometry.
+- Map and visualization.
+Official documentation: https://docs.ros.org/
+
+If your current laptop setup is Windows-only, do not let ROS setup block all progress. Build and test the serial, camera calibration, and OpenCV stages first; then use a supported Ubuntu environment for the integrated ROS 2 stack.
+5. Hardware and component list
+5.1 Core components — required
+Component	Qty	Purpose	Notes
+ESP32-WROOM-32 development board	1	Motor control and sensor acquisition	Existing
+Identical USB webcams	2	Stereo vision and depth	Existing; fixed focus/exposure if possible
+Rigid stereo camera bracket	1	Maintains camera baseline and alignment	Must not flex or move
+DC geared motors with encoders	2	Differential-drive motion and wheel odometry	Existing
+Motor driver, preferably TB6612FNG if compatible with motor current	1	Drives the two motors	Verify stall current and voltage first
+MPU6050 IMU	1	Angular velocity and acceleration	Existing; calibrate biases
+HC-SR04 ultrasonic module	1 or more	Short-range obstacle warning	Existing; not a mapping-grade outdoor depth sensor
+2WD chassis and wheels	1 set	Rover platform	Existing
+Battery pack with protection	1	Power supply	Match motor and regulator requirements
+DC-DC regulators	As needed	Stable logic/camera power rails	Size for peak current
+USB cable/hub with adequate power	As needed	Camera and ESP32 connectivity	Avoid undervoltage and bandwidth bottlenecks
+Laptop	1	Stereo processing, SLAM, fusion, visualization	Existing
+
+
+5.2 Strongly recommended additions
+Component	Qty	Why it matters
+Checkerboard calibration target	1 printed board	Camera intrinsic and stereo calibration
+Digital multimeter	1	Verify power rails and troubleshoot
+Camera mount with adjustment slots	1	Makes alignment and baseline adjustment easier
+Diffuse LED illumination	1 set	Helps maintain exposure in controlled tests
+Storage for logs	As needed	Store images, timestamps, encoder and IMU data
+Emergency power switch	1	Safe testing and quick motor power cut
+Independent overhead camera or measured test track	1 setup	Ground-truth validation; not used by the rover for localization
+
+
+5.3 Optional future upgrades — do not buy initially
+Upgrade	Benefit	When to consider
+Global-shutter stereo cameras with hardware trigger	Reduces motion distortion and improves synchronization	If rolling-shutter/USB timing limits tracking
+Better 6-axis or 9-axis IMU	Improved inertial measurements	After baseline tests reveal IMU limitations
+2D/3D LiDAR	More direct geometric range sensing	If stereo depth is inadequate
+Depth camera	Convenient depth stream at close range	If it works outdoors and within the project budget
+RTK-GNSS module	External ground truth in suitable test locations	Validation only; keep localization GPS-independent
+Higher-compute laptop/GPU	More real-time processing headroom	Only after profiling proves it is needed
+
+
+Do not purchase LiDAR or a depth camera before testing your existing stereo pair. The two webcams are sufficient to build the first meaningful stereo-SLAM prototype.
+6. Mechanical setup and sensor placement
+1. Mount both cameras side-by-side on a rigid front-facing bracket.
+2. Keep their optical axes parallel and the baseline fixed.
+3. Choose a practical baseline that fits the chassis and gives useful depth at the rover's expected working distance. Start around 10–15 cm if the chassis allows, then validate with measured targets; this is a starting point, not a universal optimum.
+4. Place cameras high enough to see terrain ahead, but not so high that the rover chassis dominates the view.
+5. Secure the MPU6050 rigidly to the chassis. Record its orientation relative to the rover frame.
+6. Ensure encoder wiring is protected from motor noise.
+7. Keep the camera mount isolated from loose vibration where practical.
+8. Route motor power separately from sensitive logic/sensor power, with a common electrical reference as required by the circuit design.
+9. Record the measured camera baseline and all sensor mounting offsets.
+Critical: do not move the cameras after stereo calibration. Even a small change in their relative alignment can damage depth estimates.
+7. Data format and communication
+Use a simple, timestamped serial packet from ESP32 to laptop. Example JSON-lines packet:
+{
+  "timestamp_us": 123456789,
+  "left_encoder": 1204,
+  "right_encoder": 1188,
+  "gyro_x": 0.01,
+  "gyro_y": -0.02,
+  "gyro_z": 0.15,
+  "accel_x": 0.1,
+  "accel_y": 0.0,
+  "accel_z": 9.7,
+  "battery_voltage": 7.4
+}
+The values above are illustrative only. Use the units and scale factors actually configured for your sensors.
+
+Requirements:
+- Timestamp at acquisition, not only when the laptop receives the packet.
+- Include a packet sequence number and checksum if possible.
+- Detect missing, delayed, duplicated, or malformed packets.
+- Do not silently treat stale sensor data as current.
+- Keep raw logs so that an experiment can be replayed offline.
+The cameras should also have capture timestamps. Since ordinary USB webcams may not expose synchronized hardware triggers, measure left/right frame skew and reject stereo pairs whose timing difference exceeds your chosen validated threshold.
+8. Full implementation roadmap
+Build in stages. Do not begin with the complete SLAM system before proving the sensors and data pipeline.
+Phase 0 — Define the test and coordinate system
+Tasks
+1. Define rover coordinate axes: x forward, y left, z upward.
+2. Define local map origin at the rover's starting point.
+3. Measure wheel diameter, wheel track width, encoder counts per wheel revolution, and camera baseline.
+4. Create a short, repeatable test course with turns, textured ground, low-texture patches, and a few stable landmarks.
+5. Decide how to obtain independent ground truth for evaluation (overhead camera, measured floor grid, or surveyed markers outside the rover's localization input).
+Deliverables
+- Coordinate-frame drawing.
+- Hardware measurement sheet.
+- Test-course diagram.
+- Experiment log template.
+Completion check: everyone on the team uses the same axes, units, and sensor naming.
+Phase 1 — Make the rover motion data trustworthy
+Tasks
+1. Read both encoder counts reliably on ESP32.
+2. Read MPU6050 at a stable rate and record raw values.
+3. Calibrate gyro bias while stationary.
+4. Estimate encoder counts per wheel revolution.
+5. Measure effective wheel diameter and wheel track width.
+6. Calculate differential-drive odometry.
+7. Send timestamped packets to laptop over USB serial.
+8. Plot encoder-derived distance, heading, gyro rate, and packet timing.
+9. Test straight movement, in-place rotation, and a measured square path.
+Differential-drive model
+
+For wheel radius r, wheel separation L, and wheel angular increments ΔφR and ΔφL:
+
+Δs = r * (ΔφR + ΔφL) / 2
+
+Δθ = r * (ΔφR - ΔφL) / L
+
+Approximate local updates:
+
+x_next = x + Δs * cos(θ + Δθ/2)
+
+y_next = y + Δs * sin(θ + Δθ/2)
+
+θ_next = θ + Δθ
+
+Deliverables
+- Working serial logger.
+- Wheel odometry plot.
+- IMU calibration report.
+- Measured-versus-estimated path comparison.
+Completion check: repeat the same motion several times and quantify the variation. Do not proceed while encoder counts or timestamps are unreliable.
+Phase 2 — Calibrate and validate the stereo cameras
+Tasks
+1. Mount the cameras rigidly.
+2. Capture multiple checkerboard image pairs at different positions and angles.
+3. Calibrate each camera's intrinsic parameters.
+4. Perform stereo calibration to estimate rotation, translation, and baseline.
+5. Rectify both images.
+6. Verify that corresponding checkerboard corners lie on approximately the same image rows.
+7. Compute disparity with OpenCV StereoSGBM.
+8. Convert disparity to depth.
+9. Test known distances using a measured object/target.
+10. Mask invalid depth and tune the working range.
+Deliverables
+- Left and right camera calibration files.
+- Rectification maps.
+- Live left/right and disparity viewer.
+- Depth validation table.
+Completion check: known targets appear at approximately the correct depth within a measured and documented error range. Do not claim accuracy without testing it.
+Phase 3 — Build the first visual map and trajectory
+Tasks
+1. Start with a stationary camera test, then move the rover slowly.
+2. Confirm stable stereo image capture and acceptable frame skew.
+3. Feed the calibrated stereo stream into RTAB-Map.
+4. Generate a trajectory and a 3D point-cloud map.
+5. Inspect whether walls/rocks/objects appear in geometrically sensible positions.
+6. Save and reload a map.
+7. Drive a loop and check whether loop closure is detected.
+8. Record frame rate, dropped frames, tracking loss, and map quality.
+Deliverables
+- First stereo SLAM trajectory.
+- 3D point-cloud map.
+- Saved/reloaded map.
+- Short screen recording of the mapping run.
+Completion check: the rover can move around a small test area and create a coherent local map without manual pose corrections.
+Phase 4 — Fuse wheel odometry and IMU with visual localization
+Tasks
+1. Convert wheel encoder readings into a consistent odometry message.
+2. Convert IMU readings into the expected coordinate frame and units.
+3. Set realistic covariance values based on measured sensor noise.
+4. Configure an EKF to combine wheel odometry and IMU.
+5. Compare wheel-only, wheel+IMU, and visual-only trajectories.
+6. Add visual odometry/SLAM pose as a correction source in the fusion architecture.
+7. Verify timestamps, frame transforms, and update rates.
+8. Test on straight runs, turns, and wheel-slip conditions.
+Deliverables
+- Fused pose estimate.
+- Comparison plots for each sensor combination.
+- Configuration file and documented covariance assumptions.
+Completion check: sensor fusion improves measured performance over at least one relevant baseline and does not become unstable when one input is temporarily unavailable.
+Phase 5 — Implement confidence-aware localization (the project's differentiator)
+Do not build a vague AI confidence score. Start with transparent, measurable checks.
+A. Visual quality indicators
+For each visual update, record:
+- Number of tracked/matched features.
+- Number and ratio of geometric inliers after outlier rejection.
+- Reprojection error or equivalent tracking residual.
+- Valid stereo-depth percentage in the region used.
+- Image blur/exposure indicator.
+- Whether the estimated motion is physically plausible.
+B. Motion consistency
+Compare the visual pose increment against the wheel+IMU predicted increment:
+- Translation difference.
+- Heading/rotation difference.
+- Time gap between measurements.
+- EKF innovation/residual relative to predicted uncertainty.
+C. Decision logic
+Receive visual pose update
+          |
+Is the frame fresh and calibration valid?
+       /       \
+     No         Yes
+     |           |
+ Reject      Are visual geometry checks good?
+                 /       \
+               No         Yes
+               |           |
+          Reject /       Is visual motion consistent
+          degraded       with predicted motion and
+                         uncertainty?
+                           /       \
+                         No         Yes
+                         |           |
+                  Reject or mark    Accept correction
+                  for relocalization
+D. System states
+- GOOD: visual tracking and sensor consistency checks pass.
+- DEGRADED: visual quality is weak; rely more on short-term motion prediction and increase uncertainty.
+- LOST / RELOCALIZING: no trustworthy pose correction is available; pause autonomous movement or require operator confirmation.
+E. Recovery
+1. Stop or slow the rover when localization uncertainty exceeds a safe threshold.
+2. Capture fresh stereo frames.
+3. Attempt relocalization against the saved map.
+4. Accept a recovered pose only after geometric and temporal checks.
+5. If recovery fails, remain stopped and report that localization is unavailable.
+Deliverables
+- Confidence/health dashboard.
+- Accepted/rejected correction log.
+- Localization state machine.
+- Test report showing when and why corrections were rejected.
+Completion check: deliberately introduce poor visual conditions and show that the system detects unreliable localization instead of silently reporting a confident but incorrect position.
+Phase 6 — Full integration and field evaluation
+Tasks
+1. Integrate motor control, sensor acquisition, stereo processing, SLAM, fusion, and dashboard.
+2. Run repeatable test paths.
+3. Test different lighting conditions.
+4. Test low-texture and repetitive terrain.
+5. Test wheel slip in a controlled, safe setup.
+6. Test brief camera obstruction or dropped frames.
+7. Test a return to a previously mapped location.
+8. Compare localization against independent ground truth.
+9. Save all raw data and configuration versions.
+Final deliverables
+- Live rover trajectory and 3D map.
+- Current position and orientation.
+- Confidence state and uncertainty visualization.
+- Revisit/loop-closure demonstration.
+- Experimental comparison report.
+- Reproducible code and setup instructions.
+9. Mapping representation: what should the rover save?
+Use two complementary map layers.
+A. Geometric map
+A point cloud or 3D map representing the observed terrain. Use it to visualize surface shape and spatial relationships.
+B. Landmark/places map
+Save selected stable visual keyframes or distinctive 3D features with their estimated positions and descriptors. This supports place recognition and re-localization.
+
+For a later navigation stage, derive a local 2D traversability/occupancy grid from the 3D terrain:
+- Mark observed obstacles.
+- Mark known free/clear areas only where depth evidence supports it.
+- Mark unobserved regions as unknown, not free.
+- Add terrain slope/roughness estimates if the depth quality is sufficient.
+Do not label every point-cloud point as an obstacle. A point cloud is a geometric representation, not automatically a safe path map.
+10. Testing plan and measurable metrics
+A convincing project needs controlled comparisons, not only a good-looking 3D visualization.
+Required baseline comparisons
+Test configuration	What it tells you
+Wheel odometry only	How much error accumulates from encoder-based motion
+Wheel odometry + IMU	Whether inertial data improves short-term motion estimation
+Stereo visual SLAM only	What camera-based tracking and mapping achieve
+Sensor fusion without confidence gate	Baseline fused performance
+Sensor fusion + confidence gate	Whether the proposed trust checks improve reliability
+
+
+Metrics to report
+1. Position error: distance between estimated and ground-truth rover positions.
+2. Heading error: angular difference between estimated and reference heading.
+3. Trajectory drift: how far the estimated return-to-start pose differs from the measured start.
+4. Map consistency: alignment error where the rover revisits previously mapped terrain.
+5. Tracking availability: percentage of the run with a valid pose estimate.
+6. False correction rate: percentage of rejected/accepted updates that were incorrectly classified, based on ground-truth analysis.
+7. Good-update rejection rate: how often valid corrections are unnecessarily rejected.
+8. Processing rate and latency: frames/updates per second and end-to-end delay.
+9. Recovery time: time required to regain a trustworthy pose after tracking loss.
+Use ground truth only for evaluation, not as an input to the GPS-independent localization algorithm. Report the method used to establish ground truth and its own uncertainty.
+11. Important engineering limitations
+Stereo cameras
+- Need rigid mounting and careful calibration.
+- Ordinary USB webcams may not be hardware synchronized.
+- Motion blur and rolling shutter can affect matching.
+- Textureless, repetitive, reflective, or poorly lit terrain can reduce depth quality.
+- Depth error grows with distance and falls as disparity becomes small.
+Wheel encoders
+- Wheel slip causes distance and heading error.
+- Effective wheel diameter changes with tire deformation and surface.
+- Calibrate on the actual rover and test surface.
+MPU6050
+- Gyroscope bias accumulates into heading drift.
+- Accelerometer readings include gravity and vibration.
+- It is useful for short-term motion cues, not a permanent absolute heading reference.
+HC-SR04
+- Keep it as a simple close-range obstacle warning sensor.
+- It is not a substitute for stereo depth or LiDAR mapping.
+- Outdoor performance can be affected by target angle, surface, wind, and range.
+GPS-free does not mean drift-free
+A local visual-SLAM system can still drift or lose tracking. Loop closure and independent map references help, but no single low-cost sensor arrangement guarantees perfect localization.
+Planetary realism
+A webcam rover on Earth is a terrestrial testbed for GPS-denied mapping. It does not reproduce lunar/Martian gravity, lighting, dust, thermal conditions, communication delays, or surface mechanics. State this honestly in the presentation.
+12. Suggested team task division
+Workstream	Responsibilities	Main output
+Embedded and motor control	ESP32, encoders, IMU acquisition, serial protocol	Reliable timestamped sensor data
+Stereo vision	Camera mount, calibration, rectification, depth, point cloud	Valid stereo depth
+SLAM and mapping	RTAB-Map setup, trajectory, loop closure, map saving	Local 3D map and pose
+Sensor fusion	Odometry model, IMU integration, EKF, frame transforms	Fused pose
+Confidence and validation	Quality checks, state machine, test design, metrics	Trust-aware localization proof
+Integration/dashboard	Live display, logs, demo workflow, documentation	Complete demonstration
+
+
+A small team can combine roles, but assign one person ownership of integration and timestamp/frame consistency.
+13. Recommended build order — short checklist
+- [ ] Freeze and measure the stereo camera mount.
+- [ ] Define coordinate frames and local origin.
+- [ ] Read and log encoder + IMU data.
+- [ ] Calibrate differential-drive odometry.
+- [ ] Calibrate both cameras and stereo baseline.
+- [ ] Validate disparity and depth against measured targets.
+- [ ] Run stereo RTAB-Map and save a first map.
+- [ ] Add wheel odometry and IMU fusion.
+- [ ] Compare sensor-only and fused trajectories.
+- [ ] Implement visual-update quality checks.
+- [ ] Add confidence states and safe degraded behavior.
+- [ ] Demonstrate revisiting a mapped place.
+- [ ] Evaluate against independent ground truth.
+- [ ] Publish metrics, limitations, and reproducible setup.
+14. Final recommended scope
+Must build for a strong first version
+1. Stereo camera calibration and depth.
+2. Stereo Visual SLAM with a local 3D map.
+3. Wheel encoder odometry.
+4. MPU6050 data acquisition.
+5. EKF-based sensor fusion.
+6. Confidence-aware visual correction and localization status.
+7. Repeatable evaluation against independent ground truth.
+Stretch goals
+1. Semantic landmark recognition (rocks, distinctive terrain objects, artificial test markers).
+2. Terrain traversability map from 3D geometry.
+3. Map persistence and relocalization after restarting the rover.
+4. Orbital-map/DEM matching if a suitable reference elevation map becomes available.
+5. Compare RTAB-Map with ORB-SLAM3.
+Do not prioritize yet
+- Training a custom deep-learning SLAM model.
+- Building a complete SLAM algorithm from scratch.
+- Buying LiDAR before validating stereo.
+- Claiming global lunar/Martian coordinates without an external reference.
+- Autonomous long-range navigation before localization integrity is demonstrated.
+The strongest project claim to aim for:
+“We developed a low-cost, GPS-independent rover mapping and localization system that combines stereo visual SLAM with wheel and inertial measurements, and uses explicit confidence checks to detect and reject unreliable localization corrections.”
+
+That claim is specific, testable, and achievable if the team completes the validation stages.
