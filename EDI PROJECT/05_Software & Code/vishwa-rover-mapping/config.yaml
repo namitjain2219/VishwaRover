@@ -1,0 +1,38 @@
+# Vishwa Rover - all settings live here (habit #1: nothing hard-coded in the code).
+# Moving to a Raspberry Pi later = change values here, not the code.
+
+rover:
+  # How the laptop talks to the ESP32:
+  #   serial -> USB cable (use this for bench testing now)
+  #   udp    -> Wi-Fi (use this when the rover drives on its own)
+  transport: serial
+  serial_port: COM5        # Windows: see Device Manager > Ports. Pi/Linux: /dev/ttyUSB0
+  baud: 115200
+  udp_host: 192.168.1.50   # ESP32's IP (it prints it on the Serial Monitor at boot)
+  udp_port: 4210
+  send_rate_hz: 10         # how often the laptop sends drive commands (heartbeat)
+
+drive:
+  default_speed: 150       # PWM 0-255 used by the keyboard driver
+  turn_speed: 130
+  hold_ms: 700             # hold-to-drive: rover stops this long after you release the key
+
+autonomy:                  # the 15-second rule (timings themselves live in firmware config.h)
+  arm_on_start: false      # true = control station arms autonomy as soon as it starts
+  explore_speed: 120       # PWM while exploring (ESP32 caps autonomy at AUTO_MAX_PWM = 140)
+  explore_radius_m: 10.0   # keep equal to GEOFENCE_M in firmware config.h
+  explore_minutes: 5       # explorer gives up and sends the rover home after this
+  scan_step_deg: 30        # spin-scan: one distance reading every 30 degrees
+  cell_m: 0.5              # size of the "visited" grid squares
+  straight_max_s: 8        # after driving straight this long, scan for new areas
+
+cameras:                   # Phase 1 - fill in when Member 3 gives the RTSP links
+  left_source: "rtsp://USER:PASS@LEFT_IP:554/stream1"
+  right_source: "rtsp://USER:PASS@RIGHT_IP:554/stream1"
+  width: 1280
+  height: 720
+
+paths:
+  data_dir: data
+  results_dir: results
+  calibration_file: calibration/stereo_params.yml
