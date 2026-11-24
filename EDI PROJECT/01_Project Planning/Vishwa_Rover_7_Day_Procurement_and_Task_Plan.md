@@ -1,5 +1,5 @@
 # Vishwa Rover — 7-Day Procurement & Task Plan
-Group 04, CS-F · Prepared 19 Nov 2026 · Day 1 = Thu 20 Nov, Day 7 = Wed 26 Nov
+Group 04, CS-F · v2, 24 Nov 2026: independent-work version · Day 1 = Wed 25 Nov, Day 7 = Tue 1 Dec
 Goal: by Day 7 the BOM is frozen and ready to order, and all work that doesn't need hardware is done.
 
 ---
@@ -21,81 +21,90 @@ Validation: a 1.0 × 0.8 m arena with an overhead ArUco camera as ground truth, 
 - Superseded: Component List & Budget Summary PDF, Step-by-Step Task Plan, Discussion Notes, Registration Form budget (₹8k), the Refined/Updated MSR copies, and `_Archive/`
 
 ## C. Team & domains
-⚠️ **No file links the names to member numbers.** The members are Namit Jain (16), Viraj Nandanwar (17), Tejal Narkhede (18), Mahesh Navle (19) and Navneet Garg (20). Fill in the name column before sharing.
+⚠️ **No file links the names to member numbers.** The members are Namit Jain (16), Viraj Nandanwar (17), Tejal Narkhede (18), Mahesh Navle (19) and Navneet Garg (20). Fill this in before sharing.
 
 | # | Name | Domain |
 |---|---|---|
-| M1 | ______ | Mechanical: chassis, camera bar, fasteners |
+| M1 | ______ | Mechanical: chassis, camera bar, fasteners, test arena |
 | M2 | ______ | Embedded & power: ESP32, TB6612FNG, 2S pack, charger, 2× UBEC, switch/fuse |
-| M3 | ______ | Cameras & Wi-Fi: 2× Tapo C120, router/hotspot, camera power harness, checkerboard |
-| M4 | ______ | 3D mapping & software (laptop) + HC-SR04 ultrasonic stop* |
-| M5 | ______ | IMU, LM393 encoders, level-shift/filter parts, prototyping supplies, integration & testing |
+| M3 | ______ | Cameras & Wi-Fi: 2× Tapo C120, network, camera harness, checkerboard |
+| M4 | ______ | 3D mapping & laptop software + HC-SR04 ultrasonic stop* |
+| M5 | ______ | IMU, encoders, interface parts, pin map, integration & test plan |
 
-*The role list puts the HC-SR04 under M5. The 16 Nov Design Note and the M4 ultrasonic doc give it to M4. This plan keeps it with M4. Confirm this in the Day 1 meeting.
+*The role list puts the HC-SR04 under M5. The 16 Nov Design Note gives it to M4, and this plan keeps it with M4.
 
----
+## How this plan keeps everyone independent
+Every cross-member value is **frozen on Day 1** in the table below, and taken from the existing project docs. Nobody waits for anyone else. If someone finds a value is wrong, they post it and the owner updates the table, but everyone keeps working on the frozen value until Day 7.
+The BOM isn't collected by one person. **Each member fills in their own rows** of `03_Component Selection/BOM_V2.xlsx` (same columns as V1). It is reviewed together on Day 7.
 
-## D. Member-wise tasks (WhatsApp-ready)
-
-### 🔧 M1 — Mechanical & Hardware
-**Objective:** Freeze the chassis and a rigid camera-bar design so the parts can be ordered and fabricated.
-1. **[High, 3 h, Day 1–2]** Pick the chassis. Compare the BOM V1 kit (Voltomni, ₹329) with ≥ 2 other 2WD acrylic kits. For each, record: plate size, motor type (TT 3–6 V), wheel Ø (BOM assumes 65 mm), encoder discs included (Y/N, slot count), caster type, and price + link. Recommend one. **Done when:** a comparison table with one choice and its link is posted.
-2. **[High, 4 h, Day 2–4]** Draw the camera bar (paper/CAD, dimensioned). It must have an aluminium strip, a **8–12 cm baseline** with holes for 3 positions, a height of 20–30 cm, a ~15° downward tilt, and no plastic clips. Get C120 mounting dimensions from M3. Get a fabrication quote from a local shop. **Done when:** a PDF/photo drawing with a bill of the bar parts and a quote (₹) is posted.
-3. **[Med, 3 h, Day 3–5]** Do a top-view layout sketch of the rover. Show where the battery, ESP32, driver, 2× UBEC, breadboard, HC-SR04 (front centre, 5–10 cm high, below the bar), and the camera bar sit. Mark the centre of mass over the drive wheels. **Done when:** the sketch is checked by M2 and M5.
-4. **[Med, 2 h, Day 4–5]** Write the fastener list with counts: M3 standoffs (length), screws, nuts, cable ties, battery strap, rubber feet. Replace the ₹500 "allowance" line with real prices. **Done when:** the list is merged into the BOM.
-5. **[Low, 2 h, Day 6]** Write an assembly sequence and mechanical test checklist: wheel Ø measured with calipers, bar flex test, wheelbase measured.
-**Depends on:** M3 (camera size/weight), M2 (battery size).
-
-### ⚡ M2 — Embedded Systems & Motor Control
-**Objective:** Verify every power/driver rating and freeze the electrical design.
-1. **[High, 3 h, Day 1–2]** Check the motor driver. Find the stall current of the chosen TT motor (seller, datasheet, or a typical figure with its source). Compare it with the TB6612FNG rating (1.2 A continuous / 3.2 A peak per channel). If it's marginal, list one alternative driver with its specs and price. **Done when:** a written verdict "TB6612FNG OK / replace with X" is posted, with its source.
-2. **[High, 3 h, Day 1–3]** Do the power budget. Make a table of the current for each load on each rail: Rail 1 (5 V) = 2× C120 (figure from M3) + ESP32 (~250 mA peak Wi-Fi) + HC-SR04 + IMU + encoders; Rail 2 (6 V) = 2 motors at stall. Check each total against the UBEC 3 A rating, and the battery total against its 5 A max discharge. Estimate runtime from 5000 mAh. **Done when:** the table is posted with pass/fail for each rail.
-3. **[High, 2 h, Day 2–3]** Check battery and charger compatibility: connector type (pack output and charger plug), BMS present, 8.4 V CC/CV match. Find one cheaper fallback (2× 18650 + 2S holder + BMS). **Done when:** connector types are confirmed in writing and any adapter is added to the BOM.
-4. **[High, 3 h, Day 3–4]** Draw the power and wiring schematic (Fritzing/KiCad/hand-drawn). It covers: battery → switch → fuse (rating chosen) → 2 UBECs; the common ground; 470–1000 µF across the motor supply; and the ESP32/TB6612 pins from the frozen pin map (PWMA/AIN1/AIN2 = 25/26/27, PWMB/BIN1/BIN2 = 14/32/33, STBY = 4). **Done when:** the schematic PDF is posted and reviewed by M5.
-5. **[Med, 4 h, Day 4–6]** Write firmware without hardware (it must compile in Arduino IDE/PlatformIO). Include: UDP command receive (`move dist_cm`, `turn deg`, `stop`) with JSON reply, the 0.5 s command timeout → stop, the encoder-target move skeleton with PID placeholders, and the telemetry packet format from the M4 architecture doc. **Done when:** the sketch compiles and is pushed to `05_Software & Code/esp32_firmware/`.
-**Depends on:** M3 (camera current), M1 (motor model), M5 (sensor pins/current).
-
-### 📷 M3 — Camera & Wireless Communication
-**Objective:** Settle the camera decision. It is the biggest cost and the biggest risk.
-1. **[High, 4 h, Day 1–2]** Verify the Tapo C120 from official TP-Link pages and support FAQs. Check: whether local RTSP works **without cloud/internet**, the stream1/stream2 resolution and fps, whether night/IR mode can be forced off, the power input (5 V, current draw in W/A), and mounting dimensions/weight. **Done when:** a one-page spec sheet with source links is posted, and the current figure goes to M2.
-2. **[High, 3 h, Day 1–3]** Verify the price. Find ≥ 3 sellers with checkout price incl. GST and shipping, warranty and hardware version. Check whether the ₹2,099 Marketmix listing is genuine. **Done when:** a seller table is posted. If no legitimate seller is under ~₹2,500, raise it on Day 3.
-3. **[High, 2 h, Day 2–3]** Compare ≥ 1 wireless alternative (e.g. two old Android phones with an IP-webcam app, which the Design Note suggests, or another RTSP camera). Compare on cost, RTSP support, exposure lock and power. ⚠️ The USB-webcam fallback in the role list breaks the wireless-only rule, so don't propose it unless the team formally reverses that rule. **Done when:** a comparison table with a recommendation is posted.
-4. **[Med, 2 h, Day 3–4]** Plan the network: dedicated 2.4 GHz router vs phone hotspot, a static IP plan (cam L, cam R, ESP32, laptop), ports (RTSP 554, UDP telemetry/command ports agreed with M4), and the RTSP URL format. **Done when:** a network sheet is posted.
-5. **[Med, 2 h, Day 4–5]** Specify the camera power harness: connector type on the C120, a USB cable from the 5 V UBEC (screw-terminal → USB-A female or direct), and lengths. Also the checkerboard: 8×6 inner corners, square size in mm, printed matte, mounted on foam board/acrylic. **Done when:** both lines are priced in the BOM.
-6. **[Med, 2 h, Day 5–6]** Write the camera acceptance test for when 1 unit arrives: RTSP opens in VLC/OpenCV, delay measurement (phone stopwatch on screen), dropped frames over 5 min, focus/exposure stability. A purchase rule: **buy one camera first, buy the second only after it passes**.
-**Depends on:** M1 (bar), M2 (rail), M4 (stream code).
-
-### 🖥️ M4 — 3D Mapping & Software (+ ultrasonic)
-**Objective:** Get the laptop pipeline running on recorded/synthetic data so it is ready the day the cameras arrive.
-1. **[High, 2 h, Day 1]** Check the laptop: RAM (≥ 8 GB), CPU, free disk, 2.4 GHz Wi-Fi. Set up a Python 3.11 venv with opencv-contrib-python, open3d, numpy, scipy, pyyaml, matplotlib, pytest. **Done when:** `requirements.txt` is pushed and an import test passes.
-2. **[High, 1 h, Day 1–2]** Finalise the ultrasonic part: HC-SR04 vs HC-SR04P (3.3 V, no divider needed). Give 2 seller links and prices. Pass the 1 kΩ/2 kΩ + 0.1 µF needs to M5. **Done when:** the model and link are in the BOM.
-3. **[High, 4 h, Day 2–3]** Freeze the data contracts in `config.yaml` + `schemas.py`: telemetry, command/reply, heartbeat, scan `.npz` format, and units/frames (cm, deg, x forward, y left). Add a pytest that rejects missing/stale/duplicate/out-of-order packets. **Done when:** tests pass and M2 signs off on the packet fields.
-4. **[High, 6 h, Day 3–5]** Build the stereo pipeline on public data (e.g. Middlebury/KITTI stereo pairs): rectify → CLAHE → StereoSGBM + WLS → confidence mask → point cloud → voxel/outlier filter. **Done when:** a script outputs a `.ply` and the valid-pixel % from a sample pair.
-5. **[High, 5 h, Day 4–6]** Write ICP + the trust filter on synthetic clouds: Open3D point-to-plane ICP from a predicted pose, then the 3 gates (fitness, RMSE, pose difference). Add tests for injected false jumps (e.g. 40 cm / 30°), which must be rejected, and normal steps, which must be accepted. **Done when:** pytest passes and the accept/reject log is printed.
-6. **[Med, 2 h, Day 5–6]** Recommend the mapping core (Open3D ICP vs RTAB-Map as main), with reasons, for the guide. Write the HC-SR04 firmware module (non-blocking ISR, median filter, 15/25 cm hysteresis) and hand it to M2 to merge. **Done when:** the note is posted and the `.ino` module compiles.
-**Depends on:** M2 (telemetry fields), M3 (RTSP URL/ports).
-
-### 🧪 M5 — Sensors, Integration & Testing
-**Objective:** Finalise the sensor parts and own the integration and test plan.
-1. **[High, 3 h, Day 1–2]** Check the IMU and encoders. MPU6050: pick the module (GY-521), confirm 3.3 V supply and I2C address 0x68, give 2 seller links. LM393 slot sensor: **check slot width against the encoder disc thickness from M1's chosen kit**, slots per disc → cm/tick for a 65 mm wheel, 3.3 V output OK for GPIO 34/35. **Done when:** a spec table with links is posted.
-2. **[High, 2 h, Day 2–3]** Write the list of supporting parts with quantities: 1 kΩ/2 kΩ resistors, 1000 µF (≥ 16 V) + 0.1 µF capacitors, breadboard/perfboard, M-F/M-M jumpers, header pins. This replaces the missing lines in BOM V1 (see F). **Done when:** it is priced and merged.
-3. **[High, 3 h, Day 3–4]** Build the master pin map and interface sheet. One table covering every signal: pin, voltage level, pull-ups, interrupt use. Cross-check that nothing clashes (encoders 34/35, IMU 21/22, US 18/39, motor 25/26/27/14/32/33/4). **Done when:** it is posted and approved by M2 and M4.
-4. **[High, 3 h, Day 4–5]** **Consolidate the BOM** (BOM V2 xlsx). Merge all members' lines with model, specs, qty, checkout price incl. GST + shipping, link, compatibility status, and the total vs ₹10,000. **Done when:** BOM V2 is circulated by the evening of Day 5.
-5. **[Med, 4 h, Day 5–7]** Write the integration and test plan for when parts arrive. Bench test order: power rails → ESP32 → motors → encoders → IMU → US → telemetry → cameras. Give each test a pass criterion (e.g. encoder repeatability ±1 tick over 10 runs, IMU 360° hand turn within ±5°). Also plan the arena (1.0 × 0.8 m) and the overhead ArUco camera setup. **Done when:** the plan PDF is posted.
-**Depends on:** everyone's BOM lines by Day 4.
-
----
-
-## E. 7-day roadmap
-| Day | All members | Checkpoint |
+**Day-1 freeze table** (posted in the group and saved as `01_Project Planning/Interface_Freeze.md`)
+| Shared item | Frozen value (source) | Owner if it changes |
 |---|---|---|
-| 1 (20 Nov) | Kick-off (30 min): assign names, settle HC-SR04 owner. M1 compares chassis; M2 checks motor/driver; M3 checks Tapo spec; M4 sets up laptop env; M5 checks IMU/encoders | Name table filled in |
-| 2 | M1 picks chassis; M2 starts power budget (needs M3 current); M3 checks sellers; M4 settles US part; M5 checks encoder fit (needs M1 kit) | Each posts first findings |
-| 3 | M1 camera bar; M2 battery/charger; M3 alternatives + **camera go/no-go**; M4 data contracts; M5 supporting parts list | **Review 1:** camera price and power budget pass/fail |
-| 4 | Each member's domain BOM lines go to M5. M2 schematic; M3 network sheet; M4 stereo pipeline; M5 pin map | All BOM lines in by 8 pm |
-| 5 | M5 issues BOM V2; M1 layout; M2 firmware; M3 harness + checkerboard; M4 ICP/trust filter | **Review 2:** BOM V2 total vs ₹10k |
-| 6 | Fix BOM issues; M3 camera test procedure; M4 core recommendation; M5 test plan; M1 assembly checklist | Guide questions sent |
-| 7 (26 Nov) | Final BOM approval, order **phase 1** (1 camera + everything else), push all docs/code | **Final review:** checklist (I) all ticked |
+| Motors / wheels | Standard yellow TT gear motor 3–6 V, 65 mm wheel, 20-slot encoder disc (BOM V1 kit, Design Note) | M1 |
+| Pin map | Motor 25/26/27 + 14/32/33, STBY 4, encoders 34/35, IMU 21/22, HC-SR04 18/39 (Component List PDF) | M5 |
+| Power rails | Rail 1 = 5 V 3 A (ESP32, sensors, both cameras); Rail 2 = 6 V 3 A (motors) (BOM V1) | M2 |
+| Telemetry / command / heartbeat format | As in M4's Software Architecture doc, p. 4–5 | M4 |
+| Units / frames | cm, degrees on the wire; x forward, y left, CCW positive; home (0,0,0) | M4 |
+| Network | One 2.4 GHz network; ports: RTSP 554, telemetry UDP 5005, commands UDP 5006, heartbeat UDP 5007 (ports chosen on Day 1, change only by M3) | M3 |
+| Camera mount | Bar has **slotted holes** so any camera ≤ 100 mm wide fits; baseline adjustable 8–12 cm | M1 |
+| Budget | Whole rover < ₹10,000, laptop excluded | All |
+
+---
+
+## D. Member-wise tasks (WhatsApp-ready, ~16 h each, no blocking dependencies)
+
+### 🔧 M1 — Mechanical & Hardware (~16 h)
+1. **[High, 3 h]** **Chassis.** Compare the BOM V1 kit (Voltomni, ₹329) with ≥ 2 other kits that match the frozen motor/wheel/disc spec. For each, record plate size, motor type, wheel Ø, disc slots, caster and price + link. **Done when:** a table with one choice and its link is posted.
+2. **[High, 4 h]** **Camera bar drawing.** An aluminium strip with slotted holes for an 8–12 cm baseline, 20–30 cm high, tilted ~15° down, and no plastic clips. Get a fabrication quote from a local shop. **Done when:** a dimensioned drawing and the quote are posted.
+3. **[Med, 3 h]** **Rover top-view layout.** Find each part's dimensions yourself from the BOM V1 listings. Place the battery, ESP32, driver, 2× UBEC, breadboard, HC-SR04 (front centre, 5–10 cm high) and the camera bar, with the weight over the drive wheels. **Done when:** the sketch is posted.
+4. **[Med, 2 h]** **Fastener list** with counts and prices: M3 standoffs, screws, nuts, cable ties, battery strap, rubber feet. **Done when:** the rows are added to BOM_V2.
+5. **[Med, 3 h]** **Test arena + overhead camera stand design.** A 1.0 × 0.8 m board with textured and featureless zones, a stand that holds a phone/camera straight down over the arena, and a material list with cost. **Done when:** the drawing and cost are posted.
+6. **[Low, 1 h]** **Assembly checklist:** wheel Ø measured with calipers, wheelbase measured, bar flex test.
+
+### ⚡ M2 — Embedded Systems & Power (~16 h)
+1. **[High, 3 h]** **Driver check.** Find the stall current of a standard TT motor (datasheet or seller, with source) and compare it with the TB6612FNG rating (1.2 A continuous / 3.2 A peak per channel). If it's marginal, propose one alternative. **Done when:** a written verdict with its source is posted.
+2. **[High, 3 h]** **Power budget.** Look up the current of every load yourself, including the Tapo C120's rated power from TP-Link's spec. Check each rail against 3 A and the total against the battery's 5 A. Estimate runtime. **Done when:** the table is posted with pass/fail for each rail.
+3. **[High, 2 h]** **Battery/charger check:** connector types, BMS, 8.4 V CC/CV match, plus one fallback (2× 18650 + BMS). **Done when:** it is confirmed in writing.
+4. **[High, 3 h]** **Power + wiring schematic:** battery → switch → fuse → UBECs → loads, common ground, 470–1000 µF on the motor supply, and the frozen pin map. **Done when:** the schematic PDF is posted.
+5. **[Med, 1 h]** **Switch, fuse (rating) and power wire** selection. **Done when:** the rows are added to BOM_V2.
+6. **[Med, 4 h]** **ESP32 firmware skeleton** written against the frozen formats: UDP commands, JSON reply, 0.5 s timeout → stop, encoder-move/PID placeholders, telemetry sender. **Done when:** it compiles and is pushed to `05_Software & Code/esp32_firmware/`.
+
+### 📷 M3 — Camera & Wireless (~16 h)
+1. **[High, 3 h]** **Tapo C120 verification** from official TP-Link pages: local RTSP without the cloud, stream1/2 resolution and fps, IR/night mode forced off, size and weight. **Done when:** a spec sheet with source links is posted.
+2. **[High, 3 h]** **Sellers:** ≥ 3, each with checkout price incl. GST and shipping, warranty and hardware version. Check whether the ₹2,099 listing is genuine. **Done when:** the table is posted and BOM_V2 rows filled.
+3. **[High, 2 h]** **Wireless alternative** (e.g. two Android phones with an IP-webcam app, or another RTSP camera), compared on cost, RTSP, exposure lock and power. Not USB webcams: they break the wireless-only rule. **Done when:** a recommendation is posted.
+4. **[High, 3 h]** **RTSP capture script** (Python + OpenCV): one thread per stream, keeps only the newest frame, reconnects after 2 s with no frames, and logs timestamps and dropped frames. Test it now with your phone running an IP-webcam app. **Done when:** the script is pushed to `05_Software & Code/vision_and_slam/camera_stream/` with a 1-min test log.
+5. **[Med, 2 h]** **Network sheet:** router vs hotspot, static IP plan, frozen ports, RTSP URL format.
+6. **[Med, 2 h]** **Camera power harness + checkerboard spec** (8×6 inner corners, square size in mm, matte, rigid board), priced in BOM_V2.
+7. **[Low, 1 h]** **Camera acceptance test** for when the first unit arrives. Rule: buy one camera first, and buy the second only after it passes.
+
+### 🖥️ M4 — 3D Mapping & Software (~16 h)
+1. **[High, 2 h]** **Laptop check + setup:** RAM ≥ 8 GB, 2.4 GHz Wi-Fi, a Python 3.11 venv with opencv-contrib, open3d, numpy, scipy, pyyaml, matplotlib and pytest, plus `requirements.txt` in the repo.
+2. **[High, 2 h]** **HC-SR04:** choose between HC-SR04 and HC-SR04P (3.3 V), give 2 links, fill the BOM_V2 row, and write a standalone, non-blocking `.ino` module (ISR, 5-sample median, 15/25 cm hysteresis) that M2 merges later, after hardware arrives.
+3. **[High, 2 h]** **`config.yaml` + `schemas.py`** implementing the frozen formats (field names, types, units).
+4. **[High, 4.5 h]** **Stereo pipeline on public data** (Middlebury/KITTI pairs): rectify → CLAHE → SGBM + WLS → mask → point cloud → filter. **Done when:** it outputs a `.ply` and the valid-pixel %.
+5. **[High, 4.5 h]** **ICP + trust filter on synthetic clouds:** 3 gates. Injected false jumps must be rejected and normal steps accepted, checked with pytest.
+6. **[Med, 1 h]** **Mapping core recommendation** for the guide: Open3D ICP vs RTAB-Map, with reasons.
+
+### 🧪 M5 — Sensors, Integration & Testing (~16 h)
+1. **[High, 3 h]** **IMU + encoders.** MPU6050 (GY-521): 3.3 V, I2C 0x68, 2 links. LM393 slot sensor: slot width vs a standard TT 20-slot disc, cm/tick on a 65 mm wheel, 3.3 V output. **Done when:** the spec table and BOM_V2 rows are filled.
+2. **[High, 2 h]** **Supporting parts** with quantities and prices: 1 kΩ/2 kΩ, 1000 µF ≥ 16 V, 0.1 µF, breadboard, jumpers, headers (all missing from BOM V1).
+3. **[High, 2 h]** **Interface sheet:** for every signal, record pin, voltage level, pull-up and interrupt use, and check the frozen pin map for clashes.
+4. **[Med, 2 h]** **Packet-validation test suite** (pytest) written from the frozen formats: malformed, stale (> 1 s), duplicate and out-of-order packets must be rejected. Push it to `05_Software & Code/tests_and_simulation/`.
+5. **[Med, 4 h]** **Integration & test plan** for when parts arrive: bench order (power → ESP32 → motors → encoders → IMU → US → telemetry → cameras), with a pass criterion for each test.
+6. **[Low, 2 h]** **Literature reconciliation:** merge the 15 / 20 / 25-paper matrices into one final matrix.
+7. **[Low, 1 h]** **Day 1:** create the BOM_V2.xlsx template from V1. **Day 7:** check the total against ₹10,000.
+
+---
+
+## E. 7-day roadmap (restarted: Day 1 = Wed 25 Nov, Day 7 = Tue 1 Dec)
+| Day | What happens | Meeting |
+|---|---|---|
+| 1 | **45-min kick-off:** fill in names, settle the HC-SR04 owner, post the freeze table. M5 shares the BOM_V2 template. Everyone starts task 1 | Kick-off |
+| 2–6 | Everyone works through their own list in order. Nothing waits on another member | 9 pm: one-line WhatsApp status each (done / doing / blocked) |
+| 4 | M3 posts the camera price verdict. It changes nobody's work, but it decides the Day 7 order | — |
+| 6 | Every member's BOM_V2 rows filled, code pushed to GitHub | — |
+| 7 | **Joint review (1 h):** check the BOM total, any freeze-table changes, the camera go/no-go. Place the **phase-1 order** (1 camera + everything else) | Final review |
 
 ## F. Procurement checklist (from BOM V1, 12 Nov price snapshot — recheck before ordering)
 | Component | Owner | Model | Key spec | Qty | Approx ₹ | Link | Status |
@@ -139,34 +148,43 @@ BOM V2 approved with links and checkout prices · camera go/no-go decided · pow
 
 **Must wait for hardware:** motor/encoder/IMU calibration, RTSP delay measurement, stereo calibration, depth vs tape tests, arena benchmarks.
 
-## I. Accountability checklist
+## I. Accountability checklist (tick in the group each evening)
 | Member | Deliverable | Due | ✔ |
 |---|---|---|---|
-| M1 | Chassis comparison + choice | D2 | ☐ |
-| M1 | Camera bar drawing + quote | D4 | ☐ |
-| M1 | Layout sketch, fastener list, assembly checklist | D6 | ☐ |
+| All | Names, HC-SR04 owner, freeze table | D1 | ☐ |
+| M1 | Chassis choice | D2 | ☐ |
+| M1 | Camera bar drawing + quote | D3 | ☐ |
+| M1 | Layout | D4 | ☐ |
+| M1 | Fasteners | D5 | ☐ |
+| M1 | Arena + stand design | D6 | ☐ |
+| M1 | Assembly checklist | D6 | ☐ |
 | M2 | Driver verdict | D2 | ☐ |
-| M2 | Power budget table | D3 | ☐ |
-| M2 | Battery/charger check | D3 | ☐ |
-| M2 | Power schematic | D4 | ☐ |
+| M2 | Power budget | D3 | ☐ |
+| M2 | Battery check | D3 | ☐ |
+| M2 | Schematic | D4 | ☐ |
+| M2 | Switch/fuse rows | D5 | ☐ |
 | M2 | Firmware skeleton compiles | D6 | ☐ |
-| M3 | C120 spec sheet + current | D2 | ☐ |
-| M3 | Seller table + go/no-go | D3 | ☐ |
-| M3 | Alternative comparison | D3 | ☐ |
-| M3 | Network sheet | D4 | ☐ |
-| M3 | Harness + checkerboard spec | D5 | ☐ |
-| M3 | Camera acceptance test | D6 | ☐ |
-| M4 | Env + repo | D1 | ☐ |
-| M4 | US part | D2 | ☐ |
-| M4 | Data contracts + tests | D3 | ☐ |
-| M4 | Stereo pipeline `.ply` | D5 | ☐ |
-| M4 | Trust filter tests pass | D6 | ☐ |
-| M4 | Core recommendation + US firmware | D6 | ☐ |
+| M3 | C120 spec sheet | D2 | ☐ |
+| M3 | Sellers + verdict | D4 | ☐ |
+| M3 | Alternative | D4 | ☐ |
+| M3 | RTSP capture script + log | D5 | ☐ |
+| M3 | Network sheet | D5 | ☐ |
+| M3 | Harness + checkerboard | D6 | ☐ |
+| M3 | Acceptance test | D6 | ☐ |
+| M4 | Env + requirements | D1 | ☐ |
+| M4 | HC-SR04 row + module | D2 | ☐ |
+| M4 | Schemas | D3 | ☐ |
+| M4 | Stereo `.ply` | D5 | ☐ |
+| M4 | Trust-filter tests pass | D6 | ☐ |
+| M4 | Core recommendation | D6 | ☐ |
+| M5 | BOM_V2 template | D1 | ☐ |
 | M5 | IMU/encoder table | D2 | ☐ |
-| M5 | Supporting parts list | D3 | ☐ |
-| M5 | Pin map | D4 | ☐ |
-| M5 | **BOM V2** | D5 | ☐ |
-| M5 | Integration & test plan | D7 | ☐ |
+| M5 | Supporting parts | D3 | ☐ |
+| M5 | Interface sheet | D4 | ☐ |
+| M5 | Packet tests | D5 | ☐ |
+| M5 | Test plan | D6 | ☐ |
+| M5 | Literature matrix | D6 | ☐ |
+| All | BOM_V2 rows filled | D6 | ☐ |
 | All | BOM approved, phase-1 order placed | D7 | ☐ |
 
 *Files read: all 46 in `EDI Project` (research PDFs, first 2 pages only). The empty `Desktop\EDI PROJECT` folder was ignored. Image formulas in the BOM xlsx show `#NAME?` (they need internet), so the seller URLs were not extracted.*
