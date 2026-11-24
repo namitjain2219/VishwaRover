@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+# Wi-Fi password - never commit
+firmware/rover_esp32/secrets.h
+# big recordings / outputs
+data/*
+!data/.gitkeep
+results/*
+!results/.gitkeep

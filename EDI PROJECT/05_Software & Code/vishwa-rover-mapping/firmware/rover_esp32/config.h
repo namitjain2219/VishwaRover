@@ -1,0 +1,89 @@
+// ===== Vishwa Rover ESP32 settings =====
+// Pin numbers are a PROPOSAL - confirm with Member 2 (ESP32 + TB6612FNG wiring)
+// and Member 5 (encoders + MPU6050) before soldering.
+// Avoid GPIO 0, 2, 12, 15 (boot pins). GPIO 34-39 are input-only (fine for encoders).
+#pragma once
+
+// ---------- HC-SR04 ultrasonic (front) ----------
+#define PIN_US_TRIG      18   // ESP32 -> TRIG (3.3 V is enough to trigger)
+#define PIN_US_ECHO      19   // ECHO -> 1k/2k VOLTAGE DIVIDER -> ESP32 (5 V would damage it)
+
+// ---------- TB6612FNG motor driver ----------
+#define PIN_PWMA         25   // left motor speed
+#define PIN_AIN1         26
+#define PIN_AIN2         27
+#define PIN_PWMB         33   // right motor speed
+#define PIN_BIN1         32
+#define PIN_BIN2         14
+#define PIN_STBY         13   // HIGH = driver on, LOW = driver off
+
+// Set to 1 if a motor spins the wrong way (easier than re-wiring)
+#define INVERT_LEFT      0
+#define INVERT_RIGHT     0
+
+// ---------- Wheel encoders (LM393 slot sensors - Member 5) ----------
+#define ENCODERS_ENABLED   1     // 0 = not fitted yet (no position, no stuck detection)
+#define PIN_ENC_LEFT      34     // power the LM393 from 3.3 V, or level-shift its output
+#define PIN_ENC_RIGHT     35
+#define ENC_PULSES_PER_REV 20    // slots in the encoder disc - COUNT YOURS
+#define WHEEL_DIAMETER_M  0.065f // MEASURE your wheel
+#define TRACK_WIDTH_M     0.150f // centre of left wheel to centre of right wheel - MEASURE
+#define ENC_DEBOUNCE_US   2000   // ignore pulses closer than this (noise)
+
+// ---------- MPU6050 gyro (Member 5) ----------
+#define GYRO_ENABLED      1      // 0 = not fitted yet (heading from encoders only)
+#define PIN_SDA           21
+#define PIN_SCL           22
+#define MPU_ADDR          0x68
+#define GYRO_SIGN         1      // set to -1 if turning LEFT makes heading go DOWN
+#define GYRO_CAL_SAMPLES  300    // keep the rover STILL for ~1 s after power-on
+
+// ---------- Safety zones (cm) ----------
+#define STOP_CM          20   // closer than this -> forward motion blocked
+#define SLOW_CM          45   // between STOP and SLOW -> forward speed reduced
+#define HYSTERESIS_CM     5   // must reach STOP_CM + this before forward is allowed again
+#define MAX_RANGE_CM    400   // HC-SR04 limit; "nothing in front" is reported as this
+#define SLOW_MIN_SCALE  0.35f // speed factor right at the STOP edge of the slow zone
+
+// ---------- Ultrasonic timing ----------
+#define PING_INTERVAL_MS 60   // datasheet: >= 60 ms between pings (avoids old echoes)
+#define ECHO_MAX_US   25000   // echo longer than this (~4.3 m) = nothing in range
+#define MAX_MISSES        3   // this many pings with no echo at all -> SENSOR FAULT
+
+// ---------- Motor behaviour ----------
+#define PWM_FREQ_HZ   20000   // 20 kHz = silent motors
+#define PWM_BITS          8   // duty 0-255
+#define RAMP_STEP        15   // max PWM change per control tick (smooth start, protects battery)
+#define CONTROL_TICK_MS  20   // motor update rate = 50 Hz
+
+// ---------- Turn by X degrees ----------
+#define TURN_MIN_PWM     95     // slowest spin that still moves the rover - TUNE on the floor
+#define TURN_MAX_PWM    140
+#define TURN_KP         3.0f    // PWM per degree of remaining error
+#define TURN_TOL_DEG    3.0f    // "close enough"
+#define TURN_TIMEOUT_MS 6000    // give up (and report) if the turn takes longer
+
+// ---------- Stuck detection (needs encoders) ----------
+#define STALL_PWM        90     // only check when a motor is pushed at least this hard
+#define STALL_MS        800     // pushing but no encoder pulse for this long = STUCK
+#define STALL_PAUSE_MS 1000     // motors rest this long after a stall (protects them)
+
+// ---------- Autonomy (no human control) ----------
+#define AUTO_IDLE_MS    15000   // no human command for 15 s -> autonomy (only if ARMED)
+#define LINK_TIMEOUT_MS  1500   // no message at all from the laptop this long = link lost
+#define AUTO_MAX_PWM      140   // speed limit whenever a human is NOT driving
+#define GEOFENCE_M      10.0f   // explore radius around home; outside -> return home
+#define EXPLORE_MAX_MS 300000   // explore at most 5 min, then return home
+#define CRUMB_SPACING_M  0.5f   // drop a "breadcrumb" every 0.5 m travelled
+#define CRUMB_LOOP_CUT_M 0.4f   // back near an old crumb -> forget the loop in between
+#define MAX_CRUMBS        300
+#define ARRIVE_M        0.25f   // "reached the crumb / home"
+#define HOME_KP          2.0f   // steering PWM per degree while driving home
+#define BLOCKED_WAIT_MS  3000   // blocked on the way home: wait (maybe a person) before detour
+#define MAX_DETOURS         4   // after this many failed detours -> park and ask for help
+
+// ---------- Communication ----------
+#define SERIAL_BAUD   115200
+#define UDP_PORT        4210
+#define CMD_TIMEOUT_MS   500  // drive command older than this -> motors stop (watchdog)
+#define TELEMETRY_MS     100  // send status to laptop 10x per second

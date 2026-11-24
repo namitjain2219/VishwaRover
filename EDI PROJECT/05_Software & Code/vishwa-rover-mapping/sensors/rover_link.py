@@ -1,0 +1,133 @@
+"""Talks to the ESP32 (habit #3: the link is in ONE place).
+
+Same commands work over the USB cable (serial) or Wi-Fi (udp) - pick in config.yaml.
+On a Raspberry Pi later, just set transport: serial and serial_port: /dev/ttyUSB0.
+Only ONE program can use the link at a time (a COM port can't be shared).
+"""
+from __future__ import annotations
+
+import socket
+from dataclasses import dataclass
+
+
+@dataclass
+class Telemetry:
+    ms: int                   # ESP32 uptime in milliseconds
+    distance_cm: float        # filtered ultrasonic distance (-1 = no reading yet)
+    state: str                # safety: CLEAR / SLOW / STOP / FAULT
+    out_left: int             # PWM actually sent to the left motor (-255..255)
+    out_right: int
+    estop: bool
+    mode: str = "MANUAL"      # MANUAL / EXPLORE / HOME / PARKED
+    x: float = 0.0            # metres from home
+    y: float = 0.0
+    heading_deg: float = 0.0  # + = turned left since home
+    home_dist: float = 0.0
+    armed: bool = False       # autonomy allowed
+    auto_in_s: float = -1     # seconds until autonomy starts (-1 = not counting)
+    turning: bool = False     # a turn-by-X command is running
+    stuck: bool = False       # wheels pushed but not turning
+    crumbs: int = 0           # breadcrumbs on the trail home
+    gyro_ok: bool = False
+    need_help: bool = False   # parked because it could not get home
+    home_step: str = ""       # return-home sub-step (FOLLOW / WAIT / BACK / DTURN / DFWD)
+
+    @staticmethod
+    def parse(line: str) -> "Telemetry | None":
+        p = line.strip().split(",")
+        if len(p) < 7 or p[0] != "T":
+            return None
+        try:
+            t = Telemetry(int(p[1]), float(p[2]), p[3], int(p[4]), int(p[5]), p[6] == "1")
+            if len(p) >= 20:   # newer firmware with position + autonomy fields
+                t.mode = p[7]
+                t.x, t.y, t.heading_deg, t.home_dist = map(float, p[8:12])
+                t.armed = p[12] == "1"
+                t.auto_in_s = float(p[13])
+                t.turning, t.stuck = p[14] == "1", p[15] == "1"
+                t.crumbs = int(p[16])
+                t.gyro_ok, t.need_help = p[17] == "1", p[18] == "1"
+                t.home_step = p[19]
+            return t
+        except ValueError:
+            return None
+
+
+class RoverLink:
+    def __init__(self, rover_cfg: dict):
+        self.transport = rover_cfg["transport"]
+        self._buf = ""
+        if self.transport == "serial":
+            import serial  # pyserial
+            self._ser = serial.Serial(rover_cfg["serial_port"], rover_cfg["baud"], timeout=0)
+        elif self.transport == "udp":
+            self._addr = (rover_cfg["udp_host"], int(rover_cfg["udp_port"]))
+            self._sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            self._sock.setblocking(False)
+        else:
+            raise ValueError(f"Unknown transport: {self.transport!r} (use serial or udp)")
+
+    # ---------- sending ----------
+    def send(self, text: str) -> None:
+        data = (text + "\n").encode()
+        if self.transport == "serial":
+            self._ser.write(data)
+        else:
+            self._sock.sendto(data, self._addr)
+
+    # human commands (any of drive / stop / turn takes control back from autonomy)
+    def drive(self, left: int, right: int) -> None:
+        """Wheel speeds -255..255. Repeat >= 3x/sec or the ESP32 watchdog stops the motors."""
+        self.send(f"M {int(left)} {int(right)}")
+
+    def stop(self) -> None:          self.send("S")
+    def turn(self, deg: float) -> None: self.send(f"T {deg:.0f}")
+    def go_home(self) -> None:       self.send("G")
+    def explore(self) -> None:       self.send("X")
+    def arm(self, on: bool) -> None: self.send("Y1" if on else "Y0")
+    def set_home(self) -> None:      self.send("Z")
+    def emergency_stop(self) -> None: self.send("E")
+    def release(self) -> None:       self.send("R")
+
+    # laptop alive but human idle
+    def heartbeat(self) -> None:     self.send("H")
+
+    # explorer commands (ESP32 ignores these unless it is in EXPLORE mode)
+    def planner_drive(self, left: int, right: int) -> None: self.send(f"P {int(left)} {int(right)}")
+    def planner_turn(self, deg: float) -> None: self.send(f"PT {deg:.0f}")
+    def planner_done(self) -> None:  self.send("PG")
+
+    # ---------- receiving ----------
+    def read(self) -> tuple[list[Telemetry], list[str]]:
+        """Non-blocking. Returns (telemetry packets, other text lines like '# WiFi connected')."""
+        lines: list[str] = []
+        if self.transport == "serial":
+            waiting = self._ser.in_waiting
+            if waiting:
+                self._buf += self._ser.read(waiting).decode(errors="ignore")
+                *lines, self._buf = self._buf.split("\n")
+        else:
+            while True:
+                try:
+                    data, _ = self._sock.recvfrom(512)
+                except (BlockingIOError, ConnectionResetError):
+                    break
+                lines.append(data.decode(errors="ignore"))
+
+        packets, other = [], []
+        for line in lines:
+            t = Telemetry.parse(line)
+            if t:
+                packets.append(t)
+            elif line.strip():
+                other.append(line.strip())
+        return packets, other
+
+    def close(self, disarm: bool = True) -> None:
+        """Clean exit: disarm first, so a normal quit never makes the rover drive off by itself."""
+        try:
+            if disarm:
+                self.arm(False)
+            self.stop()
+        finally:
+            (self._ser if self.transport == "serial" else self._sock).close()
