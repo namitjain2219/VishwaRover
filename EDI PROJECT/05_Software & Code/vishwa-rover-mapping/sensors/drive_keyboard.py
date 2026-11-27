@@ -9,6 +9,8 @@ Click the window first so it gets your key presses.
   Y                     arm / disarm autonomy (the 15-second rule)
   X                     explore now          G   go home now
   H                     set HOME = here
+  F / B                 drive exactly 30 cm forward / back (stop-and-shoot mapping)
+  L                     blink the camera sync LED 5 times
   + / -                 speed up / down
   E                     EMERGENCY STOP       R   release it
   Q                     quit (also disarms, so the rover won't drive off)
@@ -40,7 +42,7 @@ def put(img, text, y, colour=(220, 220, 220), scale=0.6, x=15, thick=1):
 
 
 def draw(t: Telemetry | None, you: str, speed: int, explorer_status: str) -> np.ndarray:
-    img = np.zeros((330, 560, 3), np.uint8)
+    img = np.zeros((330, 600, 3), np.uint8)
     put(img, f"You: {you}   speed {speed}", 28, (255, 255, 255), 0.65, thick=2)
     if not t:
         put(img, "waiting for ESP32...", 90, (150, 150, 150), 0.8)
@@ -54,16 +56,23 @@ def draw(t: Telemetry | None, you: str, speed: int, explorer_status: str) -> np.
     put(img, f"motors L {t.out_left:4d}  R {t.out_right:4d}", 145, (200, 200, 200), 0.55, x=330)
     put(img, f"pos x {t.x:5.2f}  y {t.y:5.2f} m   heading {t.heading_deg:6.1f}   home {t.home_dist:4.1f} m", 180)
     put(img, f"trail {t.crumbs} crumbs   gyro {'OK' if t.gyro_ok else 'MISSING'}   home-step {t.home_step}", 205)
+    batt = f"{t.battery_v:.2f} V" if t.battery_v >= 0 else "n/a"
+    wifi = f"{t.rssi} dBm" if t.rssi else "USB"
+    put(img, f"battery {batt}   wifi {wifi}", 225, (60, 60, 255) if t.battery_low else (200, 200, 200), 0.5)
     flags = []
     if t.turning: flags.append("TURNING")
+    if t.driving: flags.append("MOVING 30cm")
+    if t.move_failed: flags.append("LAST MOVE FAILED")
+    if t.battery_low: flags.append("BATTERY LOW")
     if t.stuck: flags.append("STUCK!")
     if t.need_help: flags.append("NEEDS HELP - could not get home")
     if t.estop: flags.append("EMERGENCY STOP - press R")
     if flags:
-        put(img, "  ".join(flags), 240, (60, 60, 255), 0.6, thick=2)
+        put(img, "  ".join(flags), 252, (60, 60, 255), 0.55, thick=2)
     if t.mode == "EXPLORE" and explorer_status:
-        put(img, f"explorer: {explorer_status}", 275, (255, 200, 80), 0.5)
-    put(img, "WASD hold | Z/C 90deg | SPACE stop | Y arm | X explore | G home | E estop | Q quit", 315, (120, 120, 120), 0.4)
+        put(img, f"explorer: {explorer_status}", 278, (255, 200, 80), 0.5)
+    put(img, "WASD hold | Z/C 90deg | F/B 30cm | L sync blink | SPACE stop", 302, (120, 120, 120), 0.4)
+    put(img, "Y arm | X explore | G home | H set home | E estop | R release | Q quit", 320, (120, 120, 120), 0.4)
     return img
 
 
@@ -116,6 +125,12 @@ def main(start_explore: bool = False) -> None:
                     link.go_home(); you = "go-home request"
                 elif k == "h":
                     link.set_home(); you = "home set here"
+                elif k == "f":
+                    link.drive_distance(30); you = "forward 30 cm"
+                elif k == "b":
+                    link.drive_distance(-30); you = "back 30 cm"
+                elif k == "l":
+                    link.sync_blink(5); you = "sync LED blink x5"
                 elif k in ("+", "="):
                     speed = min(255, speed + 15)
                 elif k == "-":

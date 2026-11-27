@@ -71,6 +71,7 @@ void setMode(Mode m, uint32_t nowMs) {
   mode = m;
   modeStartMs = nowMs;
   turnActive = false;
+  driveActive = false;
   plannerL = plannerR = 0;
   homeState = FOLLOW;
   detours = 0;
@@ -150,12 +151,13 @@ void autonomyStep(uint32_t nowMs, int &L, int &R, bool &autoLimit) {
   switch (mode) {
     case MANUAL:
       if (turnActive) spinToWheels(turnStep(nowMs), L, R);
+      else if (driveActive) driveStep(nowMs, L, R);
       else if (nowMs - lastHumanDriveMs < CMD_TIMEOUT_MS) { L = humanL; R = humanR; }
 
       // THE 15-SECOND RULE
-      if (armed && !turnActive && nowMs - lastHumanMs > AUTO_IDLE_MS) {
-        if (!link)                 startReturnHome(nowMs);   // nobody there at all -> come back
-        else if (safety != FAULT)  setMode(EXPLORE, nowMs);  // laptop there, human idle -> explore + map
+      if (armed && !turnActive && !driveActive && nowMs - lastHumanMs > AUTO_IDLE_MS) {
+        if (!link)                                      startReturnHome(nowMs);  // nobody there -> come back
+        else if (safety != FAULT && !battCritical)      setMode(EXPLORE, nowMs); // laptop there -> explore + map
       }
       break;
 
@@ -163,7 +165,9 @@ void autonomyStep(uint32_t nowMs, int &L, int &R, bool &autoLimit) {
       if (!link)                                         { startReturnHome(nowMs); break; }
       if (positionKnown() && homeDistance() > GEOFENCE_M) { startReturnHome(nowMs); break; }
       if (nowMs - modeStartMs > EXPLORE_MAX_MS)          { startReturnHome(nowMs); break; }
+      if (battCritical || wifiWeak)                      { startReturnHome(nowMs); break; }  // go back while we still can
       if (turnActive) spinToWheels(turnStep(nowMs), L, R);
+      else if (driveActive) driveStep(nowMs, L, R);
       else if (nowMs - lastPlannerMs < CMD_TIMEOUT_MS) { L = plannerL; R = plannerR; }
       break;
 

@@ -14,10 +14,13 @@
 //    odometry.h    encoders + gyro -> position x, y, heading
 //    motors.h      speed limit, safety, stuck check, ramp, driver
 //    turn.h        turn by X degrees
+//    straight.h    drive straight exactly X cm (stop-and-shoot mapping)
+//    net.h         Wi-Fi basics + send a line to the laptop
+//    extras.h      camera sync LED, Wi-Fi signal, battery voltage
 //    autonomy.h    MANUAL / EXPLORE / RETURN_HOME / PARKED + 15 s rule
-//    comms.h       commands in, telemetry out
+//    comms.h       commands in, telemetry out, time sync
 //
-//  Board: "ESP32 Dev Module" in Arduino IDE (ESP32 core 2.x or 3.x).
+//  Board: "ESP32 Dev Module" (tested to compile on ESP32 Arduino core 4.0.0).
 // =====================================================================
 #include "config.h"
 #include "ultrasonic.h"
@@ -25,12 +28,16 @@
 #include "odometry.h"
 #include "motors.h"
 #include "turn.h"
+#include "straight.h"
+#include "net.h"
+#include "extras.h"
 #include "autonomy.h"
 #include "comms.h"
 
 void setup() {
   Serial.begin(SERIAL_BAUD);
   motorsSetup();             // motors braked first, before anything else
+  extrasSetup();
   ultrasonicSetup();
   odometrySetup();           // keep the rover STILL here (~1 s gyro calibration)
 #if HAVE_WIFI
@@ -51,6 +58,7 @@ void loop() {
 #endif
 
   ultrasonicUpdate(now);
+  extrasUpdate(now);                         // sync LED, Wi-Fi signal, battery
 
   if (now - lastControlMs >= CONTROL_TICK_MS) {
     lastControlMs = now;

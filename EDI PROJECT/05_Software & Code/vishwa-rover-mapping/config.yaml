@@ -26,13 +26,52 @@ autonomy:                  # the 15-second rule (timings themselves live in firm
   cell_m: 0.5              # size of the "visited" grid squares
   straight_max_s: 8        # after driving straight this long, scan for new areas
 
-cameras:                   # Phase 1 - fill in when Member 3 gives the RTSP links
-  left_source: "rtsp://USER:PASS@LEFT_IP:554/stream1"
-  right_source: "rtsp://USER:PASS@RIGHT_IP:554/stream1"
-  width: 1280
-  height: 720
+cameras:                   # Phase 4 - camera capture
+  # WHERE THE VIDEO COMES FROM
+  #   ""            -> the Tapo cameras (IPs + camera-account password come from secrets.yaml)
+  #   0, 1, ...     -> a laptop webcam (same number on both sides = one webcam used as both, testing only)
+  #   "D:/x.mp4"    -> a video file (plays in real time, loops)
+  #   "sim"         -> built-in simulator: no hardware at all (fake scene, blinking LED, set delays)
+  left_source: ""
+  right_source: ""
+  url_template: "rtsp://{user}:{password}@{ip}:554/{stream}"
+  record_stream: stream1     # Tapo: stream1 = full quality (used for mapping stills)
+  preview_stream: stream2    #       stream2 = low quality (live view, LED sync test)
+  rtsp_transport: tcp        # tcp = no grey/smeared frames on Wi-Fi (a bit more delay); udp = less delay, more glitches
+  buffer_frames: 8           # recent frames kept per camera (for pairing by time / picking the sharpest)
+  stale_s: 3.0               # no new frame (or a frozen picture) this long -> reconnect
+  open_timeout_s: 8          # give up opening a stream after this
+  timing_file: calibration/camera_timing.yaml   # written by capture/sync_test.py (delay of each camera)
+
+capture:                   # stop-and-shoot recorder (capture/record_run.py)
+  step_cm: 30                # forward move between photos
+  turn_every: 4              # every 4th step: turn instead of driving (side views)
+  turn_deg: 30
+  settle_s: 0.3              # wait after the rover stops (shaking dies down)
+  frames_per_pick: 3         # take this many frames per camera after the stop, keep the sharpest
+  still_diff_max: 4.0        # max change between frames (0-255 grey levels) to count as "still"
+  move_timeout_s: 15
+  png_compression: 1         # 0-9; 1 = fast, files a bit bigger
+
+calibration:               # Phase 5 - stereo calibration (calibration/*.py)
+  board: chessboard          # chessboard (simple) or charuco (works even if part of the board is out of view)
+  squares_x: 10              # squares across  (chessboard 10 x 7 squares = 9 x 6 inner corners)
+  squares_y: 7               # squares down
+  square_mm: 25.0            # MEASURE a printed square with a ruler and put the REAL value here
+  marker_mm: 18.0            # charuco only: size of the black marker inside a white square
+  aruco_dict: DICT_4X4_50    # charuco only
+  target_pairs: 30           # guided capture stops suggesting new poses after this many
+  model: standard            # standard (5 lens-bend numbers) or rational (8, for very wide lenses)
+  measured_baseline_mm: null # lens-centre to lens-centre distance measured with a ruler (sanity check)
+  max_rms_px: 0.5            # calibration is "good" below this reprojection error
+  max_row_error_px: 0.5      # after straightening, the same point must be on the same row within this
+
+mapping:                   # Phase 8 - two engines, the more accurate one wins (see docs/ROADMAP.md)
+  engine: rtabmap            # rtabmap (Path R, first) or open3d (Path O, our own pipeline)
+  rtabmap_bin: "D:/RTABMap/bin"   # RTAB-Map 0.24.2 (other laptops: change to where you unzipped it)
 
 paths:
   data_dir: data
+  recordings_dir: "D:/VishwaRover-data"   # big stills go here (C: is nearly full); falls back to data_dir if D: is missing
   results_dir: results
   calibration_file: calibration/stereo_params.yml

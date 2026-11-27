@@ -2,6 +2,23 @@
 
 This directory is designated for all firmware and software codebase modules for the **Vishwa Rover** project.
 
+> ## 👉 The working code is in [`vishwa-rover-mapping/`](vishwa-rover-mapping/)
+> Open its [README](vishwa-rover-mapping/README.md) for a "where is what" guide, or double-click **`vishwa-rover-mapping/START.bat`** for a menu of every tool (drive the rover, cameras, calibration, simulator).
+>
+> How the planned structure below maps to the real folders:
+> | Planned | Real folder |
+> |---|---|
+> | `esp32_firmware/` (motor control, IMU, Wi-Fi telemetry) | `vishwa-rover-mapping/firmware/rover_esp32/` |
+> | `vision_and_slam/camera_stream/` | `vishwa-rover-mapping/capture/` + `calibration/` |
+> | `vision_and_slam/mapping/`, `trust_filter/` | `vishwa-rover-mapping/mapping/` (Phase 8, next) |
+> | `tests_and_simulation/` | `vishwa-rover-mapping/tests/` + `capture/sim.py` + `calibration/synthetic.py` |
+>
+> *Note: the original plan said stereo **webcams**; the team later decided on 2× Tapo C120 **Wi-Fi** cameras (RTSP), and that's what the code uses.*
+
+---
+
+*(Original plan, kept for reference:)*
+
 ## Planned Software Structure
 
 `

@@ -87,3 +87,27 @@
 #define UDP_PORT        4210
 #define CMD_TIMEOUT_MS   500  // drive command older than this -> motors stop (watchdog)
 #define TELEMETRY_MS     100  // send status to laptop 10x per second
+
+// ---------- Drive straight by distance ("D 30" = 30 cm, for stop-and-shoot mapping) ----------
+#define DRIVE_PWM         120   // cruising speed for a measured move
+#define DRIVE_MIN_PWM      80   // slowest speed near the end (must still move - TUNE)
+#define HEADING_KP       4.0f   // steering PWM per degree off the starting heading (gyro holds it straight)
+#define DRIVE_TOL_M     0.02f   // stop within 2 cm of the target distance
+#define DRIVE_TIMEOUT_MS 10000
+
+// ---------- Camera sync LED (measures the time gap between the 2 Wi-Fi cameras) ----------
+#define PIN_SYNC_LED        2   // on-board LED of most ESP32 DevKits; add a bright LED facing the cameras
+#define SYNC_ON_MS        100
+#define SYNC_OFF_MS       400
+
+// ---------- Wi-Fi signal ----------
+#define WEAK_RSSI_DBM     -80   // weaker than this for 3 s while exploring -> return home (towards the router)
+#define WEAK_RSSI_MS     3000
+
+// ---------- Battery monitor (2S pack, 8.4 V full) - needs a divider, ask Member 2 ----------
+#define BATTERY_ENABLED     0   // 1 once fitted: 20k from battery+ to pin, 10k from pin to GND
+#define PIN_BATTERY        36   // "VP" pin, ADC1 (works while Wi-Fi is on)
+#define BATT_DIVIDER     3.0f   // (20k + 10k) / 10k  -> 8.4 V shows as 2.8 V
+#define BATT_CAL         1.00f  // fine-tune after comparing with a multimeter
+#define BATT_LOW_V        6.8f  // warning
+#define BATT_CRITICAL_V   6.4f  // for 5 s -> no new exploring, explorer goes home (protects the cells)

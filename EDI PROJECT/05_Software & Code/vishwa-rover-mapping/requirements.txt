@@ -4,3 +4,4 @@ open3d
 pyserial
 pyyaml
 matplotlib
+pytest          # tests only
