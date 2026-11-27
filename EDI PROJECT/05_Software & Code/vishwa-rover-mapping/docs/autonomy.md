@@ -130,9 +130,13 @@ done or 5 min → send "PG" → ESP32 returns home
 | human | `E` · `R` | emergency stop (also disarms) · release |
 | laptop | `H` | heartbeat: alive, human idle |
 | explorer | `P l r` · `PT deg` · `PG` | drive · turn · finished, go home (ignored outside EXPLORE) |
+| explorer | `PD cm` | drive straight by distance (ignored outside EXPLORE) |
+| human/tool | `D cm` · `L n` · `Q id` | drive straight exactly cm · blink sync LED n times (replies `B,ms`) · time sync (replies `q,id,ms`) |
 
 Telemetry, 10×/s:
-`T,ms,dist,state,outL,outR,estop,mode,x,y,heading,homeDist,armed,autoIn_s,turning,stuck,crumbs,gyroOk,needHelp,homeStep`
+`T,ms,dist,state,outL,outR,estop,mode,x,y,heading,homeDist,armed,autoIn_s,turning,stuck,crumbs,gyroOk,needHelp,homeStep,rssi,battV,battLow,driving,moveFailed`
+
+Extra autonomy rules: while exploring, **Wi-Fi weaker than -80 dBm for 3 s** or **battery critical (< 6.4 V for 5 s)** → return home. A critical battery also blocks new exploring.
 
 ## 6. Honest limits (put these in the report)
 - **Drift:** encoders + gyro drift by about 2–5% of the distance driven. After 50 m of exploring, "home" can be off by 1–2 m. The trail-following and loop-cutting keep the return path short, which helps. Later fix: recognise the start spot with the camera (e.g. a printed ArUco marker) or use the laptop map.

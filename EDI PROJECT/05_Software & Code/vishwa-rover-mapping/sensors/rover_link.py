@@ -7,6 +7,7 @@ Only ONE program can use the link at a time (a COM port can't be shared).
 from __future__ import annotations
 
 import socket
+import time
 from dataclasses import dataclass
 
 
@@ -31,6 +32,11 @@ class Telemetry:
     gyro_ok: bool = False
     need_help: bool = False   # parked because it could not get home
     home_step: str = ""       # return-home sub-step (FOLLOW / WAIT / BACK / DTURN / DFWD)
+    rssi: int = 0             # Wi-Fi signal in dBm (0 = no Wi-Fi). -50 great, -70 ok, -80 weak
+    battery_v: float = -1     # -1 = battery monitor not fitted
+    battery_low: bool = False
+    driving: bool = False     # a "drive exactly X cm" move is running
+    move_failed: bool = False # last turn / measured move failed (blocked, stuck, timed out)
 
     @staticmethod
     def parse(line: str) -> "Telemetry | None":
@@ -48,6 +54,10 @@ class Telemetry:
                 t.crumbs = int(p[16])
                 t.gyro_ok, t.need_help = p[17] == "1", p[18] == "1"
                 t.home_step = p[19]
+            if len(p) >= 25:   # + Wi-Fi, battery, measured moves
+                t.rssi = int(p[20])
+                t.battery_v = float(p[21])
+                t.battery_low, t.driving, t.move_failed = p[22] == "1", p[23] == "1", p[24] == "1"
             return t
         except ValueError:
             return None
@@ -89,6 +99,36 @@ class RoverLink:
     def emergency_stop(self) -> None: self.send("E")
     def release(self) -> None:       self.send("R")
 
+    def drive_distance(self, cm: float) -> None:
+        """Drive straight exactly `cm` (negative = backwards). Gyro keeps it straight."""
+        self.send(f"D {cm:.0f}")
+
+    def sync_blink(self, times: int = 5) -> None:
+        """Blink the sync LED; the ESP32 sends 'B,<esp_ms>' each time it turns ON (see read())."""
+        self.send(f"L {int(times)}")
+
+    def sync_clock(self, tries: int = 10, timeout_s: float = 0.5) -> tuple[float, float] | None:
+        """Ping-pong with the ESP32 to line up clocks.
+        Returns (offset_s, round_trip_s): laptop_time = esp_ms / 1000 - offset_s.
+        Uses the fastest reply (least delay = most accurate). Blocks for up to tries x timeout_s."""
+        best = None
+        for i in range(tries):
+            t0 = time.time()
+            self.send(f"Q {i}")
+            while time.time() - t0 < timeout_s:
+                _, other = self.read()
+                hit = next((o for o in other if o.startswith(f"q,{i},")), None)
+                if hit:
+                    t1 = time.time()
+                    esp_s = int(hit.split(",")[2]) / 1000.0
+                    rtt = t1 - t0
+                    offset = esp_s - (t0 + t1) / 2
+                    if best is None or rtt < best[1]:
+                        best = (offset, rtt)
+                    break
+                time.sleep(0.002)
+        return best
+
     # laptop alive but human idle
     def heartbeat(self) -> None:     self.send("H")
 
@@ -96,6 +136,7 @@ class RoverLink:
     def planner_drive(self, left: int, right: int) -> None: self.send(f"P {int(left)} {int(right)}")
     def planner_turn(self, deg: float) -> None: self.send(f"PT {deg:.0f}")
     def planner_done(self) -> None:  self.send("PG")
+    def planner_distance(self, cm: float) -> None: self.send(f"PD {cm:.0f}")
 
     # ---------- receiving ----------
     def read(self) -> tuple[list[Telemetry], list[str]]:

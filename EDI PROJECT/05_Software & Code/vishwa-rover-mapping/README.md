@@ -2,8 +2,8 @@
 
 | Folder | What goes in it | Phase |
 |---|---|---|
-| `capture/` | reading the 2 Wi-Fi cameras (RTSP) | 1 |
-| `calibration/` | checkerboard calibration + `stereo_params.yml` | 2 |
+| `capture/` | 2 Wi-Fi cameras: reader, pairing, LED sync test, stop-and-shoot recorder, simulator | 4 |
+| `calibration/` | printable board, guided capture, stereo calibration, health check, `stereo_params.yml` | 5 |
 | `depth/` | disparity, depth, CLAHE, WLS | 3 |
 | `mapping/` | point clouds, ICP, trust filter, map matching | 4, 5, 8 |
 | `sensors/` | ESP32 link, ultrasonic monitor, keyboard drive | 6 |
@@ -35,3 +35,9 @@ Firmware files are in `firmware/rover_esp32/` (start with `config.h`).
 
 Full logic, wiring and test list: [docs/phase6_ultrasonic_safety.md](docs/phase6_ultrasonic_safety.md)
 Autonomy (15-second rule, explore, return home): [docs/autonomy.md](docs/autonomy.md)
+How 3D mapping works + training/calibration: [docs/mapping_system.md](docs/mapping_system.md)
+Full task-wise roadmap: [docs/ROADMAP.md](docs/ROADMAP.md)
+Phase 4 camera capture: [docs/phase4_capture.md](docs/phase4_capture.md)
+Phase 5 stereo calibration: [docs/phase5_calibration.md](docs/phase5_calibration.md)
+
+Tests (no hardware needed): `python -m pytest`

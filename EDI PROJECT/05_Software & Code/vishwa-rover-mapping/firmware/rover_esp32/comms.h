@@ -16,16 +16,12 @@
 //    P <left> <right>   planner drive
 //    PT <deg>           planner turn by degrees
 //    PG                 planner finished -> return home
+//    PD <cm>            planner drive straight by distance
+//  MORE HUMAN / TOOL commands:
+//    D <cm>             drive straight exactly <cm> (+ forward, - back)   e.g. "D 30"
+//    L <n>              blink the sync LED n times (replies "B,<ms>" at each ON)
+//    Q <id>             time sync: replies "q,<id>,<esp_ms>" at once (laptop measures delay + clock offset)
 #pragma once
-#include <WiFi.h>
-#include <WiFiUdp.h>
-
-#if __has_include("secrets.h")
-  #include "secrets.h"
-  #define HAVE_WIFI 1
-#else
-  #define HAVE_WIFI 0
-#endif
 
 void humanTakeover(uint32_t nowMs) {
   lastHumanMs = nowMs;
@@ -46,7 +42,8 @@ void handleCommand(char* line, uint32_t nowMs) {
       int l = 0, r = 0;
       if (sscanf(line + 1, "%d %d", &l, &r) == 2) {
         humanTakeover(nowMs);
-        turnActive = false;                   // a drive command cancels a human turn
+        turnActive = false;                   // a drive command cancels a human turn / measured move
+        driveActive = false;
         humanL = constrain(l, -255, 255);
         humanR = constrain(r, -255, 255);
         lastHumanDriveMs = nowMs;
@@ -56,6 +53,7 @@ void handleCommand(char* line, uint32_t nowMs) {
     case 'S':
       humanTakeover(nowMs);
       turnActive = false;
+      driveActive = false;
       humanL = humanR = 0;
       lastHumanDriveMs = nowMs;
       break;
@@ -64,8 +62,33 @@ void handleCommand(char* line, uint32_t nowMs) {
       if (sscanf(line + 1, "%f", &deg) == 1) {
         humanTakeover(nowMs);
         humanL = humanR = 0;
+        driveActive = false;
         turnStart(deg, nowMs);
       }
+      break;
+    }
+    case 'D': {
+      float cm;
+      if (sscanf(line + 1, "%f", &cm) == 1) {
+        humanTakeover(nowMs);
+        humanL = humanR = 0;
+        turnActive = false;
+        driveStart(cm, nowMs);
+      }
+      break;
+    }
+    case 'L': {
+      int n = 3;
+      sscanf(line + 1, "%d", &n);
+      syncStart(n, nowMs);                    // does not change who is in control
+      break;
+    }
+    case 'Q': {
+      unsigned long id = 0;
+      sscanf(line + 1, "%lu", &id);
+      char msg[40];
+      snprintf(msg, sizeof(msg), "q,%lu,%lu", id, (unsigned long)nowMs);
+      sendLine(msg);
       break;
     }
     case 'G': lastHumanMs = nowMs; startReturnHome(nowMs); break;
@@ -83,12 +106,15 @@ void handleCommand(char* line, uint32_t nowMs) {
       if (mode != EXPLORE) break;             // explorer is ignored unless we are exploring
       if (c2 == 'T') {
         float deg;
-        if (sscanf(line + 2, "%f", &deg) == 1) { turnStart(deg, nowMs); lastPlannerMs = nowMs; }
+        if (sscanf(line + 2, "%f", &deg) == 1) { driveActive = false; turnStart(deg, nowMs); lastPlannerMs = nowMs; }
+      } else if (c2 == 'D') {
+        float cm;
+        if (sscanf(line + 2, "%f", &cm) == 1) { turnActive = false; driveStart(cm, nowMs); lastPlannerMs = nowMs; }
       } else if (c2 == 'G') {
         startReturnHome(nowMs);
       } else {
         int l = 0, r = 0;
-        if (sscanf(line + 1, "%d %d", &l, &r) == 2 && !turnActive) {
+        if (sscanf(line + 1, "%d %d", &l, &r) == 2 && !turnActive && !driveActive) {
           plannerL = constrain(l, -255, 255);
           plannerR = constrain(r, -255, 255);
           lastPlannerMs = nowMs;
@@ -111,8 +137,6 @@ void readSerial(uint32_t nowMs) {
 }
 
 #if HAVE_WIFI
-WiFiUDP udp;
-IPAddress laptopIp; uint16_t laptopPort = 0;   // learnt from the packets the laptop sends
 bool wifiAnnounced = false;
 
 void wifiSetup() {
@@ -140,24 +164,19 @@ void readUdp(uint32_t nowMs) {
 #endif
 
 // ---------- Telemetry, 10x per second ----------
-// T,ms,dist,state,outL,outR,estop,mode,x,y,headingDeg,homeDist,armed,autoIn_s,turning,stuck,crumbs,gyroOk,needHelp,homeStep
+// T,ms,dist,state,outL,outR,estop,mode,x,y,headingDeg,homeDist,armed,autoIn_s,turning,stuck,crumbs,
+//   gyroOk,needHelp,homeStep,rssi,battV,battLow,driving,moveFailed
 uint32_t lastTelemetryMs = 0;
 void sendTelemetry(uint32_t nowMs) {
   if (nowMs - lastTelemetryMs < TELEMETRY_MS) return;
   lastTelemetryMs = nowMs;
-  char msg[200];
+  char msg[240];
   snprintf(msg, sizeof(msg),
-           "T,%lu,%.1f,%s,%d,%d,%d,%s,%.2f,%.2f,%.1f,%.2f,%d,%.1f,%d,%d,%d,%d,%d,%s",
+           "T,%lu,%.1f,%s,%d,%d,%d,%s,%.2f,%.2f,%.1f,%.2f,%d,%.1f,%d,%d,%d,%d,%d,%s,%d,%.2f,%d,%d,%d",
            (unsigned long)nowMs, distanceCm, safetyName[safety], outLeft, outRight, estop ? 1 : 0,
            modeName[mode], poseX, poseY, heading * RAD_TO_DEG, homeDistance(),
            armed ? 1 : 0, autoCountdown(nowMs), turnActive ? 1 : 0, isStalled(nowMs) ? 1 : 0,
-           crumbCount, gyroOk ? 1 : 0, needHelp ? 1 : 0, homeStateName[homeState]);
-  Serial.println(msg);
-#if HAVE_WIFI
-  if (laptopPort != 0 && WiFi.status() == WL_CONNECTED) {
-    udp.beginPacket(laptopIp, laptopPort);
-    udp.print(msg);
-    udp.endPacket();
-  }
-#endif
+           crumbCount, gyroOk ? 1 : 0, needHelp ? 1 : 0, homeStateName[homeState],
+           rssiDbm, batteryV, battLow ? 1 : 0, driveActive ? 1 : 0, (driveFailed || turnFailed) ? 1 : 0);
+  sendLine(msg);
 }

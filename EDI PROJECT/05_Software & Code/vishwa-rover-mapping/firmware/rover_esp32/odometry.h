@@ -27,8 +27,8 @@ uint32_t lastCountL = 0, lastCountR = 0;
 uint32_t pulseSeenMsL = 0, pulseSeenMsR = 0;   // last time each wheel actually turned
 int lastDirL = 1, lastDirR = 1;                // LM393 can't tell direction -> use motor command
 
-void IRAM_ATTR onEncLeft()  { uint32_t t = micros(); if (t - encLastUsL > ENC_DEBOUNCE_US) { encCountL++; encLastUsL = t; } }
-void IRAM_ATTR onEncRight() { uint32_t t = micros(); if (t - encLastUsR > ENC_DEBOUNCE_US) { encCountR++; encLastUsR = t; } }
+void IRAM_ATTR onEncLeft()  { uint32_t t = micros(); if (t - encLastUsL > ENC_DEBOUNCE_US) { encCountL = encCountL + 1; encLastUsL = t; } }
+void IRAM_ATTR onEncRight() { uint32_t t = micros(); if (t - encLastUsR > ENC_DEBOUNCE_US) { encCountR = encCountR + 1; encLastUsR = t; } }
 
 const float M_PER_PULSE = PI * WHEEL_DIAMETER_M / ENC_PULSES_PER_REV;
 
