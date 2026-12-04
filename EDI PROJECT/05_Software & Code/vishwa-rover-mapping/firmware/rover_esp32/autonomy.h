@@ -24,7 +24,7 @@ uint32_t lastLaptopMs = 0;        // any message from the laptop (link alive?)
 uint32_t lastHumanMs = 0;         // last real human command (15 s timer)
 uint32_t lastHumanDriveMs = 0;    // last human M/S (0.5 s drive watchdog)
 uint32_t lastPlannerMs = 0;       // last explorer P command
-int humanL = 0, humanR = 0;
+int humanL = 0, humanR = 0, humanSide = 0;
 int plannerL = 0, plannerR = 0;
 
 bool linkAlive(uint32_t nowMs) { return lastLaptopMs != 0 && nowMs - lastLaptopMs < LINK_TIMEOUT_MS; }
@@ -128,7 +128,7 @@ void homeStep(uint32_t nowMs, int &L, int &R) {
       }
       return;
     case DETOUR_TURN:
-      spinToWheels(turnStep(nowMs), L, R);
+      { int sd; turnToWheels(turnStep(nowMs), L, R, sd); }
       if (!turnActive) { homeState = DETOUR_FWD; homeStateMs = nowMs; detourStartTravel = travelled; }
       return;
     case DETOUR_FWD:                                         // drive 50 cm sideways, then aim again
@@ -141,18 +141,25 @@ void homeStep(uint32_t nowMs, int &L, int &R) {
 
 // ---------- The mode manager (every control tick) ----------
 // Decides the wheel commands L, R for this tick. driveMotors() then applies safety.
-void autonomyStep(uint32_t nowMs, int &L, int &R, bool &autoLimit) {
-  L = R = 0;
+void autonomyStep(uint32_t nowMs, int &L, int &R, int &side, bool &autoLimit) {
+  L = R = side = 0;
   autoLimit = (mode != MANUAL);
   if (estop) return;
+
+  // Too steep (rough ground): autonomy gives up and waits for a human
+  if (tiltAlarm && (mode == EXPLORE || mode == RETURN_HOME)) {
+    setMode(PARKED, nowMs);
+    needHelp = true;
+    return;
+  }
 
   bool link = linkAlive(nowMs);
 
   switch (mode) {
     case MANUAL:
-      if (turnActive) spinToWheels(turnStep(nowMs), L, R);
-      else if (driveActive) driveStep(nowMs, L, R);
-      else if (nowMs - lastHumanDriveMs < CMD_TIMEOUT_MS) { L = humanL; R = humanR; }
+      if (turnActive) turnToWheels(turnStep(nowMs), L, R, side);
+      else if (driveActive) driveStep(nowMs, L, R, side);
+      else if (nowMs - lastHumanDriveMs < CMD_TIMEOUT_MS) { L = humanL; R = humanR; side = humanSide; }
 
       // THE 15-SECOND RULE
       if (armed && !turnActive && !driveActive && nowMs - lastHumanMs > AUTO_IDLE_MS) {
@@ -166,8 +173,8 @@ void autonomyStep(uint32_t nowMs, int &L, int &R, bool &autoLimit) {
       if (positionKnown() && homeDistance() > GEOFENCE_M) { startReturnHome(nowMs); break; }
       if (nowMs - modeStartMs > EXPLORE_MAX_MS)          { startReturnHome(nowMs); break; }
       if (battCritical || wifiWeak)                      { startReturnHome(nowMs); break; }  // go back while we still can
-      if (turnActive) spinToWheels(turnStep(nowMs), L, R);
-      else if (driveActive) driveStep(nowMs, L, R);
+      if (turnActive) turnToWheels(turnStep(nowMs), L, R, side);
+      else if (driveActive) driveStep(nowMs, L, R, side);
       else if (nowMs - lastPlannerMs < CMD_TIMEOUT_MS) { L = plannerL; R = plannerR; }
       break;
 

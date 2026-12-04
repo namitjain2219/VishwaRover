@@ -232,7 +232,9 @@ The same idea can recognise **home**: a printed **ArUco marker** at the start sp
 |---|---|---|
 | Camera lenses + baseline | Checkerboard, 25–30 photo pairs (section 2) | `calibration/stereo_params.yml` |
 | Wheel distance per encoder slot | Drive straight 2.00 m (tape), compare to what the rover reports, then adjust `WHEEL_DIAMETER_M` | `config.h` |
-| Track width (for no-gyro turns) | Spin 5 full turns, compare to what the rover reports, then adjust `TRACK_WIDTH_M` | `config.h` |
+| Steering trims (4-wheel steering) | `K 0`: all wheels should point dead straight. Adjust `TRIM_FL/FR/RL/RR` until they do; flip `SERVO_DIR_*` if a wheel steers the wrong way | `config.h` |
+| Wheelbase + track (for no-gyro turns) | Spin 5 full turns (`T 360` x5), compare to what the rover reports, then adjust `TRACK_WIDTH_M` / `WHEELBASE_M` | `config.h` |
+| Sideways (crab) distance | `C -90 100` on tape, measure. Crab odometry slips more than forward - record the error for the trust filter | Report table |
 | Gyro direction | Turn left by hand. If heading goes down, set `GYRO_SIGN -1` | `config.h` |
 | Slowest spin / drive PWM | Raise PWM until the rover just moves, then add 10 | `TURN_MIN_PWM`, `DRIVE_MIN_PWM` |
 | Turn accuracy | `T 90` five times, measure with a protractor/tape. Tune `TURN_KP`, `TURN_TOL_DEG` | `config.h` |

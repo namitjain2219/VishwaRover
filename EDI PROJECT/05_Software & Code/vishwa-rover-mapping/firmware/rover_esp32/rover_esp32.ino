@@ -1,6 +1,7 @@
 // =====================================================================
 //  Vishwa Rover - ESP32 firmware
-//  Job: drive the motors, ultrasonic safety stop, position tracking,
+//  Chassis: 4-wheel drive + 4-wheel steering (crab, spin about the centre, arcs, orbits).
+//  Job: drive the motors + steering, ultrasonic + tilt safety stop, position tracking,
 //       autonomy modes (explore / return home) and telemetry.
 //  ALL heavy work (maps, depth) happens on the laptop, not here.
 //
@@ -11,10 +12,11 @@
 //    config.h      all pins + numbers to tune
 //    ultrasonic.h  HC-SR04 distance
 //    safety.h      CLEAR / SLOW / STOP / FAULT
-//    odometry.h    encoders + gyro -> position x, y, heading
-//    motors.h      speed limit, safety, stuck check, ramp, driver
-//    turn.h        turn by X degrees
-//    straight.h    drive straight exactly X cm (stop-and-shoot mapping)
+//    wheels.h      where the 4 wheel modules are + what they are doing
+//    odometry.h    4 encoders + steering + gyro -> position x, y, heading; tilt
+//    motors.h      speed limit, safety, tilt, stuck check, steering, ramp, drivers
+//    turn.h        turn by X degrees: spin, arc, orbit
+//    straight.h    drive / crab exactly X cm (stop-and-shoot mapping)
 //    net.h         Wi-Fi basics + send a line to the laptop
 //    extras.h      camera sync LED, Wi-Fi signal, battery voltage
 //    autonomy.h    MANUAL / EXPLORE / RETURN_HOME / PARKED + 15 s rule
@@ -23,6 +25,7 @@
 //  Board: "ESP32 Dev Module" (tested to compile on ESP32 Arduino core 4.0.0).
 // =====================================================================
 #include "config.h"
+#include "wheels.h"
 #include "ultrasonic.h"
 #include "safety.h"
 #include "odometry.h"
@@ -36,7 +39,7 @@
 
 void setup() {
   Serial.begin(SERIAL_BAUD);
-  motorsSetup();             // motors braked first, before anything else
+  motorsSetup();             // motors braked + wheels straight first, before anything else
   extrasSetup();
   ultrasonicSetup();
   odometrySetup();           // keep the rover STILL here (~1 s gyro calibration)
@@ -63,11 +66,11 @@ void loop() {
   if (now - lastControlMs >= CONTROL_TICK_MS) {
     lastControlMs = now;
     updateSafety();                          // 1. what does the sensor say?
-    odometryUpdate(now, outLeft, outRight);  // 2. where am I?
+    odometryUpdate(now);                     // 2. where am I? (+ tilt)
     if (mode != RETURN_HOME) recordCrumb();  // 3. drop breadcrumbs (not while going back)
-    int L, R; bool autoLimit;
-    autonomyStep(now, L, R, autoLimit);      // 4. who is in control, what do they want?
-    driveMotors(L, R, autoLimit, now);       // 5. safety + stuck + ramp -> motors
+    int L, R, side; bool autoLimit;
+    autonomyStep(now, L, R, side, autoLimit);  // 4. who is in control, what do they want?
+    driveMotors(L, R, side, autoLimit, now);   // 5. safety + tilt + stuck + steering + ramp -> motors
   }
 
   sendTelemetry(now);

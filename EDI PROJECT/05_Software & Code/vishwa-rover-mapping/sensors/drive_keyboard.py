@@ -4,7 +4,11 @@ Run from the project folder:   python -m sensors.drive_keyboard
 Click the window first so it gets your key presses.
 
   HOLD  W / S / A / D   drive forward / back / spin left / spin right (release = stop)
-  Z / C                 turn exactly 90 deg left / right
+  HOLD  J / K           crab (slide) left / right without turning - 4-wheel steering
+  Z / C                 turn exactly 90 deg left / right (spins about the centre)
+  N / M                 crab exactly 20 cm left / right (sideways stereo views)
+  O                     orbit a point 50 cm ahead by 45 deg (cameras keep facing it)
+  T                     steering trim check: all wheels to 0 deg (press again = normal)
   SPACE                 stop
   Y                     arm / disarm autonomy (the 15-second rule)
   X                     explore now          G   go home now
@@ -20,6 +24,7 @@ The 15-second rule (only when ARMED):
   * no key for 15 s, link lost         -> rover drives itself back HOME along its trail
   * press ANY key during autonomy      -> you are in control again, instantly
 The ESP32 safety stop, speed limit and watchdog work under every mode.
+Sideways moves are blind (the ultrasonic sensor looks forward), so they are slower and human-only.
 """
 from __future__ import annotations
 
@@ -42,7 +47,7 @@ def put(img, text, y, colour=(220, 220, 220), scale=0.6, x=15, thick=1):
 
 
 def draw(t: Telemetry | None, you: str, speed: int, explorer_status: str) -> np.ndarray:
-    img = np.zeros((330, 600, 3), np.uint8)
+    img = np.zeros((360, 600, 3), np.uint8)
     put(img, f"You: {you}   speed {speed}", 28, (255, 255, 255), 0.65, thick=2)
     if not t:
         put(img, "waiting for ESP32...", 90, (150, 150, 150), 0.8)
@@ -59,20 +64,25 @@ def draw(t: Telemetry | None, you: str, speed: int, explorer_status: str) -> np.
     batt = f"{t.battery_v:.2f} V" if t.battery_v >= 0 else "n/a"
     wifi = f"{t.rssi} dBm" if t.rssi else "USB"
     put(img, f"battery {batt}   wifi {wifi}", 225, (60, 60, 255) if t.battery_low else (200, 200, 200), 0.5)
+    fl, fr, rl, rr = t.steer_deg
+    put(img, f"steer FL {fl:4.0f} FR {fr:4.0f} RL {rl:4.0f} RR {rr:4.0f}   tilt roll {t.roll_deg:4.0f} pitch {t.pitch_deg:4.0f}",
+        245, (60, 60, 255) if t.tilt_alarm else (200, 200, 200), 0.45)
     flags = []
     if t.turning: flags.append("TURNING")
     if t.driving: flags.append("MOVING 30cm")
     if t.move_failed: flags.append("LAST MOVE FAILED")
     if t.battery_low: flags.append("BATTERY LOW")
     if t.stuck: flags.append("STUCK!")
+    if t.tilt_alarm: flags.append("TOO STEEP")
+    if t.steer_busy: flags.append("STEERING")
     if t.need_help: flags.append("NEEDS HELP - could not get home")
     if t.estop: flags.append("EMERGENCY STOP - press R")
     if flags:
-        put(img, "  ".join(flags), 252, (60, 60, 255), 0.55, thick=2)
+        put(img, "  ".join(flags), 272, (60, 60, 255), 0.55, thick=2)
     if t.mode == "EXPLORE" and explorer_status:
-        put(img, f"explorer: {explorer_status}", 278, (255, 200, 80), 0.5)
-    put(img, "WASD hold | Z/C 90deg | F/B 30cm | L sync blink | SPACE stop", 302, (120, 120, 120), 0.4)
-    put(img, "Y arm | X explore | G home | H set home | E estop | R release | Q quit", 320, (120, 120, 120), 0.4)
+        put(img, f"explorer: {explorer_status}", 296, (255, 200, 80), 0.5)
+    put(img, "WASD hold | J/K crab hold | Z/C 90deg | F/B 30cm | N/M crab 20cm | O orbit", 318, (120, 120, 120), 0.4)
+    put(img, "T trim | L sync | SPACE stop | Y arm | X explore | G home | H set home | E estop | R | Q quit", 338, (120, 120, 120), 0.4)
     return img
 
 
@@ -83,6 +93,7 @@ def main(start_explore: bool = False) -> None:
     explorer = Explorer(link, auto_cfg)
     speed = int(cfg["drive"]["default_speed"])
     turn = int(cfg["drive"]["turn_speed"])
+    crab = int(cfg["drive"].get("crab_speed", 110))
     hold_s = float(cfg["drive"].get("hold_ms", 700)) / 1000.0
     period = 1.0 / float(cfg["rover"]["send_rate_hz"])
 
@@ -93,7 +104,8 @@ def main(start_explore: bool = False) -> None:
 
     latest: Telemetry | None = None
     last_mode = ""
-    drive_cmd, drive_until = (0, 0), 0.0
+    drive_cmd, drive_until = (0, 0), 0.0         # ("M", left, right) or ("V", forward, side, turn)
+    trim_on = False
     last_send = 0.0
     you = "idle"
     try:
@@ -107,10 +119,22 @@ def main(start_explore: bool = False) -> None:
                     link.stop()
                 if k == "q":
                     break
-                moves = {"w": (speed, speed), "s": (-speed, -speed), "a": (-turn, turn), "d": (turn, -turn)}
+                moves = {"w": ("M", speed, speed), "s": ("M", -speed, -speed), "a": ("M", -turn, turn),
+                         "d": ("M", turn, -turn), "j": ("V", 0, crab, 0), "k": ("V", 0, -crab, 0)}
                 if k in moves:
                     drive_cmd, drive_until = moves[k], now + hold_s
-                    you = {"w": "forward", "s": "back", "a": "spin left", "d": "spin right"}[k]
+                    you = {"w": "forward", "s": "back", "a": "spin left", "d": "spin right",
+                           "j": "crab left", "k": "crab right"}[k]
+                elif k == "n":
+                    link.crab(90, 20); you = "crab 20 cm left"
+                elif k == "m":
+                    link.crab(-90, 20); you = "crab 20 cm right"
+                elif k == "o":
+                    link.orbit(50, 45); you = "orbit 45 deg"
+                elif k == "t":
+                    trim_on = not trim_on
+                    link.steer_test(0 if trim_on else None)
+                    you = "TRIM CHECK: wheels at 0 deg (T = off)" if trim_on else "trim check off"
                 elif k == " ":
                     drive_until = 0; link.stop(); you = "stop"
                 elif k == "z":
@@ -152,13 +176,16 @@ def main(start_explore: bool = False) -> None:
             if now - last_send >= period:
                 last_send = now
                 if now < drive_until:                       # human is holding a drive key
-                    link.drive(*drive_cmd)
+                    if drive_cmd[0] == "M":
+                        link.drive(*drive_cmd[1:])
+                    else:
+                        link.drive_vector(*drive_cmd[1:])
                 elif latest and latest.mode == "EXPLORE":   # explorer drives
                     explorer.step(latest, now)
                     you = "idle (rover exploring)"
                 else:                                       # nobody driving: just "I'm alive"
                     link.heartbeat()
-                    if you in ("forward", "back", "spin left", "spin right"):
+                    if you in ("forward", "back", "spin left", "spin right", "crab left", "crab right"):
                         you = "idle"
 
             cv2.imshow("Vishwa Rover control", draw(latest, you, speed, explorer.status))

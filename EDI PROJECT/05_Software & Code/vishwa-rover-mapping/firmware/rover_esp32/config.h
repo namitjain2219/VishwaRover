@@ -1,33 +1,72 @@
 // ===== Vishwa Rover ESP32 settings =====
-// Pin numbers are a PROPOSAL - confirm with Member 2 (ESP32 + TB6612FNG wiring)
-// and Member 5 (encoders + MPU6050) before soldering.
-// Avoid GPIO 0, 2, 12, 15 (boot pins). GPIO 34-39 are input-only (fine for encoders).
+// Chassis: 4-wheel drive + 4-wheel steering (see 03_Component Selection/Vishwa_Rover_Chassis_Design.html).
+// Pin numbers are a PROPOSAL - confirm with Member 2 (ESP32 + 2x DRV8833 wiring)
+// and Member 5 (encoders + MPU6050) before soldering. Every usable pin is taken except 0 and 12.
+// GPIO 34-39 are input-only (fine for encoders).
 #pragma once
 
 // ---------- HC-SR04 ultrasonic (front) ----------
 #define PIN_US_TRIG      18   // ESP32 -> TRIG (3.3 V is enough to trigger)
 #define PIN_US_ECHO      19   // ECHO -> 1k/2k VOLTAGE DIVIDER -> ESP32 (5 V would damage it)
 
-// ---------- TB6612FNG motor driver ----------
-#define PIN_PWMA         25   // left motor speed
-#define PIN_AIN1         26
-#define PIN_AIN2         27
-#define PIN_PWMB         33   // right motor speed
-#define PIN_BIN1         32
-#define PIN_BIN2         14
-#define PIN_STBY         13   // HIGH = driver on, LOW = driver off
-
-// Set to 1 if a motor spins the wrong way (easier than re-wiring)
-#define INVERT_LEFT      0
-#define INVERT_RIGHT     0
-
-// ---------- Wheel encoders (LM393 slot sensors - Member 5) ----------
-#define ENCODERS_ENABLED   1     // 0 = not fitted yet (no position, no stuck detection)
-#define PIN_ENC_LEFT      34     // power the LM393 from 3.3 V, or level-shift its output
-#define PIN_ENC_RIGHT     35
-#define ENC_PULSES_PER_REV 20    // slots in the encoder disc - COUNT YOURS
+// ---------- Chassis: 4-wheel drive + 4-wheel steering ----------
+// Four identical wheel modules at the corners of a square. Each module =
+// 1 metal-gear TT motor (1:90) + 1 MG90S steering servo + 1 LM393 slot encoder.
+// Wheel order everywhere in the code: 0 = FL, 1 = FR, 2 = RL, 3 = RR.
+#define WHEELBASE_M       0.180f // front axle to rear axle (wheel centres) - MEASURE
+#define TRACK_WIDTH_M     0.180f // left wheel centre to right wheel centre - MEASURE
 #define WHEEL_DIAMETER_M  0.065f // MEASURE your wheel
-#define TRACK_WIDTH_M     0.150f // centre of left wheel to centre of right wheel - MEASURE
+
+// ---------- 2x DRV8833 motor drivers (2 pins per motor, both PWM) ----------
+// DRV 1 drives the front pair, DRV 2 the rear pair. Their SLP/EEP pin is tied HIGH.
+// VM comes straight from the battery (after the fuse), so motor PWM is capped below.
+#define PIN_FL_IN1       25
+#define PIN_FL_IN2       26
+#define PIN_FR_IN1       27
+#define PIN_FR_IN2       14
+#define PIN_RL_IN1       32
+#define PIN_RL_IN2       33
+#define PIN_RR_IN1        4
+#define PIN_RR_IN2       13
+// Set to 1 if a wheel spins the wrong way (easier than re-wiring)
+#define INVERT_FL         0
+#define INVERT_FR         0
+#define INVERT_RL         0
+#define INVERT_RR         0
+#define MOTOR_MAX_PWM   180   // 255 command -> 180 duty: 8.4 V battery x 70 % = ~6 V for the 3-6 V TT motors
+
+// ---------- 4x MG90S steering servos (powered from the 6 V UBEC) ----------
+// GPIO 5 and 15 are boot-strapping pins: fine for servo signals (servos don't pull them),
+// but the wheels may twitch once at power-on.
+#define PIN_SERVO_FL      5
+#define PIN_SERVO_FR     16
+#define PIN_SERVO_RL     17
+#define PIN_SERVO_RR     15
+#define SERVO_MIN_US    500   // pulse for -90 deg   (MG90S: 500-2500 us for ~180 deg)
+#define SERVO_MAX_US   2500   // pulse for +90 deg
+// Trim (deg) so each wheel points EXACTLY straight at "0". Find with the "K" command.
+#define TRIM_FL         0.0f
+#define TRIM_FR         0.0f
+#define TRIM_RL         0.0f
+#define TRIM_RR         0.0f
+// +1 / -1: flip if a wheel steers the wrong way ("+" must turn the wheel's front to the LEFT)
+#define SERVO_DIR_FL      1
+#define SERVO_DIR_FR      1
+#define SERVO_DIR_RL      1
+#define SERVO_DIR_RR      1
+#define STEER_MAX_DEG    90.0f  // servo range is +-90 deg
+#define STEER_SLEW_DEG   12.0f  // max steering change per control tick (spreads servo current peaks)
+#define STEER_HOLD_DEG   15.0f  // a wheel this far from its target -> motors wait (don't drag the tyre)
+#define STEER_SETTLE_MS  120    // extra wait after a big steering change before driving
+
+// ---------- Wheel encoders (LM393 slot sensors on each motor's rear shaft) ----------
+// The sensor and disc ride on the steering module: leave a loose wire loop for +-90 deg.
+#define ENCODERS_ENABLED   1     // 0 = not fitted yet (no position, no stuck detection)
+#define PIN_ENC_FL        34     // power the LM393 from 3.3 V, or level-shift its output
+#define PIN_ENC_FR        35
+#define PIN_ENC_RL        39
+#define PIN_ENC_RR        23
+#define ENC_PULSES_PER_REV 20    // slots in the encoder disc - COUNT YOURS
 #define ENC_DEBOUNCE_US   2000   // ignore pulses closer than this (noise)
 
 // ---------- MPU6050 gyro (Member 5) ----------
@@ -37,6 +76,12 @@
 #define MPU_ADDR          0x68
 #define GYRO_SIGN         1      // set to -1 if turning LEFT makes heading go DOWN
 #define GYRO_CAL_SAMPLES  300    // keep the rover STILL for ~1 s after power-on
+
+// ---------- Tilt safety (MPU6050 accelerometer, rough ground) ----------
+#define TILT_STOP_DEG    25.0f   // rover tilted more than this -> autonomy parks, human speed limited
+#define TILT_CLEAR_DEG   20.0f   // back under this -> tilt alarm clears
+#define TILT_HUMAN_MAX_PWM 100   // a human may still drive slowly (e.g. back down the slope)
+#define ACCEL_Z_SIGN       1     // -1 if the MPU6050 is mounted upside down
 
 // ---------- Safety zones (cm) ----------
 #define STOP_CM          20   // closer than this -> forward motion blocked
@@ -56,12 +101,17 @@
 #define RAMP_STEP        15   // max PWM change per control tick (smooth start, protects battery)
 #define CONTROL_TICK_MS  20   // motor update rate = 50 Hz
 
-// ---------- Turn by X degrees ----------
+// ---------- Sideways (crab) moves: the ultrasonic sensor only looks FORWARD ----------
+#define CRAB_MAX_PWM    120     // sideways speed limit (blind direction) - human only, never autonomy
+
+// ---------- Turn by X degrees (spin about the centre, arc, orbit) ----------
 #define TURN_MIN_PWM     95     // slowest spin that still moves the rover - TUNE on the floor
 #define TURN_MAX_PWM    140
 #define TURN_KP         3.0f    // PWM per degree of remaining error
 #define TURN_TOL_DEG    3.0f    // "close enough"
 #define TURN_TIMEOUT_MS 6000    // give up (and report) if the turn takes longer
+#define ARC_MAX_PWM     140     // fastest wheel during an arc / orbit move
+#define ARC_TIMEOUT_MS 20000    // arcs and orbits travel further, so allow longer
 
 // ---------- Stuck detection (needs encoders) ----------
 #define STALL_PWM        90     // only check when a motor is pushed at least this hard
@@ -106,7 +156,7 @@
 
 // ---------- Battery monitor (2S pack, 8.4 V full) - needs a divider, ask Member 2 ----------
 #define BATTERY_ENABLED     0   // 1 once fitted: 20k from battery+ to pin, 10k from pin to GND
-#define PIN_BATTERY        36   // "VP" pin, ADC1 (works while Wi-Fi is on)
+#define PIN_BATTERY        36   // "VP" pin, ADC1 (works while Wi-Fi is on) - kept free for this
 #define BATT_DIVIDER     3.0f   // (20k + 10k) / 10k  -> 8.4 V shows as 2.8 V
 #define BATT_CAL         1.00f  // fine-tune after comparing with a multimeter
 #define BATT_LOW_V        6.8f  // warning

@@ -14,7 +14,8 @@ rover:
 
 drive:
   default_speed: 150       # PWM 0-255 used by the keyboard driver
-  turn_speed: 130
+  turn_speed: 130          # spin on the spot (4-wheel steering: about the rover centre)
+  crab_speed: 110          # sideways (J/K keys) - firmware caps it at CRAB_MAX_PWM, blind direction
   hold_ms: 700             # hold-to-drive: rover stops this long after you release the key
 
 autonomy:                  # the 15-second rule (timings themselves live in firmware config.h)

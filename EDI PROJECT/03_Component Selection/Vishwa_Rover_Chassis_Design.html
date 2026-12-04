@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vishwa Rover Chassis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: an engineering design note a student team can build from and defend in a review.
+   IDEA: a mechanical drawing sheet - side elevation, deck plan, wheel-module detail, move diagrams, honest whole-rover budget.
+   COLOUR and TYPE: white grid, ink, blue = structure / wheels, teal = sensing / motion, orange = dimensions + warnings. Archivo + Source Sans 3. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1720);--grid:light-dark(#e9eef5,#1a2531);--ink:light-dark(#13212e,#e6edf4);--muted:light-dark(#566472,#9fb0c0);
+--line:light-dark(#c9d3de,#2d3b4a);--card:light-dark(#ffffff,#142130);
+--esp:light-dark(#1f5fbf,#6ea4ff);--espbg:light-dark(#eaf1fc,#16273f);
+--lap:light-dark(#0d7a72,#4fd1c5);--lapbg:light-dark(#e6f5f3,#11302e);
+--safe:light-dark(#d9530f,#ff8a4c);--safebg:light-dark(#fdeee6,#3a2014);--tyre:light-dark(#2a3642,#7d8b99)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip;
+background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+.band{padding:clamp(26px,4vw,52px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:Archivo,sans-serif;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.6vw,50px);font-weight:800;max-width:24ch}
+h2{font-size:clamp(24px,2.8vw,32px);font-weight:700;margin-bottom:8px}
+h3{font-size:18px;font-weight:700;margin-bottom:6px}
+p{margin:.45em 0;max-width:72ch;text-wrap:pretty}
+.lede{font-size:19px;color:var(--muted);margin-top:14px}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:24px}
+@media(max-width:760px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.fact{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.fact b{display:block;font:700 clamp(22px,2.6vw,30px)/1.1 Archivo,sans-serif}
+.fact span{font-size:14px;color:var(--muted)}
+nav.scroll{display:flex;gap:8px;overflow-x:auto;padding:10px max(5vw,16px);background:var(--bg);border-block:1px solid var(--line)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;padding:10px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);min-height:44px;display:inline-flex;align-items:center}
+nav a:hover,nav a:focus-visible{border-color:var(--esp);color:var(--esp);outline:none}
+figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(10px,2vw,18px)}
+figure svg{display:block;width:100%;height:auto}
+figcaption{font-size:14.5px;color:var(--muted);margin-top:8px}
+.draw{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:18px}
+@media(max-width:1000px){.draw{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.draw figure:first-child{grid-column:1/-1}}
+@media(max-width:600px){.draw{grid-template-columns:minmax(0,1fr)}}
+svg text{font-family:"Source Sans 3",sans-serif;fill:var(--ink)}
+svg .l{font-size:7.5px;font-weight:600}svg .m{font-size:6.5px;fill:var(--muted)}svg .d{font-size:6.5px;fill:var(--safe);font-weight:600}
+svg .plate{fill:var(--espbg);stroke:var(--esp);stroke-width:1.2}
+svg .part{fill:var(--card);stroke:var(--ink);stroke-width:.8}
+svg .sens{fill:var(--lapbg);stroke:var(--lap);stroke-width:1}
+svg .cam{fill:var(--lapbg);stroke:var(--lap);stroke-width:1.2;fill-opacity:.75}
+svg .tyre{fill:var(--tyre);stroke:var(--tyre)}
+svg .hid{fill:none;stroke:var(--ink);stroke-width:.8;stroke-dasharray:3 2}
+svg .ghost{fill:none;stroke:var(--muted);stroke-width:.8;stroke-dasharray:2 2}
+svg .ax{stroke:var(--safe);stroke-width:.8;stroke-dasharray:6 3 1 3;fill:none}
+svg .dim{stroke:var(--safe);stroke-width:.6;fill:none}
+svg .gnd{stroke:var(--ink);stroke-width:1;fill:none}
+svg .fork{stroke:var(--esp);stroke-width:4;fill:none;stroke-linejoin:round}
+svg .warn{fill:var(--safebg);stroke:var(--safe);stroke-width:1}
+svg .mv{stroke:var(--lap);stroke-width:3;fill:none;stroke-linecap:round}
+svg .mvh{fill:var(--lap)}
+svg .wa{stroke:var(--esp);stroke-width:2;fill:none}
+svg .wah{fill:var(--esp)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:14px;font-size:15.5px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:Archivo,sans-serif;font-size:14px;background:var(--espbg)}
+tr:last-child td{border-bottom:0}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.sub td{font-weight:700;color:var(--muted);background:var(--bg)}
+tr.tot td{font-weight:700;background:var(--espbg)}
+.verdict{background:var(--card);border:2px solid var(--esp);border-radius:14px;padding:16px 20px;margin-top:16px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}
+.cards.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:900px){.cards.three{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.cards,.cards.three{grid-template-columns:minmax(0,1fr)}}
+.moves{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}
+@media(max-width:900px){.moves{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.moves{grid-template-columns:minmax(0,1fr)}}
+.move{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;align-items:start}
+.move svg{width:110px;height:auto}
+.move p{font-size:14.5px;margin:.3em 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card.ok{border-left:4px solid var(--lap)}.card.no{border-left:4px solid var(--safe)}
+a{color:var(--esp)}
+ul,ol{padding-left:22px}li{margin:5px 0}
+.note{font-size:14px;color:var(--muted)}
+code{font-size:14px;background:var(--espbg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;overflow-x:auto;font-size:14px;line-height:1.5}
+@media(max-width:600px){table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8.4em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted);font-weight:600}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band"><div class="wrap">
+  <h1>Vishwa Rover chassis: every wheel drives and steers, on a ₹10,000 budget</h1>
+  <p class="lede">Each of the four wheels sits on its own steering module: a small metal-gear motor drives it, and a 9 g metal-gear servo turns it. That allows crab walking, a 360° spin on the spot and tight turns on rough ground. A pivoting rear axle keeps all four tyres on uneven ground. Careful part choices keep the whole rover, cameras included, under ₹10,000.</p>
+  <div class="facts">
+    <div class="fact"><b>4 + 4</b><span>drive motors and steering servos, one each per wheel</span></div>
+    <div class="fact"><b>Crab + 360°</b><span>sideways, diagonal, spin, tight turns, orbit</span></div>
+    <div class="fact"><b>≈ 1.2 kg</b><span>estimated all-up mass</span></div>
+    <div class="fact"><b>≈ ₹9,650</b><span>whole rover incl. cameras (laptop excluded)</span></div>
+  </div>
+</div></header>
+
+<nav class="scroll" aria-label="Sections">
+  <a href="#moves">Movements</a><a href="#terrain">Terrain limits</a><a href="#drawings">Drawings</a><a href="#budget">Budget</a><a href="#savings">How it stays cheap</a><a href="#buy">Shopping list</a><a href="#wiring">Wiring</a><a href="#power">Power</a><a href="#checks">Design checks</a><a href="#firmware">Firmware</a>
+</nav>
+
+<section class="band" id="moves"><div class="wrap">
+  <h2>What the rover can do</h2>
+  <p>Each wheel is drawn turned to its steering angle. Blue arrows show which way it rolls (longer = faster); the teal arrow shows how the rover moves. FL, FR, RL, RR = front-left, front-right, rear-left, rear-right. Angles: 0° = straight ahead, negative = turned right.</p>
+  <div class="moves" id="movegrid"></div>
+</div></section>
+
+<section class="band" id="terrain"><div class="wrap">
+  <h2>What ground it can handle</h2>
+  <p>This is a light rough-terrain rover, sized for the budget. Be honest about it in your review.</p>
+  <div class="cards">
+    <div class="card ok"><h3>Designed for</h3>
+      <ul>
+        <li>Grass, gravel, dirt paths, paving with gaps, carpet and indoor floors</li>
+        <li>Bumps and stones up to about 2 cm</li>
+        <li>Slopes up to about 20°</li>
+        <li>Uneven ground where one wheel is up to about 15 mm higher than the others (the pivoting rear axle absorbs it)</li>
+      </ul></div>
+    <div class="card no"><h3>Not designed for</h3>
+      <ul>
+        <li>Rocks bigger than about 2 cm, steps and kerbs</li>
+        <li>Deep sand, mud, water or wet grass</li>
+        <li>Slopes over about 25°: the firmware tilt-stop halts the rover</li>
+        <li><b>Bigger obstacles:</b> 85 mm wheels (about ₹840 more) raise the bump limit to about 3 cm.</li>
+      </ul></div>
+  </div>
+</div></section>
+
+<section class="band" id="drawings"><div class="wrap">
+  <h2>The design, in three drawings</h2>
+  <p>Wheels sit at the corners of a 180 × 180 mm square (wheelbase = track), so in a spin every wheel turns to exactly 45°. The deck sits above the wheels, at about 100 mm, so the wheels can turn freely underneath and the belly clears rough ground. The cameras sit over the exact centre, which is the point the rover spins about.</p>
+  <div class="draw">
+    <figure>
+      <svg viewBox="-45 -305 300 335" role="img" aria-label="Side view: 65 mm wheels 180 mm apart on steering forks under servo housings, deck about 100 mm high, pivoting rear axle, battery on the deck, cameras on a 60 mm post with lenses about 235 mm high">
+        <path d="M-40 0H62L72 -6H90L96 0H255" class="gnd"/>
+        <circle cx="20" cy="-32.5" r="32.5" class="tyre"/><circle cx="20" cy="-32.5" r="6" class="part"/>
+        <circle cx="200" cy="-32.5" r="32.5" class="tyre"/><circle cx="200" cy="-32.5" r="6" class="part"/>
+        <path d="M20 -73V-64" class="fork"/><rect x="2" y="-44" width="58" height="23" class="hid"/>
+        <rect x="4" y="-98" width="32" height="25" class="part"/><text x="20" y="-83" class="m" text-anchor="middle">servo</text>
+        <rect x="184" y="-92" width="32" height="25" class="part"/><text x="200" y="-77" class="m" text-anchor="middle">servo</text>
+        <path d="M200 -67V-64" class="fork"/><rect x="182" y="-44" width="58" height="23" class="hid"/>
+        <rect x="150" y="-98" width="70" height="6" class="hid"/><line x1="140" y1="-95" x2="226" y2="-95" class="ax"/><text x="150" y="-104" class="d">rear axle pivot bolt</text>
+        <rect x="0" y="-101" width="220" height="3" class="plate"/>
+        <rect x="75" y="-120" width="70" height="19" class="part"/><text x="92" y="-107" class="l" text-anchor="middle">battery</text>
+        <rect x="-4" y="-124" width="4" height="22" class="sens"/><rect x="-16" y="-122" width="12" height="16" class="sens"/>
+        <line x1="10" y1="-104" x2="10" y2="-146" class="part"/><line x1="210" y1="-104" x2="210" y2="-146" class="part"/>
+        <rect x="0" y="-149" width="220" height="3" class="plate"/>
+        <rect x="4" y="-159" width="50" height="10" class="part"/><text x="29" y="-162" class="m" text-anchor="middle">ESP32</text>
+        <rect x="140" y="-150.5" width="70" height="1.5" class="sens"/><text x="175" y="-153" class="m" text-anchor="middle">ArUco tag</text>
+        <rect x="106" y="-209" width="8" height="60" class="part"/><path d="M80 -149L108 -200M140 -149L112 -200" class="part" stroke-width="1.5"/>
+        <rect x="98" y="-215" width="24" height="6" class="plate"/>
+        <g transform="rotate(-10 110 -238)"><rect x="81.5" y="-260" width="57" height="44" rx="6" class="cam"/><circle cx="81.5" cy="-238" r="7" class="part"/></g>
+        <path d="M82 -233L-40 -211M82 -233L-40 -259M82 -233L-40 -166" class="hid"/>
+        <text x="-38" y="-264" class="m">camera view, tilted 10° down</text>
+        <circle cx="110" cy="-111" r="4" class="warn"/><text x="150" y="-125" class="d">CG ≈ 111 mm</text><path d="M148 -127L114 -112" class="dim"/>
+        <line x1="240" y1="0" x2="240" y2="-238" class="dim"/><path d="M236 0h8M236 -238h8" class="dim"/><text x="244" y="-120" class="d" transform="rotate(90 244 -120)">lens ≈ 235 mm</text>
+        <line x1="20" y1="14" x2="200" y2="14" class="dim"/><path d="M20 10v8M200 10v8" class="dim"/><text x="110" y="24" class="d" text-anchor="middle">wheelbase 180 mm</text>
+        <line x1="125" y1="-98" x2="125" y2="0" class="dim"/><path d="M121 -98h8" class="dim"/><text x="128" y="-50" class="d">≈ 95 mm belly clearance</text>
+        <text x="70" y="-9" class="m">20 mm bump</text>
+      </svg>
+      <figcaption>Side view (front on the left). The rear servos hang from a cross-beam that rocks on a fore-aft bolt (dashed). Diagonal struts brace the camera post. Dashed boxes beside the axles are the TT motor bodies. Orange marks dimensions and the centre of gravity (CG).</figcaption>
+    </figure>
+    <figure>
+      <svg viewBox="-128 -32 252 285" role="img" aria-label="Deck plan: four wheel modules at the corners of a 180 mm square, each able to steer through 180 degrees, battery and two voltage regulators in the middle, motor drivers front and rear, pivoting rear beam">
+        <rect x="-80" y="0" width="160" height="220" rx="8" class="plate"/>
+        <g id="planWheels"></g>
+        <rect x="-103" y="192" width="206" height="16" class="hid"/><circle cx="0" cy="200" r="4" class="warn"/><text x="8" y="218" class="d">rear beam pivots here</text>
+        <rect x="-22.5" y="-2" width="45" height="4" class="sens"/><rect x="-21" y="-14" width="16" height="12" class="sens"/><rect x="5" y="-14" width="16" height="12" class="sens"/><text x="0" y="-18" class="l" text-anchor="middle">HC-SR04</text>
+        <rect x="-11" y="34" width="22" height="18" class="part"/><text x="0" y="45" class="m" text-anchor="middle">DRV 1</text>
+        <rect x="-11" y="160" width="22" height="18" class="part"/><text x="0" y="171" class="m" text-anchor="middle">DRV 2</text>
+        <rect x="-19" y="75" width="38" height="70" class="part"/><text x="0" y="100" class="l" text-anchor="middle">battery</text>
+        <path d="M-6 110h12M0 104v12" class="dim"/>
+        <rect x="-62" y="85" width="30" height="50" class="part"/><text x="-47" y="113" class="m" text-anchor="middle">5 V</text>
+        <rect x="32" y="85" width="30" height="50" class="part"/><text x="47" y="113" class="m" text-anchor="middle">6 V</text>
+        <rect x="-62" y="155" width="22" height="16" class="warn"/><text x="-51" y="166" class="m" text-anchor="middle">fuse</text>
+        <line x1="-90" y1="238" x2="90" y2="238" class="dim"/><path d="M-90 234v8M90 234v8" class="dim"/><text x="0" y="250" class="d" text-anchor="middle">track 180 (wheel centres)</text>
+        <line x1="-120" y1="20" x2="-120" y2="200" class="dim"/><text x="-116" y="110" class="d" transform="rotate(-90 -116 110)" text-anchor="middle">wheelbase 180</text>
+      </svg>
+      <figcaption>Lower deck, seen from above. The wheel modules (dashed, under the deck) are shown at the 45° spin angle; dotted circles (about 70 mm radius, because the TT motor body sticks out beside the wheel) show the room each needs to steer. Keep wires and the rear beam out of these circles below the deck. The UBECs are voltage regulators: 5 V for cameras and ESP32, 6 V for the servos.</figcaption>
+    </figure>
+    <figure>
+      <svg viewBox="-75 -118 165 140" role="img" aria-label="Wheel module front view: servo in a printed housing under the deck, a fork hanging from the servo horn and an M3 bolt with a bearing, a TT motor beside the wheel, steering axis through the tyre centre">
+        <rect x="-60" y="-110" width="140" height="3" class="plate"/><text x="-58" y="-112" class="m">deck</text>
+        <rect x="-18" y="-107" width="36" height="34" class="part"/><rect x="-11" y="-104" width="22" height="26" class="hid"/><text x="-21" y="-92" class="m" text-anchor="end">printed housing</text><text x="0" y="-88" class="m" text-anchor="middle">MG90S</text>
+        <circle cx="0" cy="-70" r="3.5" class="warn"/><text x="-21" y="-68" class="m" text-anchor="end">M3 bolt + bearing</text>
+        <path d="M0 -66V-62H28V-32" class="fork"/><text x="31" y="-56" class="m">fork</text>
+        <rect x="-13" y="-65" width="26" height="65" rx="4" class="tyre"/>
+        <rect x="18" y="-44" width="34" height="24" class="part"/><text x="35" y="-29" class="m" text-anchor="middle">TT 1:90</text>
+        <rect x="52" y="-38" width="4" height="12" class="sens"/><text x="58" y="-40" class="m">encoder</text>
+        <line x1="0" y1="-116" x2="0" y2="8" class="ax"/><text x="-70" y="16" class="d">steering axis passes through the tyre centre</text>
+        <path d="M-70 0H90" class="gnd"/>
+        <text x="-58" y="-28" class="m">65 mm</text><text x="-58" y="-21" class="m">rubber tyre</text>
+      </svg>
+      <figcaption>One wheel module, seen from the front. The bolt and bearing carry the rover's weight and the bumps, so the servo only has to turn the wheel. That is why a small 9 g servo is enough.</figcaption>
+    </figure>
+  </div>
+</div></section>
+
+<section class="band" id="budget"><div class="wrap">
+  <h2>Whole-rover budget</h2>
+  <p>This is everything on the rover, including the cameras; only the laptop is excluded. Unlike BOM V1, it has no 10 % buffer, and it now prices the parts BOM V1 left out (wires, cables, resistors, checkerboard).</p>
+  <table>
+    <thead><tr><th>Item</th><th>Amount</th></tr></thead>
+    <tbody>
+      <tr class="sub"><td colspan="2">Kept from BOM V1</td></tr>
+      <tr><td>2 × Tapo C120 cameras (₹2,099 each, price still unverified)</td><td class="n">₹4,198</td></tr>
+      <tr><td>ESP32 DevKit V1</td><td class="n">₹419</td></tr>
+      <tr><td>Battery charger (8.4 V)</td><td class="n">₹295</td></tr>
+      <tr><td>2 × UBEC (5 V and 6 V, 3 A)</td><td class="n">₹546</td></tr>
+      <tr><td>MPU6050 IMU</td><td class="n">₹141</td></tr>
+      <tr><td>HC-SR04 ultrasonic sensor</td><td class="n">₹84</td></tr>
+      <tr><td>2 × LM393 slot sensors</td><td class="n">₹78</td></tr>
+      <tr class="sub"><td colspan="2">Changed to save money</td></tr>
+      <tr><td>Battery: 2S 2600 mAh with BMS instead of 5000 mAh (saves ₹325)</td><td class="n">₹499</td></tr>
+      <tr><td>Camera bar: aluminium angle instead of ₹500 allowance</td><td class="n">₹150</td></tr>
+      <tr><td>Shipping: order from 2 shops with free-delivery thresholds (was ₹500)</td><td class="n">₹250</td></tr>
+      <tr class="sub"><td colspan="2">New for 4-wheel drive and steering</td></tr>
+      <tr><td>4 × metal-gear TT motor 1:90, dual shaft (₹159 each)</td><td class="n">₹636</td></tr>
+      <tr><td>4 × MG90S metal-gear servo (₹199 each)</td><td class="n">₹796</td></tr>
+      <tr><td>4 × 65 mm rubber wheels (pack of 4)</td><td class="n">₹81</td></tr>
+      <tr><td>2 × LM393 slot sensors + 4 slot discs</td><td class="n">₹118</td></tr>
+      <tr><td>2 × DRV8833 motor driver</td><td class="n">₹130</td></tr>
+      <tr><td>Frame: decks, printed housings and forks, bearings, bolts, standoffs (estimate)</td><td class="n">₹600</td></tr>
+      <tr class="sub"><td colspan="2">Missing from BOM V1, now included</td></tr>
+      <tr><td>Wires, perfboard, connectors (estimate)</td><td class="n">₹300</td></tr>
+      <tr><td>Resistors and capacitors (estimate)</td><td class="n">₹75</td></tr>
+      <tr><td>2 × USB power cables for cameras (estimate)</td><td class="n">₹150</td></tr>
+      <tr><td>Printed checkerboard on rigid board (estimate)</td><td class="n">₹100</td></tr>
+      <tr class="tot"><td>Whole-rover total</td><td class="n">≈ ₹9,646</td></tr>
+    </tbody>
+  </table>
+  <div class="verdict">
+    <p><b>About ₹350 of headroom, with no contingency.</b> Three risks:</p>
+    <ul>
+      <li><b>Cameras:</b> if they cost more than ₹2,099 each, every rupee comes out of that headroom.</li>
+      <li><b>Motors:</b> the ₹159 metal TT motor (ThingBits) was out of stock in the snapshot. The same motor at Robocraze costs ₹399, which adds ₹960 and puts you over. The fallback is a plastic-gear 1:120 TT motor, which also fits the budget but is less durable.</li>
+      <li><b>Frame:</b> if your college lets you 3D print and laser cut for free, the frame drops to about ₹300.</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="band" id="savings"><div class="wrap">
+  <h2>How it stays under budget</h2>
+  <p>A typical "4-wheel steering" build costs ₹15,000+. These choices cut it down without losing any movement.</p>
+  <div class="cards three">
+    <div class="card"><h3>No servo controller board</h3><p>The ESP32 drives the 4 servos straight from 4 spare pins using its built-in PWM. This skips a PCA9685 board (about ₹250).</p></div>
+    <div class="card"><h3>No extra power supply</h3><p>The servos use the 6 V UBEC already in the BOM. The motors run straight off the battery through the DRV8833s, with the firmware limiting them to about 6 V.</p></div>
+    <div class="card"><h3>Small servos, strong bolts</h3><p>A bolt and bearing carry each wheel's load, so a ₹199 MG90S is enough. Big MG996R servos would need a 5 A supply and cost about ₹1,000 more.</p></div>
+    <div class="card"><h3>Simple suspension</h3><p>One bolt and two bearings let the rear axle rock, which keeps all four tyres down. A full rocker-bogie would need 6 wheels.</p></div>
+    <div class="card"><h3>Smaller battery</h3><p>2600 mAh gives about 2 hours, enough for tests and demos. Carry a charged spare later if you need more.</p></div>
+    <div class="card"><h3>Use the college</h3><p>3D print the housings and forks and laser-cut the decks in the workshop. Borrow breadboards, wires and a multimeter from the lab.</p></div>
+  </div>
+</div></section>
+
+<section class="band" id="buy"><div class="wrap">
+  <h2>Shopping list for the new parts</h2>
+  <table class="stack">
+    <thead><tr><th>Part</th><th>Pick</th><th>Qty</th><th>Approx. price</th><th>Where to buy</th></tr></thead>
+    <tbody id="buylist"></tbody>
+  </table>
+  <p class="note">Prices are from search snapshots taken on 4 December 2026 and change often; some listings showed low or no stock. Check the live page before ordering. "Estimate" means no listing was checked. The other parts are already in BOM V1.</p>
+</div></section>
+
+<section class="band" id="wiring"><div class="wrap two">
+  <div>
+    <h2>Pin map: all 4 motors, 4 servos, 4 encoders</h2>
+    <table>
+      <thead><tr><th>Signal</th><th>ESP32 GPIO</th></tr></thead>
+      <tbody>
+        <tr><td>FL motor IN1 / IN2 (DRV 1, channel A)</td><td class="n">25 / 26</td></tr>
+        <tr><td>FR motor IN1 / IN2 (DRV 1, channel B)</td><td class="n">27 / 14</td></tr>
+        <tr><td>RL motor IN1 / IN2 (DRV 2, channel A)</td><td class="n">32 / 33</td></tr>
+        <tr><td>RR motor IN1 / IN2 (DRV 2, channel B)</td><td class="n">4 / 13</td></tr>
+        <tr><td>Steering servos FL / FR / RL / RR</td><td class="n">5 / 16 / 17 / 15</td></tr>
+        <tr><td>Encoders FL / FR / RL / RR (LM393)</td><td class="n">34 / 35 / 39 / 23</td></tr>
+        <tr><td>HC-SR04 TRIG / ECHO (echo via divider)</td><td class="n">18 / 19</td></tr>
+        <tr><td>MPU6050 SDA / SCL</td><td class="n">21 / 22</td></tr>
+        <tr><td>Sync LED</td><td class="n">2</td></tr>
+        <tr><td>Battery voltage monitor (when fitted)</td><td class="n">36</td></tr>
+      </tbody>
+    </table>
+    <p class="note">This uses every usable pin. Motors 8 + servos 4 = 12 PWM outputs; the ESP32 has 16. GPIO 16/17 are free on the WROOM-32 DevKit in your BOM. GPIO 5 and 15 are boot pins: fine for servo signals, but the wheels may twitch once at power-on. GPIO 36 stays free because the battery monitor needs an ADC1 pin.</p>
+  </div>
+  <div>
+    <h3>Wiring notes</h3>
+    <ul>
+      <li><b>Motor power:</b> both DRV8833s take VM straight from the battery after the fuse (7.4–8.4 V, below their 10.8 V limit).</li>
+      <li><b>Servo power:</b> the 4 servos take power from the 6 V UBEC; their signal wires go to the ESP32.</li>
+      <li><b>Common ground:</b> battery, both UBECs, both drivers, the ESP32 and the servos.</li>
+      <li><b>Capacitors:</b> fit 470–1000 µF across the battery near the drivers, and another across the 6 V servo rail.</li>
+      <li><b>Encoder wires:</b> they run to modules that steer, so leave a loose loop for ±90° of turning and tie it to the fork.</li>
+      <li><b>Encoder pins:</b> GPIO 34, 35 and 39 are input-only, which is fine for encoders; the LM393 boards have pull-ups.</li>
+      <li><b>Config:</b> STBY and the PWMA/PWMB/AIN/BIN names in <code>config.h</code> go away.</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="band" id="power"><div class="wrap two">
+  <div>
+    <h2>Power budget</h2>
+    <table>
+      <thead><tr><th>Load</th><th>Power</th></tr></thead>
+      <tbody>
+        <tr><td>2× Tapo C120 cameras</td><td class="n">4.0 W typ, 5.5 W max</td></tr>
+        <tr><td>ESP32 + sensors + LED</td><td class="n">≈ 0.8 W</td></tr>
+        <tr><td>4× drive motors (average while mapping)</td><td class="n">≈ 2.5 W</td></tr>
+        <tr><td>4× servos (holding and turning)</td><td class="n">≈ 0.5 W</td></tr>
+        <tr class="tot"><td>Total</td><td class="n">≈ 8–9 W</td></tr>
+      </tbody>
+    </table>
+    <p>The 2S 2600 mAh pack (about 19 Wh) gives roughly 2 hours. The BOM's 5000 mAh pack would give about 4 hours for ₹325 more.</p>
+  </div>
+  <div>
+    <h3>Current limits to respect</h3>
+    <ul>
+      <li><b>Motor voltage:</b> TT motors are rated 3–6 V, but the battery gives up to 8.4 V. Cap motor PWM at 70 % (<code>MOTOR_MAX_PWM 180</code>) so they average no more than about 6 V.</li>
+      <li><b>Stall current:</b> the DRV8833 allows about 1.2 A continuous per motor and shuts itself off if overloaded. Measure one motor's stall current before the first drive.</li>
+      <li><b>Servo peaks:</b> a straining MG90S can draw several hundred mA. Steer the four wheels about 50 ms apart so the 3 A UBEC never sees all four peaks at once.</li>
+      <li><b>Safety:</b> keep a 3 A fuse and the rear power switch.</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="band" id="checks"><div class="wrap">
+  <h2>Design checks</h2>
+  <div class="cards">
+    <div class="card"><h3>Are the drive motors strong enough?</h3>
+      <p>Assume 1.2 kg on four 65 mm wheels, a 20° slope and a rolling-resistance factor of 0.1 for rough ground.</p>
+      <ul><li><b>Torque needed:</b> about 0.43 kg·cm per wheel.</li><li><b>Torque available:</b> a 1:90 metal TT motor has about twice the torque of the normal 1:48 (about 1.5 kg·cm at stall), so it uses about 30 % of its limit.</li><li><b>Speed:</b> top speed is about 0.35 m/s at 6 V.</li></ul></div>
+    <div class="card"><h3>Is a 9 g servo enough to steer?</h3>
+      <p>The steering axis passes through the middle of the tyre, so turning the wheel on the spot only has to overcome tyre twist.</p>
+      <ul>
+        <li><b>Torque needed:</b> about 0.25 kg·cm on rough ground, against the MG90S's roughly 2 kg·cm.</li>
+        <li><b>Steering clearance:</b> the motor body swings through a circle of about 70 mm radius, so the modules sit 180 mm apart and nothing else hangs below the deck near them.</li><li><b>Turn while rolling:</b> steering is easiest with the wheel moving, so firmware can roll the wheels slowly while it turns them.</li>
+      </ul></div>
+    <div class="card"><h3>Stability on slopes</h3>
+      <ul>
+        <li><b>Centre of gravity:</b> about 111 mm high, in the middle of a 180 × 180 mm wheel square.</li>
+        <li><b>Tip angle:</b> it only tips past about 39° in any direction.</li>
+        <li><b>Safety margin:</b> the firmware tilt-stop at 25° leaves plenty in hand.</li>
+        <li><b>Battery:</b> keep it low and central on the lower deck.</li>
+      </ul></div>
+    <div class="card"><h3>Cameras on bumpy ground</h3>
+      <ul>
+        <li><b>Stiffer mount:</b> a short 60 mm post with two diagonal struts, and lock-nuts on every screw.</li>
+        <li><b>Recalibration:</b> if either camera moves, the stereo calibration must be redone.</li>
+        <li><b>Photos on slopes:</b> log the IMU's roll and pitch with every stop-and-shoot photo, so the mapping can level the map.</li>
+      </ul></div>
+    <div class="card"><h3>Built-in safety (software only, free)</h3>
+      <ul>
+        <li><b>Tilt-stop:</b> stop if roll or pitch goes past 25°.</li>
+        <li><b>Stuck wheel:</b> stop if a wheel is driven for 1 s but its encoder doesn't move.</li>
+        <li><b>Blind moves:</b> the HC-SR04 only looks forward, so sideways and backward moves are allowed only in manual mode until side sensors are added.</li>
+      </ul></div>
+    <div class="card"><h3>Wi-Fi and the body</h3>
+      <ul>
+        <li><b>Decks:</b> 3 mm acrylic or MDF, not metal. Metal near the ESP32 or cameras weakens Wi-Fi.</li>
+        <li><b>ESP32 antenna:</b> at the front edge of the upper deck.</li>
+        <li><b>Dust:</b> a thin cover over the lower deck keeps dust off the electronics. Leave vents for the UBECs.</li>
+      </ul></div>
+  </div>
+</div></section>
+
+<section class="band" id="firmware"><div class="wrap two">
+  <div>
+    <h2>Firmware: the steering maths</h2>
+    <p>Each wheel <i>i</i> sits at (<i>xᵢ</i>, <i>yᵢ</i>) = (±0.09, ±0.09) m from the centre, with <i>x</i> forwards and <i>y</i> to the left. For a wanted motion <i>vx</i> (forwards), <i>vy</i> (left) and <i>ω</i> (turn, anticlockwise positive):</p>
+    <pre>// Command → steering angle and speed (motors.h)
+wx = vx − ω·yᵢ
+wy = vy + ω·xᵢ
+angleᵢ = atan2(wy, wx)
+speedᵢ = √(wx² + wy²)
+if |angleᵢ| > 90°:            // servo range is ±90°
+    angleᵢ −= 180°·sign(angleᵢ)
+    speedᵢ  = −speedᵢ          // drive the wheel backwards
+// set all 4 servos, wait ~150 ms, then drive
+
+// Wheel readings → rover motion (odometry.h)
+vx = Σ speedᵢ·cos(angleᵢ) / 4
+vy = Σ speedᵢ·sin(angleᵢ) / 4
+ω  = Σ (xᵢ·speedᵢ·sin(angleᵢ) − yᵢ·speedᵢ·cos(angleᵢ)) / Σ(xᵢ² + yᵢ²)</pre>
+    <p class="note">Slot encoders count pulses but not direction; take each wheel's sign from its command. For heading, trust the MPU6050 gyro more than the wheels on rough ground.</p>
+  </div>
+  <div>
+    <h2>What changed in the code</h2>
+    <p class="note">Done in the firmware (<code>firmware/rover_esp32</code>) and the laptop code. It compiles for the ESP32 with no warnings, but it is not yet tested on hardware.</p>
+    <ol>
+      <li><b><code>config.h</code>:</b> 4 motor pin pairs, 4 servo pins with trim and direction, 4 encoder pins, <code>WHEELBASE_M 0.180</code>, <code>TRACK_WIDTH_M 0.180</code>, <code>MOTOR_MAX_PWM 180</code>, <code>CRAB_MAX_PWM 120</code>, <code>TILT_STOP_DEG 25</code>. <code>STBY</code> is removed.</li>
+      <li><b>New <code>wheels.h</code></b> holds where the 4 wheels are and what they are doing.</li>
+      <li><b><code>motors.h</code></b> turns every command into 4 steering angles and 4 speeds using the formula. It also moves the servos gradually and makes the motors wait while the wheels turn, so tyres aren't dragged sideways.</li>
+      <li><b><code>odometry.h</code>:</b> 4 counters, the steering angles and the formula on the left. Roll, pitch and tilt now come from the accelerometer.</li>
+      <li><b>Commands:</b> <code>V fwd side turn</code> (drive any way), <code>C deg cm</code> (crab), <code>A radius deg</code> (arc), <code>O radius deg</code> (orbit), <code>K deg</code> (trim check). <code>T</code> now spins about the centre.</li>
+      <li><b>Keyboard:</b> J/K crab, N/M crab 20 cm, O orbit, T trim check. The telemetry now shows steering angles and tilt.</li>
+      <li><b>Safety:</b> tilt-stop (autonomy parks; a human can still creep at low speed), stuck check on all 4 wheels, and no sideways moves in autonomy.</li>
+      <li><b>Unchanged:</b> autonomy, return-home and the explorer still send the same left/right commands.</li>
+      <li><b>Trust filter:</b> wheels slip more on rough ground, which is exactly what the filter should catch. Measure slip on grass and gravel with the ArUco arena as ground truth.</li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Build order</h2>
+  <ol>
+    <li>Print one steering module (housing, fork) and test it on the bench: servo sweeps ±90°, motor drives the wheel, the encoder counts.</li>
+    <li>When one works, print the other three. Fit the front two to the deck and the rear two to the pivoting beam.</li>
+    <li>Wire the battery, fuse, switch, UBECs and both DRV8833s. Check every voltage before connecting the ESP32.</li>
+    <li>Set each servo's trim so all wheels point straight at 0°. Test forward, crab, then spin on a flat floor.</li>
+    <li>Fit the upper deck, ESP32, IMU and the braced camera post. Do a shake test over bumps while watching the camera preview.</li>
+    <li>Calibrate with the 2 m straight, 5-turn spin and 1 m crab tests, first indoors, then on grass and gravel.</li>
+  </ol>
+  <p class="note">Mass, torque and power figures are design estimates from listed specifications; weigh the built rover and update them. Sources: <span id="srcs"></span></p>
+</div></section>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const link=(t,u)=>`<a href="${esc(u)}" rel="noopener">${esc(t)}</a>`;
+const deg=r=>r*180/Math.PI;
+const head=(x1,y1,x2,y2,cls)=>{const a=Math.atan2(y2-y1,x2-x1),s=6;return `<path d="M${x2.toFixed(1)} ${y2.toFixed(1)}L${(x2-s*Math.cos(a-0.5)).toFixed(1)} ${(y2-s*Math.sin(a-0.5)).toFixed(1)}L${(x2-s*Math.cos(a+0.5)).toFixed(1)} ${(y2-s*Math.sin(a+0.5)).toFixed(1)}Z" class="${cls}"/>`};
+
+/* deck plan wheels: drawn at spin angle (45 deg), dashed under deck */
+const plan=[[-90,20,45],[90,20,-45],[-90,200,-45],[90,200,45]];
+document.getElementById('planWheels').innerHTML=plan.map(([x,y,a])=>`<circle cx="${x}" cy="${y}" r="70" class="ghost"/><g transform="rotate(${a} ${x} ${y})"><rect x="${x-13}" y="${y-32.5}" width="26" height="65" rx="4" class="hid"/></g><rect x="${x-16}" y="${y-15}" width="32" height="30" class="hid"/>`).join('');
+
+/* movement diagrams: wheel velocity (vx forwards, vy left) per wheel FL, FR, RL, RR */
+const pos=[[34,36],[86,36],[34,88],[86,88]];
+const body=`<rect x="34" y="36" width="52" height="52" rx="5" class="plate"/><path d="M52 42h16" class="gnd"/><text x="60" y="51" class="m" text-anchor="middle">front</text>`;
+function wheels(vec){
+  const mx=Math.max(...vec.map(([a,b])=>Math.hypot(a,b)));
+  return vec.map(([vx,vy],i)=>{const[x,y]=pos[i];const dx=-vy/mx,dy=-vx/mx;const th=deg(Math.atan2(dx,-dy));
+    const L=15;const x1=x-dx*L/2,y1=y-dy*L/2,x2=x+dx*L/2,y2=y+dy*L/2;
+    return `<g transform="rotate(${th.toFixed(1)} ${x} ${y})"><rect x="${x-5}" y="${y-11}" width="10" height="22" rx="2.5" class="tyre" fill-opacity=".35"/></g><line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" class="wa"/>`+head(x1,y1,x2,y2,'wah')}).join('');}
+function angles(vec){return vec.map(([vx,vy])=>{let a=deg(Math.atan2(vy,vx)),r='';if(Math.abs(a)>90.5){a-=180*Math.sign(a);r=' (reversed)'}return `${Math.round(a)}°${r}`})}
+const mot={
+ fwd:`<path d="M60 104V22" class="mv" opacity=".9"/>`+head(60,30,60,16,'mvh'),
+ crab:`<path d="M14 62H106" class="mv"/>`+head(100,62,112,62,'mvh'),
+ diag:`<path d="M24 98L100 22" class="mv"/>`+head(94,28,104,18,'mvh'),
+ spin:`<path d="M60 18A44 44 0 1 1 16 62" class="mv"/>`+head(16,52,16,66,'mvh'),
+ arc:`<path d="M66 106Q66 30 12 20" class="mv"/>`+head(22,22,10,20,'mvh'),
+ orbit:`<circle cx="60" cy="4" r="4" class="warn"/><text x="68" y="7" class="m">object</text><path d="M10 40A56 56 0 0 0 110 40" class="mv"/>`+head(106,48,112,38,'mvh')};
+const moves=[
+ ['Forward / back','fwd',[[1,0],[1,0],[1,0],[1,0]],'All wheels straight, all driving.','F 50'],
+ ['Crab walk sideways','crab',[[0,-1],[0,-1],[0,-1],[0,-1]],'All wheels turned to the side. The rover slides right and keeps facing forwards.','C -90 30'],
+ ['Diagonal crab','diag',[[1,-1],[1,-1],[1,-1],[1,-1]],'All wheels at the same angle. The rover moves at any angle without turning its body.','C -45 30'],
+ ['360° spin on the spot','spin',[[90,-90],[-90,-90],[90,90],[-90,90]],'Each wheel at 45°, around a circle. The rover spins clockwise about its centre, right under the cameras.','T -360'],
+ ['Tight turn','arc',[[210,90],[390,90],[210,-90],[390,-90]],'Front wheels steer one way and rear wheels the other, so the rover turns in about half the space of a car.','A 30 90'],
+ ['Orbit an object','orbit',[[-90,-410],[90,-410],[-90,-590],[90,-590]],'The rover circles a point 0.5 m ahead and keeps the cameras pointed at it. Good for 3D scanning.','O 50 360']];
+document.getElementById('movegrid').innerHTML=moves.map(([t,m,v,d,c])=>{const a=angles(v);return `<div class="move"><svg viewBox="0 -2 120 112" role="img" aria-label="${esc(t)}: steering FL ${a[0]}, FR ${a[1]}, RL ${a[2]}, RR ${a[3]}">${body}${mot[m]}${wheels(v)}</svg><div><h3>${esc(t)}</h3><p>${esc(d)}</p><p class="note">Steering: FL ${a[0]} · FR ${a[1]} · RL ${a[2]} · RR ${a[3]} · command <code>${esc(c)}</code></p></div></div>`}).join('');
+
+const buy=[
+ ['Drive motors','Metal-gear TT motor, 1:90, dual shaft (the rear shaft carries the encoder disc)','4','₹159 each (ThingBits, was out of stock) · ₹399 (Robocraze)',[['ThingBits',"https://www.thingbits.in/products/tt-motor-metal-gearbox-1-90-gear-ratio"],['Robocraze',"https://robocraze.com/products/metal-tt-1-90-3v-6v-blue-dual-shaft-high-torque-dc-geared-motor"],['Fallback: plastic 1:120 dual shaft (KitsGuru)',"https://kitsguru.com/products/tt-motors-dual-shaft-1-120-gear"]]],
+ ['Steering servos','TowerPro MG90S, metal gear, 180°, "High Quality" version','4','₹199 each',[['Robu',"https://robu.in/?p=23904"],['Robocraze (₹229)',"https://robocraze.com/products/mg90s-servo-motor"]]],
+ ['Wheels','65 mm rubber wheels for TT/BO motors','1 pack of 4','₹81',[['Robocraze',"https://robocraze.com/products/bo-motor-wheels-4-pcs"]]],
+ ['Motor drivers','DRV8833 2-channel DC motor driver','2','≈ ₹57–65 each',[['Quartz Components',"https://quartzcomponents.com/products/drv8833-2-channel-dc-motor-driver-module"],['Robocraze',"https://robocraze.com/products/drv8833-2-channel-dc-motor-driver"]]],
+ ['Encoders','LM393 slot sensor (2 already in BOM) + 20-slot discs','2 more + 4 discs','₹39 each + ≈ ₹40 discs (estimate)',[['same RoboticsDNA listing as the BOM',"#budget"]]],
+ ['Battery','7.4 V 2S 2600 mAh Li-ion pack with BMS','1','≈ ₹499 (Robu) to ₹649 + GST',[['ElectronicsComp',"https://www.electronicscomp.com/power-supply/battery/li-ion-battery/7.4v-2600mah-li-ion-battery-pack-inbuilt-bms-protection"],['RoboticsDNA',"https://roboticsdna.in/product/7-4v-2600mah-3c-18650-2s-lithium-battery-pack-with-bms-protection/"]]],
+ ['Frame','2 decks (3 mm acrylic or MDF), 4 printed servo housings + forks, 4 × M3 bolts with 3 mm bearings, 1 × M5 pivot bolt + 2 bearings, 45 mm standoffs','1 set','≈ ₹600 (estimate; ≈ ₹300 with free college printing)',[['college workshop / makerspace',"#drawings"],['M3 standoffs on Amazon.in',"https://www.amazon.in/s?k=M3+brass+standoff+45mm"]]],
+ ['Camera bar','20 × 20 × 2 mm aluminium angle, 240 mm, 60 mm post + 2 struts','1','≈ ₹150 (estimate)',[['hardware store',"#checks"]]]];
+document.getElementById('buylist').innerHTML=buy.map(([p,k,q,c,ls])=>`<tr><td>${esc(p)}</td><td>${esc(k)}</td><td class="n">${esc(q)}</td><td>${esc(c)}</td><td>${ls.map(([t,u])=>link(t,u)).join(' · ')}</td></tr>`).join('');
+
+const src=[['Tapo C120 specs (TP-Link)',"https://www.tp-link.com/us/home-networking/cloud-camera/tapo-c120/"],['TT 1:90 metal gearbox (ThingBits)',"https://www.thingbits.in/products/tt-motor-metal-gearbox-1-90-gear-ratio"],['MG90S (Robu)',"https://robu.in/?p=23904"],['DRV8833 (Quartz Components)',"https://quartzcomponents.com/products/drv8833-2-channel-dc-motor-driver-module"],['65 mm wheels (Robocraze)',"https://robocraze.com/products/bo-motor-wheels-4-pcs"]];
+document.getElementById('srcs').innerHTML=src.map(([t,u])=>link(t,u)).join(' · ');
+}
+</script>
+</body>
+</html>

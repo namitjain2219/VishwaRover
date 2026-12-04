@@ -210,7 +210,7 @@ class FakeRover(RoverLink):
         self.packets: list[Telemetry] = []
         self.lines: list[str] = []
         self.x = self.y = self.heading = 0.0
-        self.action = None                                     # ("D", metres_left, dir) / ("T", deg_left, dir)
+        self.action = None                                     # ("D", metres_left, dir, body_angle_rad) / ("T", deg_left, dir)
         self.move_failed = False
         self.blinks = []                                       # pending blink on-times
         self.sent: list[str] = []
@@ -231,13 +231,17 @@ class FakeRover(RoverLink):
         with self.lock:
             if cmd in ("D", "PD") and len(parts) > 1:
                 cm = float(parts[1])
-                self.action = ("D", abs(cm) / 100.0, 1 if cm >= 0 else -1)
+                self.action = ("D", abs(cm) / 100.0, 1 if cm >= 0 else -1, 0.0)
+                self.move_failed = False
+            elif cmd == "C" and len(parts) > 2:                  # crab: move towards an angle, no turning
+                deg, cm = float(parts[1]), float(parts[2])
+                self.action = ("D", abs(cm) / 100.0, 1 if cm >= 0 else -1, np.radians(deg))
                 self.move_failed = False
             elif cmd in ("T", "PT") and len(parts) > 1:
                 deg = float(parts[1])
                 self.action = ("T", abs(deg), 1 if deg >= 0 else -1)
                 self.move_failed = False
-            elif cmd in ("S", "E", "M"):
+            elif cmd in ("S", "E", "M", "V"):
                 self.action = None
             elif cmd == "L":
                 n = int(parts[1]) if len(parts) > 1 else 3
@@ -265,16 +269,18 @@ class FakeRover(RoverLink):
             with self.lock:
                 moving = False
                 if self.action and self.action[0] == "D":
-                    _, left, direction = self.action
+                    _, left, direction, body = self.action
                     step = min(self.speed * dt, left)
-                    ahead = self.x + direction * step
-                    if direction > 0 and self.wall_at_m is not None and ahead > self.wall_at_m - 0.20:
+                    travel = np.radians(self.heading) + body                 # direction of travel in the world
+                    fwd_share = direction * np.cos(body)                     # forward part (ultrasonic sees this)
+                    ahead = self.x + direction * step * np.cos(travel)
+                    if fwd_share > 0.3 and self.wall_at_m is not None and ahead > self.wall_at_m - 0.20:
                         self.action, self.move_failed = None, True    # blocked by the safety stop
                     else:
-                        self.x += direction * step * np.cos(np.radians(self.heading))
-                        self.y += direction * step * np.sin(np.radians(self.heading))
+                        self.x += direction * step * np.cos(travel)
+                        self.y += direction * step * np.sin(travel)
                         left -= step
-                        self.action = ("D", left, direction) if left > 1e-4 else None
+                        self.action = ("D", left, direction, body) if left > 1e-4 else None
                         moving = True
                 elif self.action and self.action[0] == "T":
                     _, left, direction = self.action

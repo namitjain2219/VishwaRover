@@ -1,6 +1,14 @@
-// ===== Turn by X degrees (spin in place, uses gyro / encoder heading) =====
-// + degrees = turn LEFT, - degrees = turn RIGHT
+// ===== Turn by X degrees, uses gyro / encoder heading =====
+// + degrees = turn LEFT, - degrees = turn RIGHT. Three shapes (4-wheel steering):
+//   SPIN   turn on the spot about the rover centre (every wheel at 45 deg)   "T 90"
+//   ARC    drive forwards on a circle of a given radius                       "A 30 90"
+//   ORBIT  circle a point <radius> straight ahead, cameras keep facing it     "O 50 90"
+//          (+ degrees: rover turns left, so it slides to the RIGHT around the point)
 #pragma once
+
+enum TurnShape { SPIN, ARC, ORBIT };
+TurnShape turnShape = SPIN;
+float turnRadiusM = 0;
 
 bool turnActive = false;
 bool turnFailed = false;          // last turn timed out (stuck?) or heading unknown
@@ -15,6 +23,13 @@ void turnStart(float deg, uint32_t nowMs) {
   turnFailed = false;
   turnStartMs = nowMs;
   turnGoodTicks = 0;
+  turnShape = SPIN;
+}
+
+void turnStartShaped(float deg, TurnShape shape, float radiusCm, uint32_t nowMs) {
+  turnStart(deg, nowMs);
+  turnShape = shape;
+  turnRadiusM = fabsf(radiusCm) / 100.0f;
 }
 
 // Returns spin PWM: + = spin left. Clears turnActive when done.
@@ -25,10 +40,31 @@ int turnStep(uint32_t nowMs) {
     return 0;
   }
   turnGoodTicks = 0;
-  if (nowMs - turnStartMs > TURN_TIMEOUT_MS) { turnActive = false; turnFailed = true; return 0; }
+  uint32_t limit = turnShape == SPIN ? TURN_TIMEOUT_MS : ARC_TIMEOUT_MS;
+  if (nowMs - turnStartMs > limit) { turnActive = false; turnFailed = true; return 0; }
+  if (turnShape == ARC && forwardBlocked()) { turnActive = false; turnFailed = true; return 0; }
   int p = (int)constrain(fabsf(errDeg) * TURN_KP, (float)TURN_MIN_PWM, (float)TURN_MAX_PWM);
   return errDeg > 0 ? p : -p;
 }
 
-// spin PWM -> wheel commands (left wheel back, right wheel forward = turn left)
+// spin PWM -> wheel commands (left side back, right side forward = turn left)
 void spinToWheels(int spin, int &L, int &R) { L = -spin; R = spin; }
+
+// Turn PWM (+ = left) -> L, R, side for the current shape.
+// Rotation rate w = spin / WHEEL_R, so an arc of radius R needs forward = spin * R / WHEEL_R,
+// and an orbit around a point R ahead needs side = -spin * R / WHEEL_R.
+void turnToWheels(int spin, int &L, int &R, int &side) {
+  float p = spin, fwd = 0, sd = 0;
+  if (turnShape == ARC)   fwd = fabsf(p) * turnRadiusM / WHEEL_R;
+  if (turnShape == ORBIT) sd  = -p * turnRadiusM / WHEEL_R;
+  if (turnShape != SPIN) {                       // slow everything down together: keeps the shape
+    float total = fabsf(p) + fabsf(fwd) + fabsf(sd);
+    float k = 1.0f;
+    if (total > ARC_MAX_PWM) k = ARC_MAX_PWM / total;
+    if (fabsf(sd) * k > CRAB_MAX_PWM) k = CRAB_MAX_PWM / fabsf(sd);
+    p *= k; fwd *= k; sd *= k;
+  }
+  L = (int)(fwd - p);                            // turn (+ right) = -spin
+  R = (int)(fwd + p);
+  side = (int)sd;
+}

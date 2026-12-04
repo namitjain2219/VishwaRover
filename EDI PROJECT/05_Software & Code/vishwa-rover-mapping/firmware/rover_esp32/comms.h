@@ -19,12 +19,20 @@
 //    PD <cm>            planner drive straight by distance
 //  MORE HUMAN / TOOL commands:
 //    D <cm>             drive straight exactly <cm> (+ forward, - back)   e.g. "D 30"
+//  4-WHEEL STEERING (human only - sideways is blind, the ultrasonic looks forward):
+//    V <fwd> <side> <turn>  drive any way, -255..255 each (side + = left, turn + = right)
+//                           e.g. "V 0 100 0" = crab left. Repeat like M (watchdog).
+//    C <deg> <cm>       crab exactly <cm> towards <deg> without turning (0 fwd, 90 left, -90 right)
+//    A <radius_cm> <deg> drive forwards on an arc, turning <deg> (+ left)    e.g. "A 30 90"
+//    O <radius_cm> <deg> orbit a point <radius> ahead, cameras facing it      e.g. "O 50 90"
+//    K <deg>            hold all 4 wheels at <deg> (trim check), "K" alone = back to normal
 //    L <n>              blink the sync LED n times (replies "B,<ms>" at each ON)
 //    Q <id>             time sync: replies "q,<id>,<esp_ms>" at once (laptop measures delay + clock offset)
 #pragma once
 
 void humanTakeover(uint32_t nowMs) {
   lastHumanMs = nowMs;
+  servoTestDeg = NAN;                         // any human command ends a "K" trim check
   if (mode != MANUAL) setMode(MANUAL, nowMs);
 }
 
@@ -46,22 +54,66 @@ void handleCommand(char* line, uint32_t nowMs) {
         driveActive = false;
         humanL = constrain(l, -255, 255);
         humanR = constrain(r, -255, 255);
+        humanSide = 0;
         lastHumanDriveMs = nowMs;
       }
+      break;
+    }
+    case 'V': {
+      int f = 0, sd = 0, t = 0;
+      if (sscanf(line + 1, "%d %d %d", &f, &sd, &t) == 3) {
+        humanTakeover(nowMs);
+        turnActive = false;
+        driveActive = false;
+        f = constrain(f, -255, 255); t = constrain(t, -255, 255);
+        humanL = constrain(f + t, -255, 255);   // turn + = right, same as M
+        humanR = constrain(f - t, -255, 255);
+        humanSide = constrain(sd, -255, 255);
+        lastHumanDriveMs = nowMs;
+      }
+      break;
+    }
+    case 'C': {
+      float deg, cm;
+      if (sscanf(line + 1, "%f %f", &deg, &cm) == 2) {
+        humanTakeover(nowMs);
+        humanL = humanR = humanSide = 0;
+        turnActive = false;
+        driveStartDir(deg, cm, nowMs);
+      }
+      break;
+    }
+    case 'A':
+    case 'O': {
+      float radiusCm, deg;
+      if (sscanf(line + 1, "%f %f", &radiusCm, &deg) == 2) {
+        humanTakeover(nowMs);
+        humanL = humanR = humanSide = 0;
+        driveActive = false;
+        turnStartShaped(deg, c == 'A' ? ARC : ORBIT, radiusCm, nowMs);
+      }
+      break;
+    }
+    case 'K': {
+      float deg;
+      humanTakeover(nowMs);
+      humanL = humanR = humanSide = 0;
+      turnActive = driveActive = false;
+      servoTestDeg = (sscanf(line + 1, "%f", &deg) == 1) ? constrain(deg, -STEER_MAX_DEG, STEER_MAX_DEG) : NAN;
       break;
     }
     case 'S':
       humanTakeover(nowMs);
       turnActive = false;
       driveActive = false;
-      humanL = humanR = 0;
+      humanL = humanR = humanSide = 0;
       lastHumanDriveMs = nowMs;
       break;
     case 'T': {
       float deg;
       if (sscanf(line + 1, "%f", &deg) == 1) {
         humanTakeover(nowMs);
-        humanL = humanR = 0;
+        humanL = humanR = humanSide = 0;
         driveActive = false;
         turnStart(deg, nowMs);
       }
@@ -71,7 +123,7 @@ void handleCommand(char* line, uint32_t nowMs) {
       float cm;
       if (sscanf(line + 1, "%f", &cm) == 1) {
         humanTakeover(nowMs);
-        humanL = humanR = 0;
+        humanL = humanR = humanSide = 0;
         turnActive = false;
         driveStart(cm, nowMs);
       }
@@ -99,8 +151,8 @@ void handleCommand(char* line, uint32_t nowMs) {
       if (!armed && mode != MANUAL) setMode(MANUAL, nowMs);   // disarm stops autonomy
       break;
     case 'Z': lastHumanMs = nowMs; setHomeHere(); crumbCount = 0; break;
-    case 'E': estop = true; armed = false; humanL = humanR = 0; setMode(MANUAL, nowMs); break;
-    case 'R': estop = false; humanL = humanR = 0; lastHumanMs = nowMs; break;
+    case 'E': estop = true; armed = false; humanL = humanR = humanSide = 0; setMode(MANUAL, nowMs); break;
+    case 'R': estop = false; humanL = humanR = humanSide = 0; lastHumanMs = nowMs; break;
 
     case 'P':
       if (mode != EXPLORE) break;             // explorer is ignored unless we are exploring
@@ -165,18 +217,23 @@ void readUdp(uint32_t nowMs) {
 
 // ---------- Telemetry, 10x per second ----------
 // T,ms,dist,state,outL,outR,estop,mode,x,y,headingDeg,homeDist,armed,autoIn_s,turning,stuck,crumbs,
-//   gyroOk,needHelp,homeStep,rssi,battV,battLow,driving,moveFailed
+//   gyroOk,needHelp,homeStep,rssi,battV,battLow,driving,moveFailed,
+//   rollDeg,pitchDeg,tiltAlarm,steerFL,steerFR,steerRL,steerRR,steerBusy
+// outL / outR = the stronger wheel on each side (both 0 = not moving).
 uint32_t lastTelemetryMs = 0;
 void sendTelemetry(uint32_t nowMs) {
   if (nowMs - lastTelemetryMs < TELEMETRY_MS) return;
   lastTelemetryMs = nowMs;
-  char msg[240];
+  char msg[300];
   snprintf(msg, sizeof(msg),
-           "T,%lu,%.1f,%s,%d,%d,%d,%s,%.2f,%.2f,%.1f,%.2f,%d,%.1f,%d,%d,%d,%d,%d,%s,%d,%.2f,%d,%d,%d",
+           "T,%lu,%.1f,%s,%d,%d,%d,%s,%.2f,%.2f,%.1f,%.2f,%d,%.1f,%d,%d,%d,%d,%d,%s,%d,%.2f,%d,%d,%d,"
+           "%.1f,%.1f,%d,%.0f,%.0f,%.0f,%.0f,%d",
            (unsigned long)nowMs, distanceCm, safetyName[safety], outLeft, outRight, estop ? 1 : 0,
            modeName[mode], poseX, poseY, heading * RAD_TO_DEG, homeDistance(),
            armed ? 1 : 0, autoCountdown(nowMs), turnActive ? 1 : 0, isStalled(nowMs) ? 1 : 0,
            crumbCount, gyroOk ? 1 : 0, needHelp ? 1 : 0, homeStateName[homeState],
-           rssiDbm, batteryV, battLow ? 1 : 0, driveActive ? 1 : 0, (driveFailed || turnFailed) ? 1 : 0);
+           rssiDbm, batteryV, battLow ? 1 : 0, driveActive ? 1 : 0, (driveFailed || turnFailed) ? 1 : 0,
+           rollDeg, pitchDeg, tiltAlarm ? 1 : 0, steerCmd[FL], steerCmd[FR], steerCmd[RL], steerCmd[RR],
+           steerBusy ? 1 : 0);
   sendLine(msg);
 }

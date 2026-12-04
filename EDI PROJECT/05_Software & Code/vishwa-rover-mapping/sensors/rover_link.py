@@ -16,7 +16,7 @@ class Telemetry:
     ms: int                   # ESP32 uptime in milliseconds
     distance_cm: float        # filtered ultrasonic distance (-1 = no reading yet)
     state: str                # safety: CLEAR / SLOW / STOP / FAULT
-    out_left: int             # PWM actually sent to the left motor (-255..255)
+    out_left: int             # left side: PWM of the stronger left wheel (-255..255); 0 + 0 = not moving
     out_right: int
     estop: bool
     mode: str = "MANUAL"      # MANUAL / EXPLORE / HOME / PARKED
@@ -37,6 +37,12 @@ class Telemetry:
     battery_low: bool = False
     driving: bool = False     # a "drive exactly X cm" move is running
     move_failed: bool = False # last turn / measured move failed (blocked, stuck, timed out)
+    # 4-wheel steering chassis (firmware with 33 fields)
+    roll_deg: float = 0.0     # + = left side up   (log these with every photo to level the map)
+    pitch_deg: float = 0.0    # + = nose up
+    tilt_alarm: bool = False  # steeper than TILT_STOP_DEG: autonomy parked, human speed limited
+    steer_deg: tuple = (0.0, 0.0, 0.0, 0.0)   # FL, FR, RL, RR steering angles (+ = wheel turned left)
+    steer_busy: bool = False  # wheels still turning to a new angle (motors wait)
 
     @staticmethod
     def parse(line: str) -> "Telemetry | None":
@@ -58,6 +64,11 @@ class Telemetry:
                 t.rssi = int(p[20])
                 t.battery_v = float(p[21])
                 t.battery_low, t.driving, t.move_failed = p[22] == "1", p[23] == "1", p[24] == "1"
+            if len(p) >= 33:   # + 4-wheel steering: tilt + steering angles
+                t.roll_deg, t.pitch_deg = float(p[25]), float(p[26])
+                t.tilt_alarm = p[27] == "1"
+                t.steer_deg = tuple(float(v) for v in p[28:32])
+                t.steer_busy = p[32] == "1"
             return t
         except ValueError:
             return None
@@ -102,6 +113,28 @@ class RoverLink:
     def drive_distance(self, cm: float) -> None:
         """Drive straight exactly `cm` (negative = backwards). Gyro keeps it straight."""
         self.send(f"D {cm:.0f}")
+
+    # ---------- 4-wheel steering (human only: the ultrasonic sensor looks forward only) ----------
+    def drive_vector(self, forward: int, side: int, turn: int = 0) -> None:
+        """Drive any direction: forward, side (+ = left) and turn (+ = right), -255..255 each.
+        Repeat >= 3x/sec like drive(). drive_vector(0, 100) = crab left."""
+        self.send(f"V {int(forward)} {int(side)} {int(turn)}")
+
+    def crab(self, deg: float, cm: float) -> None:
+        """Move exactly `cm` towards `deg` (0 = forwards, 90 = left, -90 = right) without turning."""
+        self.send(f"C {deg:.0f} {cm:.0f}")
+
+    def arc(self, radius_cm: float, deg: float) -> None:
+        """Drive forwards on a circle of `radius_cm`, turning `deg` (+ = left)."""
+        self.send(f"A {radius_cm:.0f} {deg:.0f}")
+
+    def orbit(self, radius_cm: float, deg: float) -> None:
+        """Circle a point `radius_cm` straight ahead, cameras kept facing it (+ deg = rover slides right)."""
+        self.send(f"O {radius_cm:.0f} {deg:.0f}")
+
+    def steer_test(self, deg: float | None) -> None:
+        """Hold all 4 wheels at `deg` to check servo trims; None = back to normal driving."""
+        self.send("K" if deg is None else f"K {deg:.0f}")
 
     def sync_blink(self, times: int = 5) -> None:
         """Blink the sync LED; the ESP32 sends 'B,<esp_ms>' each time it turns ON (see read())."""
