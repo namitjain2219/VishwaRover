@@ -14,13 +14,14 @@ import numpy as np
 
 
 def stereo_ahead_cm(pts_rover: np.ndarray, sensor_forward_m: float = 0.12, sensor_height_m: float = 0.10,
-                    half_angle_deg: float = 7.5, max_m: float = 4.0) -> float | None:
+                    half_angle_deg: float = 7.5, max_m: float = 4.0, floor_m: float = 0.04) -> float | None:
     """Nearest stereo distance (cm) inside the ultrasonic cone. pts_rover: (N,3) in the ROVER frame."""
     if pts_rover is None or len(pts_rover) == 0:
         return None
     rel = pts_rover - np.array([sensor_forward_m, 0.0, sensor_height_m])
     fwd = rel[:, 0]
-    ok = fwd > 0.02
+    ok = (fwd > 0.02) & (pts_rover[:, 2] > floor_m)   # the cone's lower edge reaches the floor ~0.8 m out:
+                                                       # floor is not an obstacle the sensor would report
     lim = np.tan(np.radians(half_angle_deg))
     ok &= (np.abs(rel[:, 1]) <= fwd * lim) & (np.abs(rel[:, 2]) <= fwd * lim) & (fwd <= max_m)
     if ok.sum() < 20:

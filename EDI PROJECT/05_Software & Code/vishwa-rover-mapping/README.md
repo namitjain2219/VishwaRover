@@ -78,7 +78,7 @@ Big files (photos, recordings) go to **`D:\VishwaRover-data`** (C: is full), not
 | 4 | Camera capture | ✅ code done + tested in simulator · ⏳ needs the Tapo cameras |
 | 5 | Stereo calibration | ✅ code done + tested on synthetic photos · ⏳ needs mounted cameras |
 | 6 (depth) | Distance from the two pictures | ✅ code done + accuracy-tested in the simulated room · ⏳ real pairs |
-| 7–8 | Point clouds, poses, trust filter, TSDF map, loop closure, floor plan, RTAB-Map | ✅ code done + tested (map 5.6 cm path error vs 13.8 cm wheels) · ⏳ real runs |
+| 7–8 | Point clouds, poses, trust filter, TSDF map, loop closure, floor plan, RTAB-Map | ✅ code done + tested (map 5.5 cm path error vs 13.8 cm wheels, simulated room) · ⏳ real runs |
 | 9–11 | Wide obstacle view, frontiers, A* path, measuring tape, change detection | ✅ building blocks done · ⏳ wiring into live autonomy |
 
 Full tree: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)

@@ -77,6 +77,8 @@ def test_ultrasonic_cross_check():
     pts = np.array([[1.12 + 0.002 * i, 0.0, 0.10] for i in range(50)])    # wall 1.0 m ahead of the sensor
     cm = stereo_ahead_cm(pts, sensor_forward_m=0.12, sensor_height_m=0.10)
     assert cm == pytest.approx(100, abs=2)
+    floor = np.column_stack([np.linspace(0.5, 1.0, 200), np.zeros(200), np.zeros(200)])
+    assert stereo_ahead_cm(np.vstack([pts, floor]), 0.12, 0.10) == pytest.approx(cm)   # floor ignored
     assert compare(cm, 98)["diff_cm"] == pytest.approx(cm - 98, abs=0.1)
     assert compare(250, 60)["glass_suspect"] is True
     assert compare(None, 60)["diff_cm"] is None
