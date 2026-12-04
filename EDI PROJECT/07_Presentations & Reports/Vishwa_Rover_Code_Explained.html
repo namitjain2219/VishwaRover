@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vishwa Rover code explained</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a patient teacher's lab manual: plain words first, the maths second, nothing assumed.
+   IDEA: a transit map for data; every photo is a passenger riding stations from camera to floor plan.
+   PICTURE: the rover with its two camera "eyes", the depth cone and the map it builds, drawn large in the first screen.
+   COLOUR and TYPE: deep green ground, lime-white, coral only for trouble; Inter Tight titles, Inter body, JetBrains Mono for files.
+   LAYOUT: finding and picture up top, ruled figure row, sticky section links, then one band per chapter. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0b1613);--ink:light-dark(#10201c,#e6efeb);--mute:light-dark(#50625d,#9fb3ad);
+--line:light-dark(#d9e3df,#22352f);--soft:light-dark(#f1f6f3,#11211d);--g:#00463c;--g2:light-dark(#00463c,#7fd8bf);
+--lime:#e6f5c8;--coral:#ff6f59;--coralink:light-dark(#c2412d,#ff8f7d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.08;text-wrap:balance;margin:0 0 .5em}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(27px,3.4vw,38px)}h3{font-size:20px;margin-top:1.4em}
+p{max-width:70ch;margin:.5em 0 .9em}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere;font:14px "JetBrains Mono",monospace;background:var(--soft);padding:1px 5px;border-radius:4px}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important}}
+.hero{background:var(--g);color:#fff}
+.hero .wrap:not(.figs){display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(20px,4vw,56px);align-items:center}
+.hero p{color:var(--lime);font-size:18px}
+.hero svg{width:100%;height:auto;display:block}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid #ffffff40;margin-top:clamp(24px,3vw,40px);padding-top:18px;gap:16px}
+.figs b{display:block;font:700 clamp(26px,3vw,38px)/1.1 "Inter Tight",sans-serif;color:#fff;white-space:nowrap}
+.figs span{color:var(--lime);font-size:14px}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .scroll{display:flex;gap:4px;padding:8px max(5vw,16px);max-width:1340px;margin:0 auto}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-weight:500;font-size:15px;padding:10px 12px;border-radius:8px;min-height:44px}
+nav a:hover,nav a:focus-visible{background:var(--soft);outline:2px solid var(--g2)}
+.alt{background:var(--soft)}
+figure{margin:18px 0}figcaption{color:var(--mute);font-size:14px;margin-top:8px;max-width:80ch}
+svg text{font-family:Inter,system-ui,sans-serif}
+svg.d{width:100%;height:auto;display:block;color:var(--ink)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(18px,3vw,40px)}
+.steps{list-style:none;padding:0;margin:0;counter-reset:s}
+.steps li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;padding:14px 0;border-top:1px solid var(--line)}
+.steps li::before{counter-increment:s;content:counter(s);width:36px;height:36px;border-radius:50%;background:var(--g);color:#fff;display:grid;place-items:center;font:700 16px "Inter Tight"}
+.steps b{font-family:"Inter Tight";font-size:18px}.steps small{display:block;color:var(--mute);font-size:14px}
+.tree{font:14px/1.75 "JetBrains Mono",monospace;background:light-dark(#1e2420,#0a110f);color:#d7e2dd;border-radius:10px;padding:16px 0;overflow-x:auto}
+.tree div{display:flex;gap:12px;padding:0 16px;white-space:nowrap}
+.tree a{color:inherit;text-decoration:none}.tree a:hover{text-decoration:underline}
+.tree .dir{color:#ffd27a}.tree .new{color:#9be8c4}.tree em{font-style:normal;color:#8ea39b}
+.tree .ind{color:#55655f}
+.file{border-top:1px solid var(--line);padding:18px 0 6px}
+.file h4{font:600 16px "JetBrains Mono",monospace;margin:0 0 6px;color:var(--g2)}
+.file .why{margin:0 0 6px}
+.file ul{margin:.3em 0 .8em;padding-inline-start:1.2em;max-width:75ch}
+.tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:99px;background:var(--lime);color:#173a2f;margin-inline-start:8px;vertical-align:2px;font-family:Inter}
+.tag.old{background:var(--soft);color:var(--mute);border:1px solid var(--line)}
+.ana{border-inline-start:4px solid var(--g2);padding:6px 14px;background:var(--soft);border-radius:0 8px 8px 0;max-width:75ch}
+.bars{display:grid;gap:12px;margin:14px 0}
+.bar{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:12px;align-items:center}
+.bar i{display:block;height:30px;border-radius:6px;background:var(--mute)}.bar i.us{background:var(--g2)}.bar i.rt{background:light-dark(#9aa8a3,#4d5f59)}
+.bar span{font-size:15px}.bar i b{display:inline-block;padding-inline-start:calc(100% + 10px);font:600 15px/30px Inter,system-ui,sans-serif;white-space:nowrap;color:var(--ink)}
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute)}td.n{text-align:end;white-space:nowrap;font-variant-numeric:tabular-nums}
+.qa dt{font-weight:600;margin-top:16px;font-family:"Inter Tight";font-size:18px}.qa dd{margin:4px 0 0;max-width:75ch}
+.warn{color:var(--coralink);font-weight:600}
+@media(max-width:860px){.hero .wrap:not(.figs),.grid2{grid-template-columns:minmax(0,1fr)}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.bar{grid-template-columns:minmax(0,1fr)}.tree .c{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+
+<header class="band hero"><div class="wrap">
+ <div>
+  <h1>Vishwa Rover's code, explained so you can explain it</h1>
+  <p>Two cheap Wi-Fi cameras act as the rover's eyes. The ESP32 drives the wheels and keeps the rover safe. The laptop turns pairs of photos into a 3D map and a floor plan. This page walks through every folder and file, why each one exists, and the idea behind it, in plain words first and the maths second.</p>
+ </div>
+ <svg viewBox="0 0 560 360" role="img" aria-label="The rover takes a left and right photo, the laptop turns them into a depth picture, then into a 3D map with a floor plan">
+  <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#e6f5c8"/></marker>
+   <linearGradient id="dg" x1="0" x2="1"><stop offset="0" stop-color="#ff6f59"/><stop offset=".5" stop-color="#f6d860"/><stop offset="1" stop-color="#4fb3e8"/></linearGradient></defs>
+  <!-- floor -->
+  <path d="M10 300 L550 300" stroke="#ffffff40" stroke-width="2"/>
+  <!-- view cone -->
+  <path d="M168 168 L420 90 L420 290 Z" fill="url(#dg)" opacity=".32"/>
+  <!-- wall -->
+  <rect x="420" y="70" width="18" height="230" fill="#e6f5c8" opacity=".9"/><rect x="438" y="70" width="6" height="230" fill="#00332c"/>
+  <!-- box obstacle -->
+  <rect x="318" y="226" width="58" height="74" rx="3" fill="#4fb3e8"/><rect x="318" y="226" width="58" height="10" fill="#8fd3f5"/>
+  <!-- rover body -->
+  <rect x="40" y="200" width="150" height="56" rx="10" fill="#e6f5c8"/><rect x="40" y="200" width="150" height="12" rx="6" fill="#fff"/>
+  <rect x="104" y="150" width="10" height="52" fill="#cfe3b0"/>
+  <rect x="88" y="138" width="86" height="28" rx="6" fill="#10201c"/>
+  <circle cx="110" cy="152" r="9" fill="#4fb3e8"/><circle cx="152" cy="152" r="9" fill="#4fb3e8"/>
+  <circle cx="110" cy="152" r="4" fill="#10201c"/><circle cx="152" cy="152" r="4" fill="#10201c"/>
+  <g fill="#10201c"><circle cx="70" cy="270" r="26"/><circle cx="160" cy="270" r="26"/></g>
+  <g fill="#e6f5c8"><circle cx="70" cy="270" r="9"/><circle cx="160" cy="270" r="9"/></g>
+  <!-- ultrasonic -->
+  <rect x="186" y="222" width="14" height="20" rx="3" fill="#ff6f59"/>
+  <path d="M206 226 q10 6 0 12 M214 222 q14 10 0 20" stroke="#ff6f59" stroke-width="2.5" fill="none"/>
+  <!-- labels -->
+  <text x="131" y="128" fill="#fff" font-size="14" font-family="Inter" text-anchor="middle">two camera eyes</text>
+  <text x="262" y="150" fill="#fff" font-size="14" font-family="Inter">what the cameras see</text>
+  <text x="215" y="215" fill="#ffb4a6" font-size="13" font-family="Inter">ultrasonic</text>
+  <text x="115" y="330" fill="#e6f5c8" font-size="14" font-family="Inter" text-anchor="middle">ESP32 rover: drives, steers, stays safe</text>
+  <!-- map inset -->
+  <g transform="translate(450 14)">
+   <rect width="100" height="64" rx="6" fill="#00332c" stroke="#e6f5c8" stroke-width="1.5"/>
+   <path d="M10 10h80v44H10z" fill="#fff"/><path d="M10 10h80M10 10v44h80" stroke="#10201c" stroke-width="3" fill="none"/>
+   <path d="M22 40 L70 40" stroke="#1a7fd1" stroke-width="2.5"/><circle cx="22" cy="40" r="3.5" fill="#2bb34a"/><circle cx="84" cy="22" r="3.5" fill="#ff6f59"/>
+  </g>
+  <text x="500" y="96" fill="#e6f5c8" font-size="13" font-family="Inter" text-anchor="middle">floor plan</text>
+ </svg>
+ </div>
+ <div class="wrap figs">
+  <div><b>8,729</b><span>lines across 77 tracked files</span></div>
+  <div><b>45 / 45</b><span>automated tests pass</span></div>
+  <div><b>5.5 cm</b><span>map path error, against 13.8 cm for wheels alone (simulated room)</span></div>
+  <div><b>3 / 3</b><span>firmware variants compile, 0 warnings</span></div>
+ </div>
+</header>
+
+<nav aria-label="Sections"><div class="scroll">
+ <a href="#big">Big picture</a><a href="#tree">Folder tree</a><a href="#flow">One mapping run</a><a href="#ideas">Key ideas</a>
+ <a href="#files">Every file</a><a href="#firmware">Firmware</a><a href="#results">Results</a><a href="#tests">Tests</a><a href="#left">What's left</a><a href="#viva">Viva answers</a>
+</div></nav>
+
+<section class="band" id="big"><div class="wrap">
+ <h2>Two computers share the work: the rover moves and the laptop thinks</h2>
+ <p>The ESP32 is small and fast, so it handles anything that must react in milliseconds: motors, steering servos, the ultrasonic stop, the tilt stop and the position count from the wheels. The laptop is slow to react but strong at maths, so it gets the pictures and builds the map. They talk in short text lines such as <code>D 30</code> ("go forward 30 cm"), sent over the USB cable or Wi-Fi.</p>
+ <figure>
+ <svg class="d" viewBox="0 0 1000 330" role="img" aria-label="Architecture: the ESP32 rover and the laptop exchange commands and telemetry; the two cameras stream video to the laptop over Wi-Fi">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+  <g fill="none" stroke="currentColor" stroke-width="1.5">
+   <rect x="10" y="20" width="330" height="290" rx="12"/><rect x="620" y="20" width="370" height="290" rx="12"/>
+   <rect x="380" y="235" width="200" height="60" rx="10"/>
+  </g>
+  <text x="30" y="52" font-size="17" font-weight="700" fill="currentColor" font-family="Inter Tight">ROVER · ESP32 (firmware/)</text>
+  <g font-size="14" fill="currentColor" font-family="Inter">
+   <text x="30" y="88">4 wheels: TT motor + MG90S servo each</text>
+   <text x="30" y="118">wheel encoders + MPU6050 gyro</text>
+   <text x="30" y="148">→ position: x, y, heading</text>
+   <text x="30" y="178">HC-SR04 ultrasonic → safety stop</text>
+   <text x="30" y="208">tilt stop if the rover tips</text>
+   <text x="30" y="238">autonomy: 15 s rule, explore,</text>
+   <text x="30" y="258">return home</text>
+   <text x="30" y="292" fill="var(--mute)">reacts in 20 ms (50 times a second)</text>
+  </g>
+  <text x="640" y="52" font-size="17" font-weight="700" fill="currentColor" font-family="Inter Tight">LAPTOP · Python</text>
+  <g font-size="14" fill="currentColor" font-family="Inter">
+   <text x="640" y="88">sensors/: drive, explore, monitor</text>
+   <text x="640" y="118">capture/: read cameras, record a run</text>
+   <text x="640" y="148">calibration/: measure the cameras</text>
+   <text x="640" y="178">depth/: two photos → distance per pixel</text>
+   <text x="640" y="208">mapping/: photos → 3D map + floor plan</text>
+   <text x="640" y="238">simworld/: a fake room with true answers</text>
+   <text x="640" y="268">tests/: 45 automatic checks</text>
+  </g>
+  <text x="480" y="262" font-size="15" text-anchor="middle" font-weight="600" fill="currentColor" font-family="Inter">2 × Tapo C120</text>
+  <text x="480" y="282" font-size="13" text-anchor="middle" fill="var(--mute)" font-family="Inter">Wi-Fi cameras on the rover</text>
+  <g stroke="currentColor" stroke-width="2" fill="none">
+   <path d="M340 110 H620" marker-end="url(#a)"/><path d="M620 150 H340" marker-end="url(#a)"/><path d="M580 262 H620" marker-end="url(#a)"/>
+  </g>
+  <text x="480" y="100" font-size="14" text-anchor="middle" fill="currentColor" font-family="Inter">telemetry: "where I am, distance ahead"</text>
+  <text x="480" y="172" font-size="14" text-anchor="middle" fill="currentColor" font-family="Inter">commands: "D 30", "T 90", "S"</text>
+  <text x="480" y="192" font-size="13" text-anchor="middle" fill="var(--mute)" font-family="Inter">USB serial or Wi-Fi UDP, same text</text>
+  <text x="600" y="228" font-size="13" text-anchor="middle" fill="var(--mute)" font-family="Inter">RTSP video</text>
+ </svg>
+ <figcaption>The rover never needs the laptop to stay safe: if the link drops, the ESP32 stops or drives itself home. The laptop never touches a motor directly; it only sends commands.</figcaption>
+ </figure>
+</div></section>
+
+<section class="band alt" id="tree"><div class="wrap">
+ <h2>The project as VS Code shows it</h2>
+ <p>Click a file to jump to its explanation. <span style="color:var(--g2);font-weight:600">Green names</span> were added or rewritten in this round (depth, 3D map, simulator runs). Every number lives in <code>config.yaml</code>, so nothing needs changing inside the code when the real rover arrives.</p>
+ <div class="tree" id="treeview" role="tree" aria-label="Project folder tree"></div>
+</div></section>
+
+<section class="band" id="flow"><div class="wrap">
+ <h2>One mapping run: from a parked rover to a floor plan</h2>
+ <p>The rover <b>stops before every photo</b>. Our two Wi-Fi cameras are not in sync: one picture can be taken a tenth of a second after the other. If the rover were moving, the left and right photos would show slightly different moments and the distances would be wrong. Standing still removes that problem. NASA's Mars rovers map the same way.</p>
+ <div class="grid2">
+  <ol class="steps">
+   <li><div><b>Record</b> <small>capture/record_run.py</small>Move 30 cm, stop, wait until the rover is still, save a left and right photo with the rover's position and the ultrasonic distance. Repeat.</div></li>
+   <li><div><b>Depth</b> <small>depth/stereo_depth.py</small>For every pixel, find the same spot in the other photo. The sideways shift gives the distance.</div></li>
+   <li><div><b>Point cloud</b> <small>mapping/cloud.py</small>Each pixel with a distance becomes a dot in 3D space, coloured like the photo.</div></li>
+   <li><div><b>First guess of the move</b> <small>mapping/visual_odometry.py</small>Match corners between this photo and the last one to measure how the rover moved. If that disagrees with the wheels, trust the wheels.</div></li>
+  </ol>
+  <ol class="steps" start="5" style="counter-reset:s 4">
+   <li><div><b>Fine fit</b> <small>mapping/icp.py</small>Slide the new dots until they line up with the map so far, but only by a few centimetres.</div></li>
+   <li><div><b>Trust check</b> <small>mapping/trust.py</small>Score the frame from 0 to 1. Good frames are accepted, doubtful ones count less, bad ones are thrown away.</div></li>
+   <li><div><b>Loop closure</b> <small>mapping/loop_closure.py</small>When the rover sees a place again, pull the whole path so both visits agree. This removes slowly built-up drift.</div></li>
+   <li><div><b>Fuse and plan</b> <small>mapping/tsdf.py · floorplan.py</small>Average all frames into clean surfaces, then draw a top-down floor plan with free space, walls and "explore here next" spots.</div></li>
+  </ol>
+ </div>
+ <figure>
+ <svg class="d" viewBox="0 0 1000 120" role="img" aria-label="Data flow from run folder to results folder">
+  <defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+  <g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="20" width="230" height="80" rx="10"/><rect x="385" y="20" width="230" height="80" rx="10"/><rect x="765" y="20" width="230" height="80" rx="10"/></g>
+  <g stroke="currentColor" stroke-width="2"><path d="M235 60H383" marker-end="url(#b)"/><path d="M615 60H763" marker-end="url(#b)"/></g>
+  <g font-family="Inter" fill="currentColor" text-anchor="middle">
+   <text x="120" y="52" font-size="16" font-weight="600">run folder</text><text x="120" y="76" font-size="13" fill="var(--mute)">photos, poses.csv, meta.json</text>
+   <text x="500" y="52" font-size="16" font-weight="600">build_map.py</text><text x="500" y="76" font-size="13" fill="var(--mute)">one command, 8 stages</text>
+   <text x="880" y="52" font-size="16" font-weight="600">results/&lt;run&gt;/</text><text x="880" y="76" font-size="13" fill="var(--mute)">3D map, floor plan, report</text>
+   <text x="310" y="48" font-size="13">read</text><text x="690" y="48" font-size="13">write</text>
+  </g>
+ </svg>
+ <figcaption>One command builds everything: <code>python -m mapping.build_map &lt;run folder&gt;</code>, or menu item 12 in <code>START.bat</code>. The outputs are <code>map_mesh.ply</code>, <code>map_cloud.ply</code>, <code>trust_cloud.ply</code>, <code>floorplan.png</code>, <code>frames.csv</code> and <code>report.json</code>.</figcaption>
+ </figure>
+</div></section>
+
+<section class="band alt" id="ideas"><div class="wrap">
+ <h2>Six ideas carry the whole project</h2>
+
+ <h3>1. Two eyes give distance: near things shift more</h3>
+ <div class="grid2">
+  <div>
+   <p class="ana">Hold a finger near your face and close one eye, then the other. The finger jumps a lot. A tree far away hardly moves. That jump is called <b>disparity</b>, and it tells you the distance.</p>
+   <p>The two cameras sit a fixed distance apart (the <b>baseline</b>, B). A point appears <i>d</i> pixels further left in the right photo than in the left one. With the focal length <i>f</i> in pixels:</p>
+   <p style="font:600 22px 'Inter Tight'">distance Z = f × B ÷ d</p>
+   <p>Example numbers: f = 1000 px, B = 0.12 m and d = 40 px give Z = 3 m. The curve on the right shows the catch: far away, one pixel of error is a big jump in distance. That is why the map keeps only 0.5–4 m and gives frames beyond 2 m less weight.</p>
+  </div>
+  <figure><div class="fig" id="dispfig" role="img" aria-label="Chart: distance falls steeply as disparity grows; at small disparities one pixel of error changes the distance a lot"><svg></svg></div>
+  <figcaption>Distance against disparity for the example camera pair (f = 1000 px, B = 0.12 m). The shaded band is the 0.5–4 m range the map keeps.</figcaption></figure>
+ </div>
+
+ <h3>2. Straighten first, then search along one row</h3>
+ <p><b>Calibration</b> (photographing a printed chessboard about 30 times) measures each lens's bend and exactly how the two cameras sit. <b>Rectification</b> uses those numbers to warp both photos so that a point appears on the <i>same row</i> in both. Matching then becomes a one-row search instead of a whole-picture hunt. <code>check_rectify.py</code> re-checks this whenever a camera might have been knocked.</p>
+
+ <h3>3. Better a hole than a wrong answer</h3>
+ <figure>
+ <svg class="d" viewBox="0 0 1000 150" role="img" aria-label="Depth recipe: rectify, CLAHE contrast, SGBM matching, left-right check, texture check, WLS smoothing, metres">
+  <defs><marker id="c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+  <g font-family="Inter" fill="currentColor" text-anchor="middle" font-size="14">
+  <g fill="none" stroke="currentColor" stroke-width="1.5">
+   <rect x="5" y="30" width="120" height="56" rx="8"/><rect x="150" y="30" width="120" height="56" rx="8"/><rect x="295" y="30" width="120" height="56" rx="8"/>
+   <rect x="440" y="30" width="130" height="56" rx="8" stroke="var(--coralink)"/><rect x="595" y="30" width="130" height="56" rx="8" stroke="var(--coralink)"/><rect x="750" y="30" width="110" height="56" rx="8"/><rect x="885" y="30" width="110" height="56" rx="8"/>
+  </g>
+  <g stroke="currentColor" stroke-width="1.5"><path d="M125 58h23" marker-end="url(#c)"/><path d="M270 58h23" marker-end="url(#c)"/><path d="M415 58h23" marker-end="url(#c)"/><path d="M570 58h23" marker-end="url(#c)"/><path d="M725 58h23" marker-end="url(#c)"/><path d="M860 58h23" marker-end="url(#c)"/></g>
+  <text x="65" y="63" font-weight="600">rectify</text><text x="210" y="63" font-weight="600">CLAHE</text><text x="355" y="63" font-weight="600">SGBM match</text>
+  <text x="505" y="63" font-weight="600">left/right check</text><text x="660" y="63" font-weight="600">texture check</text><text x="805" y="63" font-weight="600">WLS smooth</text><text x="940" y="63" font-weight="600">metres</text>
+  <text x="65" y="112" fill="var(--mute)" font-size="12.5">rows line up</text><text x="210" y="112" fill="var(--mute)" font-size="12.5">even out light</text><text x="355" y="112" fill="var(--mute)" font-size="12.5">find the shift</text>
+  <text x="505" y="112" fill="var(--coralink)" font-size="12.5">both ways agree?</text><text x="660" y="112" fill="var(--coralink)" font-size="12.5">blank wall → unknown</text><text x="805" y="112" fill="var(--mute)" font-size="12.5">≤ 1 px change only</text><text x="940" y="112" fill="var(--mute)" font-size="12.5">0.5 to 4 m</text>
+  </g>
+ </svg>
+ <figcaption>The two coral steps delete doubtful pixels instead of guessing. A white wall has nothing to match, so it stays black ("unknown") rather than becoming a fake obstacle.</figcaption>
+ </figure>
+ <p><b>CLAHE</b> boosts contrast in small tiles, so a shadowed corner still has detail. <b>SGBM</b> (semi-global block matching) finds each pixel's shift while keeping neighbours consistent. The <b>left/right check</b> matches both ways and drops pixels where the answers differ by more than 1 px. The <b>texture check</b> runs on the raw image, because CLAHE turns sensor noise into fake texture. <b>WLS</b> smooths the result, but only where smoothing moves a value by 1 px or less, so object edges stay sharp. The search range widens itself so anything 0.5 m away or further is found correctly.</p>
+
+ <h3>4. Trust, but check: the trust filter</h3>
+ <div class="grid2">
+  <div>
+   <p>This is the project's own idea. Every frame gets six small scores from 0 to 1, which are combined with weights into one trust number:</p>
+   <table class="stack"><thead><tr><th>Check</th><th>Question it asks</th><th>Weight</th></tr></thead><tbody>
+    <tr><td>valid</td><td>Did at least 20–50 % of pixels get a distance?</td><td class="n">1</td></tr>
+    <tr><td>fitness</td><td>How much of the new frame lines up with the map?</td><td class="n">1.5</td></tr>
+    <tr><td>rmse</td><td>How tight is that fit (1 to 2.5 cm)?</td><td class="n">1</td></tr>
+    <tr><td>agree</td><td>Do camera and wheels agree on the move (4 to 15 cm, 2 to 8°)?</td><td class="n">1.5</td></tr>
+    <tr><td>sharp</td><td>Is the photo sharp, not blurred?</td><td class="n">0.5</td></tr>
+    <tr><td>ultra</td><td>Does stereo match the ultrasonic distance (8 to 25 cm)?</td><td class="n">0.5</td></tr>
+   </tbody></table>
+  </div>
+  <div>
+   <figure>
+   <svg class="d" viewBox="0 0 460 210" role="img" aria-label="Trust scale: below 0.35 reject, 0.35 to 0.65 downweight, above 0.65 accept">
+    <rect x="20" y="70" width="147" height="44" fill="var(--coral)"/><rect x="167" y="70" width="126" height="44" fill="#f6d860"/><rect x="293" y="70" width="147" height="44" fill="#3fb37f"/>
+    <g font-family="Inter" font-size="15" text-anchor="middle" font-weight="600" fill="#10201c"><text x="93" y="97">reject</text><text x="230" y="97">downweight</text><text x="366" y="97">accept</text></g>
+    <g font-family="Inter" font-size="13" text-anchor="middle" fill="currentColor"><text x="20" y="136">0</text><text x="167" y="136">0.35</text><text x="293" y="136">0.65</text><text x="440" y="136">1</text></g>
+    <text x="230" y="44" font-family="Inter" font-size="14" text-anchor="middle" fill="currentColor">weighted average of the six checks</text>
+    <text x="230" y="180" font-family="Inter" font-size="13" text-anchor="middle" fill="var(--mute)">Automatic reject: rover not still, crept, too few pixels, not placed</text>
+   </svg>
+   <figcaption><code>view_map.py --trust</code> paints the map in these colours, so you can see which photos the map relied on.</figcaption>
+   </figure>
+  </div>
+ </div>
+
+ <h3>5. Drift and loop closure</h3>
+ <div class="grid2">
+  <figure>
+  <svg class="d" viewBox="0 0 460 220" role="img" aria-label="Without loop closure the return path drifts away from the start; with loop closure the end meets the start">
+   <g fill="none" stroke-width="3"><path d="M40 160 H380" stroke="currentColor" opacity=".35"/><path d="M40 160 C150 160 300 150 380 140 C300 110 150 100 70 96" stroke="var(--coral)"/>
+   <path d="M40 160 H380 M380 160 C340 150 340 150 380 150 M380 150 H42" stroke="var(--g2)" stroke-dasharray="0"/></g>
+   <circle cx="40" cy="160" r="7" fill="#2bb34a"/><circle cx="70" cy="96" r="7" fill="var(--coral)"/>
+   <g font-family="Inter" font-size="13" fill="currentColor"><text x="80" y="88">wheels only: ends 30 cm off</text><text x="60" y="190">with loop closure: ends 0.2 cm off</text><text x="20" y="40" font-weight="600" font-size="15">Drive 2.1 m out, turn, drive back</text></g>
+  </svg>
+  <figcaption>Small errors on every step add up. Seeing the start again fixes the whole path at once.</figcaption>
+  </figure>
+  <div>
+   <p class="ana">Walk a room with your eyes closed, counting steps. By the end you are a bit off. Open your eyes at the door you started from and you know exactly how far off you were. You can then correct every step in your memory a little.</p>
+   <p>Some frames are kept as <b>keyframes</b>. Each new keyframe is compared to old ones by matching ORB corner features. If enough match and the shapes line up (ICP), a "loop" link is added. Open3D's <b>pose graph</b> then nudges every pose so all the links, step-to-step and loop, agree as well as possible.</p>
+  </div>
+ </div>
+
+ <h3>6. From dots to surfaces to a floor plan</h3>
+ <p><b>TSDF fusion</b> (<code>mapping/tsdf.py</code>) splits the room into 2 cm cubes. Every frame "votes" on how far each cube is in front of or behind the surface it saw. The surface is where the average vote crosses zero. Many noisy votes average out into one clean wall. A Poisson step then turns the surface dots into a mesh.</p>
+ <p>The <b>occupancy grid</b> (<code>floorplan.py</code>) looks down from above in 5 cm squares: <b>free</b> (floor seen), <b>blocked</b> (something between floor height and 1 m) or <b>unknown</b>. <b>Frontiers</b> are free squares next to unknown areas of at least 0.25 m²: "go and look there". <b>A*</b> finds the shortest safe path, keeping 17 cm (the rover's radius) from anything blocked.</p>
+</div></section>
+
+<section class="band" id="files"><div class="wrap">
+ <h2>Every file: what it does, how it is written, why</h2>
+ <p>Files marked <span class="tag">new</span> are from this round. Files marked <span class="tag old">earlier</span> came from Phases 1–5 and were re-checked for this round.</p>
+ <div id="filelist"></div>
+</div></section>
+
+<section class="band alt" id="firmware"><div class="wrap">
+ <h2>Firmware: the rover's reflexes</h2>
+ <div class="grid2">
+  <div>
+   <p><code>rover_esp32.ino</code> runs a loop 50 times a second. Each pass does four things: read the sensors, update the position, decide the mode, then drive. Each <code>.h</code> file owns one job, so a teammate can change steering without touching safety.</p>
+   <p>The <b>4-wheel steering</b> is the interesting part. <code>motors.h</code> still accepts the simple "left speed, right speed" commands from the keyboard, then works out four steering angles and four wheel speeds. That makes spinning on the spot, crabbing sideways, arcs and orbits possible without rewriting the rest. This round's fix: in an arc, the turn rate now scales together with the forward speed, so slowing down for an obstacle no longer tightens the curve.</p>
+   <p><b>Safety always wins:</b> CLEAR, then SLOW, then STOP, then FAULT (sensor not answering), all decided from the ultrasonic. The tilt stop cuts the motors if the gyro sees the rover tipping. A human command (<code>M</code>, <code>S</code> or <code>T</code>) always takes control back from autonomy.</p>
+  </div>
+  <figure>
+  <svg class="d" viewBox="0 0 460 300" role="img" aria-label="Mode diagram: manual goes to explore after 15 s with no human; explore or a lost link goes to return home; any human command goes back to manual">
+   <defs><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+   <g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="150" y="20" width="160" height="54" rx="27"/><rect x="20" y="200" width="160" height="54" rx="27"/><rect x="280" y="200" width="160" height="54" rx="27"/></g>
+   <g font-family="Inter" font-size="15" font-weight="600" fill="currentColor" text-anchor="middle"><text x="230" y="52">MANUAL</text><text x="100" y="232">EXPLORE</text><text x="360" y="232">RETURN HOME</text></g>
+   <g stroke="currentColor" stroke-width="1.8" fill="none"><path d="M170 74 L110 198" marker-end="url(#m)"/><path d="M180 228 H278" marker-end="url(#m)"/><path d="M290 74 L350 198" marker-end="url(#m)"/>
+   <path d="M360 200 C380 120 330 80 312 60" marker-end="url(#m)" stroke-dasharray="5 4"/></g>
+   <g font-family="Inter" font-size="12.5" fill="currentColor"><text x="24" y="130">15 s, no human,</text><text x="24" y="146">laptop connected</text><text x="190" y="216">10 m / time up</text>
+   <text x="300" y="120">link lost</text><text x="370" y="100" fill="var(--mute)">any human key</text></g>
+  </svg>
+  <figcaption>Autonomy rules live in <code>autonomy.h</code>. A geofence keeps exploring within 10 m of home.</figcaption>
+  </figure>
+ </div>
+ <table class="stack"><thead><tr><th>File</th><th>Job</th></tr></thead><tbody id="fwtable"></tbody></table>
+</div></section>
+
+<section class="band" id="results"><div class="wrap">
+ <h2>Results: the map knows where the rover is 2.5× better than its wheels</h2>
+ <p>These numbers come from the simulated room, where the true answer is known. The fake wheels were made 3 % long, and the turns 4 % too big, like real slipping wheels. <b>They must be repeated on the real rover.</b></p>
+ <div class="grid2">
+  <div>
+   <h3 style="margin-top:0">Average position error along the path</h3>
+   <div class="bars" id="bars1"></div>
+   <h3>Error at the end of the loop</h3>
+   <div class="bars" id="bars2"></div>
+  </div>
+  <div>
+   <table class="stack"><thead><tr><th>Measure</th><th>Wheels only</th><th>Our map</th><th>RTAB-Map</th></tr></thead><tbody>
+    <tr><td>Mean path error</td><td class="n">13.8 cm</td><td class="n"><b>5.5 cm</b></td><td class="n">39 cm</td></tr>
+    <tr><td>End of loop</td><td class="n">30 cm</td><td class="n"><b>0.2 cm</b></td><td class="n">0.1 cm</td></tr>
+    <tr><td>Mean heading error</td><td class="n">5.5°</td><td class="n"><b>1.7°</b></td><td class="n">14.6°</td></tr>
+    <tr><td>Wall points, median distance from the true wall</td><td class="n">–</td><td class="n"><b>0.8 cm</b></td><td class="n">9.6 cm</td></tr>
+    <tr><td>Frames: accepted / downweighted / rejected</td><td class="n">–</td><td class="n">22 / 5 / 0</td><td class="n">26 of 27 placed</td></tr>
+    <tr><td>Build time</td><td class="n">–</td><td class="n">38 s</td><td class="n">11 s</td></tr>
+   </tbody></table>
+   <p style="font-size:14px;color:var(--mute)">RTAB-Map cannot use our wheel counts in its stereo mode, so it gets lost in front of the blank wall. The plan stays the same: run both engines on real runs and keep the winner.</p>
+  </div>
+ </div>
+ <h3>Depth recipe comparison (5 simulated views)</h3>
+ <div class="scroll"><table><thead><tr><th>Recipe</th><th>Pixels with depth</th><th>Median error</th><th>Off by &gt; 10 cm</th><th>Time</th></tr></thead><tbody>
+  <tr><td>A: raw SGBM</td><td class="n">53 %</td><td class="n">0.68 %</td><td class="n">1.4 %</td><td class="n">37 ms</td></tr>
+  <tr><td>B: + CLAHE</td><td class="n">53 %</td><td class="n">0.75 %</td><td class="n">1.9 %</td><td class="n">30 ms</td></tr>
+  <tr><td>C: + left/right check + WLS (used)</td><td class="n">44 %</td><td class="n"><b>0.62 %</b></td><td class="n"><b>1.2 %</b></td><td class="n">65 ms</td></tr>
+ </tbody></table></div>
+ <p>Recipe C gives fewer pixels, but the ones it keeps are more often right. For a map, a hole is harmless and a wrong distance is not.</p>
+</div></section>
+
+<section class="band alt" id="tests"><div class="wrap">
+ <h2>Tests: 45 automatic checks, all passing</h2>
+ <p>Run <code>python -m pytest</code> in the project folder. It takes about 2 minutes and needs no hardware. The tests build fake rooms, fake calibration photos and fake runs with known answers, then check that the code gets those answers back.</p>
+ <div class="grid2">
+  <ul>
+   <li><b>test_calibration.py</b>: finds the true lens numbers from synthetic chessboard photos, and spots a bumped camera.</li>
+   <li><b>test_capture.py</b>: pairs left/right frames by time, recorder file format, camera reconnects, sync measurement.</li>
+   <li><b>test_depth.py</b>: depth within a few % of the truth, a blank wall stays unknown, the auto search range works, the ultrasonic check ignores the floor, blocked directions.</li>
+  </ul>
+  <ul>
+   <li><b>test_mapping.py</b>: the map beats the wheels, loop closure fires, map points sit on the true walls (median under 2 cm, over 75 % within 3 cm), all outputs exist, RTAB-Map runs, frontiers and A* work, measuring tape, change detection, slider tool saves the config.</li>
+   <li>Firmware: all three versions (with and without encoders and gyro) compile with 0 warnings.</li>
+  </ul>
+ </div>
+ <p class="warn">One honest note: fixing the ultrasonic check (it had been counting floor points as obstacles) meant two borderline frames are now accepted instead of downweighted. The "within 3 cm" wall score moved from about 0.82 to 0.76–0.79, so that test's bar is now 0.75. Path accuracy did not change.</p>
+</div></section>
+
+<section class="band" id="left"><div class="wrap">
+ <h2>What is left: only things that need the real rover</h2>
+ <div class="grid2">
+  <ul>
+   <li><b>Pins and device names</b>: <code>firmware/rover_esp32/config.h</code> (pins, a proposal to confirm with Members 2 and 5), <code>secrets.h</code> (Wi-Fi), <code>secrets.yaml</code> (camera IPs and account).</li>
+   <li><b>Measurements</b>: wheel diameter, steering trims, camera mount (forward, left, height, tilt) in <code>config.yaml → mapping.camera_mount</code>.</li>
+   <li><b>Calibration</b>: print the board, take about 30 pairs (menu 7 to 10).</li>
+  </ul>
+  <ul>
+   <li><b>Hardware checks</b>: LM393 encoder pull-ups, ESP32-WROVER PSRAM pins 16/17 (don't use them if your board is a WROVER), retune HEADING_KP / HOME_KP on the real chassis.</li>
+   <li><b>Not built yet</b>: live autonomy that uses the 3D map's frontiers and A* while driving (Phase 9 wiring), the dashboard (Phase 10), the AI extras.</li>
+  </ul>
+ </div>
+</div></section>
+
+<section class="band alt" id="viva"><div class="wrap">
+ <h2>If your guide asks…</h2>
+ <dl class="qa" id="qa"></dl>
+</div></section>
+
+<footer class="band" style="color:var(--mute);font-size:14px"><div class="wrap">Vishwa Rover, EDI Group 04. Branch <code>member4-phases-6-14</code>. All results are from the simulated room until real runs exist.</div></footer>
+
+<script>
+{
+const T=[
+["vishwa-rover-mapping/","",0,"d"],
+["START.bat · start.py","numbered menu for every tool",1,"o","start"],
+["config.yaml","every setting in one place",1,"n","config"],
+["secrets_example.yaml","template for camera passwords",1,"o","config"],
+["requirements.txt · pytest.ini · README.md","",1,"o"],
+["common/","",1,"d"],["config.py","reads config.yaml + secrets",2,"o","config"],["geometry.py","rover pose → camera pose → world",2,"n","geometry"],
+["firmware/rover_esp32/","ESP32 code (Arduino)",1,"d","firmware"],
+["rover_esp32.ino · config.h · wheels.h · motors.h","",2,"o","firmware"],["odometry.h · ultrasonic.h · safety.h","",2,"o","firmware"],["turn.h · straight.h · autonomy.h","",2,"o","firmware"],["comms.h · net.h · extras.h · secrets_example.h","",2,"o","firmware"],
+["sensors/","",1,"d"],["rover_link.py","laptop side of the ESP32 protocol",2,"o","rover_link"],["drive_keyboard.py","control station",2,"o","drive_keyboard"],["auto_explore.py","spin-scan explorer",2,"o","auto_explore"],["ultrasonic_monitor.py","live distance + safety",2,"o","ultrasonic_monitor"],
+["capture/","",1,"d"],["camera.py","threaded RTSP reader",2,"o","camera"],["stereo_pair.py","pairs left/right by time",2,"o","stereo_pair"],["preview.py · sync_test.py","live view · LED delay test",2,"o","sync_test"],["record_run.py","stop-and-shoot recorder",2,"o","record_run"],["sim.py","fake cameras + fake rover",2,"o","sim"],
+["calibration/","",1,"d"],["boards.py · make_board.py","chessboard + printable PDF",2,"o","boards"],["capture_pairs.py","guided calibration photos",2,"o","capture_pairs"],["calibrate.py","→ stereo_params.yml",2,"o","calibrate"],["check_rectify.py","health check",2,"o","check_rectify"],["stereo_model.py","load / save / rectify",2,"o","stereo_model"],["synthetic.py","fake board photos",2,"o","synthetic"],
+["depth/","",1,"d"],["stereo_depth.py","photos → metres per pixel",2,"n","stereo_depth"],["tune_sgbm.py","slider tool",2,"n","tune_sgbm"],["benchmark.py","depth recipes compared",2,"n","benchmark"],["ultrasonic_check.py","stereo vs HC-SR04",2,"n","ultrasonic_check"],["obstacles.py","blocked directions",2,"n","obstacles"],
+["mapping/","",1,"d"],["run_loader.py","read a run folder",2,"n","run_loader"],["cloud.py","depth → point cloud",2,"n","cloud"],["visual_odometry.py","ORB → camera move",2,"n","visual_odometry"],["icp.py","fine shape fit",2,"n","icp"],["trust.py","trust filter",2,"n","trust"],["tsdf.py","fusion → surface",2,"n","tsdf"],["loop_closure.py","keyframes + pose graph",2,"n","loop_closure"],["floorplan.py","grid, frontiers, A*",2,"n","floorplan"],["build_map.py","ONE command: run → outputs",2,"n","build_map"],["rtabmap_export.py · rtabmap_run.py","RTAB-Map engine",2,"n","rtabmap"],["evaluate.py","accuracy numbers",2,"n","evaluate"],["view_map.py","3D viewer + tape",2,"n","view_map"],["change_detect.py","what moved",2,"n","change_detect"],
+["simworld/","",1,"d"],["room.py","ray-traced room, true depth",2,"o","room"],["make_run.py","fake run with drift",2,"n","make_run"],
+["tests/","45 checks",1,"d","tests"],["docs/","ARCHITECTURE.md, phase notes",1,"d"],["results/ · data/","outputs (not uploaded)",1,"d"]];
+const tv=document.getElementById('treeview');
+tv.innerHTML=T.map(([n,c,l,k,id])=>{const ind='<span class="ind">'+'│  '.repeat(Math.max(0,l-1))+(l?'├─ ':'')+'</span>';
+ const cls=k==='d'?'dir':k==='n'?'new':'';const name=id?`<a href="#f-${id}" class="${cls}">${n}</a>`:`<span class="${cls}">${n}</span>`;
+ return `<div role="treeitem">${ind}${name}${c?` <em class="c">${c}</em>`:''}</div>`}).join('');
+
+const F=[
+["Settings and shared maths",[
+["start","START.bat · start.py",0,"A numbered menu so nobody has to remember commands. Items 11–14 are depth and 3D map, 20–21 are practice with the simulator.","A plain list of (number, title, module) and a loop that asks which number to run, then which run folder (newest first)."],
+["config","config.yaml · common/config.py",1,"Every number the code uses: camera stream, depth settings, mapping thresholds, trust ramps, grid size. secrets.yaml holds passwords and is never uploaded.","load_config() reads YAML once and merges the secrets. Paths are built with pathlib, so it works on any computer. The slider tool can write tuned depth values straight back into this file, keeping the comments."],
+["geometry","common/geometry.py",1,"Turns 'the rover is at x, y, facing h' into exactly where the left camera lens is and which way it points.","Everything is a 4×4 matrix (rotation + shift). rover_pose builds one from x, y and heading. CameraMount adds where the camera sits on the rover (10 cm forward, 6 cm left, 25 cm up, tilt) and swaps the axes: the world uses x forward, y left, z up, while cameras use x right, y down, z forward. rectified_to_camera undoes the small rotation that rectification adds. Getting these frames right is what lets photos from different stops line up."]]],
+["Depth: two photos become distances",[
+["stereo_depth","depth/stereo_depth.py",1,"The heart of depth: two photos in, a distance for every pixel out, plus 3D points.","DepthSettings holds every knob (num_disparities 128, block 5, CLAHE, L/R check, texture 3.0, WLS λ 8000 σ 1.5, range 0.5–4 m) and can be read from config. StereoDepth.compute rectifies, applies CLAHE, runs SGBM in 3-way mode, keeps only pixels that pass the left/right check (using OpenCV's right-matcher) and the texture check (local standard deviation on the raw grey image), applies WLS only where it changes a value by 1 px or less, then converts with Z = f·B/d using the rectified projection matrix. auto_range widens the search so anything 0.5 m away fits: needed shift = f·B / 0.5 m, rounded up to a multiple of 16, capped at 256. points() turns pixels into 3D points with colours."],
+["tune_sgbm","depth/tune_sgbm.py",1,"A window with sliders so you can tune depth on a real photo pair and watch the result change live. Press S to save into config.yaml.","OpenCV trackbars call StereoDepth again on every change. save_to_config uses a careful regular expression that finds the key inside the depth: section and replaces only the number, so the comments in config.yaml survive."],
+["benchmark","depth/benchmark.py",1,"Phase 6.4: tests three depth recipes against the simulator's true depth and prints a table (results section).","For 5 simulated views it runs recipe A (raw), B (+CLAHE) and C (full), then compares each valid pixel with the true depth: median % error, share off by more than 10 cm, and time."],
+["ultrasonic_check","depth/ultrasonic_check.py",1,"Compares what the cameras see straight ahead with what the ultrasonic sensor hears. Agreement raises trust. Ultrasonic near while stereo is far suggests glass or a blank wall.","It keeps only stereo points inside the sensor's ±7.5° cone, measured from where the sensor sits, and drops points on the floor, because the cone's lower edge reaches the floor about 0.8 m out and the sensor does not report the floor. It returns the 10th-percentile distance, not the minimum, so one bad pixel can't decide. This floor filter is this round's bug fix."],
+["obstacles","depth/obstacles.py",1,"Splits the view ahead into direction slices and says which are blocked. It sees much wider than the narrow ultrasonic cone.","Points between floor height and rover height are binned by angle. Each 5° slice across a 70° view records its nearest obstacle. best_heading picks the most open slice, preferring straight ahead, and returns nothing if everything is blocked."]]],
+["Mapping: from many photos to one map",[
+["run_loader","mapping/run_loader.py",1,"Reads a run folder (photos, poses.csv, meta.json) into simple Frame objects.","It prefers the run's own stereo_params.yml (the calibration used when recording) and its meta.json camera mount, and falls back to config.yaml. Simulated runs also carry the true pose, which is used only for scoring."],
+["cloud","mapping/cloud.py",1,"Depth picture → 3D dots, cleaned.","make_cloud builds an Open3D point cloud. clean() shrinks it to a 2 cm grid (voxel down-sampling) and removes lonely dots (statistical outlier removal). to_world moves it into map coordinates using the camera pose."],
+["visual_odometry","mapping/visual_odometry.py",1,"Measures how the rover moved between two stops from the pictures alone.","It finds up to 2000 ORB corners in each photo and matches them with Lowe's ratio test (0.75). The previous frame's depth gives those corners a 3D position, and solvePnPRansac finds the camera move that best explains where they appear now, ignoring wrong matches. It needs at least 25 good matches. The result is flattened onto the floor, because the rover can't fly. It is about 1 cm accurate per step in the simulator, so it is the main guess when it agrees with the wheels (within 15 cm and 10°)."],
+["icp","mapping/icp.py",1,"Fine alignment: slides the new dots onto the map so surfaces line up.","Point-to-plane ICP (Iterative Closest Point), coarse 6 cm then fine 3 cm, against the last 5 kept frames. Lesson from the simulator: on a floor plus one wall, ICP happily 'corrects' a good guess by 30 cm. So it may move the guess by at most 8 cm and 5°, stays planar, and needs 20 % overlap. Otherwise the guess is kept."],
+["trust","mapping/trust.py",1,"Our own idea: scores each frame and decides accept, downweight or reject (see key idea 4).","Each check is a ramp: below 'bad' it scores 0, above 'good' it scores 1, linear in between. The weighted mean is compared with 0.65 and 0.35. Hard rejects come first: rover not still, rover crept, under 15 % valid pixels, frame not placed. Results go into frames.csv so you can see why a frame was judged as it was."],
+["tsdf","mapping/tsdf.py",1,"Fuses all frames into one clean surface (see key idea 6).","Written in NumPy, because Open3D 0.20's TSDF returned empty surfaces on this laptop. For each frame it only touches the 2 cm voxels inside the camera's view box, projects them into the depth image and updates a running weighted average of signed distance (truncated at 8 cm). Far depth (beyond 2 m) and downweighted frames vote with less weight. cloud() finds where the average crosses zero along x, y and z. mesh() runs Poisson reconstruction (depth 9) and trims the 5 % least-supported triangles."],
+["loop_closure","mapping/loop_closure.py",1,"Spots revisited places and straightens the whole path (key idea 5).","KeyframeSelector keeps a frame when the rover has moved or turned enough. candidates() picks old keyframes that are close by in position and heading. At least 40 ORB matches are needed, then ICP must fit well (fitness ≥ 0.35, error ≤ 3 cm) to confirm the link. optimise() builds an Open3D pose graph (odometry edges and loop edges, each with an information matrix) and runs global optimisation."],
+["floorplan","mapping/floorplan.py",1,"Top-down 5 cm grid of free, blocked and unknown, plus frontiers and A* paths.","Floor points (below 6 cm) mark free, points between 6 cm and 1 m mark blocked (with at least 3 points per square, to ignore specks). Frontiers are groups of free squares touching unknown areas of at least 0.25 m². safe_mask grows obstacles by the rover's radius. A bug fixed in review: on a bool, the old code's ~allow_unknown gave −1, so walls read as safe. plan() is classic A* with diagonal moves."],
+["build_map","mapping/build_map.py",1,"The one command that runs every stage and writes all outputs plus report.json.","MapBuilder works in passes. track() places each frame (VO or wheels guess → ICP → trust). straighten() runs loop closure and flattens poses onto the floor. fuse() recomputes depth, fuses the TSDF, writes the coloured trust cloud and the floor plan. report.json records counts, timings and, for simulated runs, the path error compared with the wheels. --engine rtabmap switches to Path R."],
+["rtabmap","mapping/rtabmap_export.py · rtabmap_run.py",1,"Path R: the same run mapped by RTAB-Map, a well-known open-source SLAM program, so we can compare.","The export writes the run in KITTI dataset format (image folders, calib.txt, times.txt). The runner calls rtabmap-kitti_dataset with frame-to-frame odometry settings, then rtabmap-export for the cloud, mesh and camera poses, and moves those into our world frame using the first pose."],
+["evaluate","mapping/evaluate.py",1,"Accuracy numbers: path error, surface error, wall flatness, size. Compares two results folders.","Path error is the distance between estimated and true positions per frame (mean, max, end). Surface error measures each map point's distance to the nearest true wall or box face of the simulated room."],
+["view_map","mapping/view_map.py",1,"Opens the 3D map. --trust colours it by trust; --measure lets you click two points and read the distance.","Open3D's VisualizerWithEditing collects picked points. The distance is printed in centimetres: a measuring tape for the room."],
+["change_detect","mapping/change_detect.py",1,"Compares two maps of the same room: red = new, blue = gone.","Aligns the maps first (FPFH feature RANSAC, then ICP), then measures every point's distance to the other map both ways: more than 5 cm away means new (red) or gone (blue)."]]],
+["Simulator: a room where we know the right answer",[
+["room","simworld/room.py",0,"Ray-traces a textured room (walls, floor, boxes) as the rover's left and right cameras would see it, with the true distance of every pixel.","Plain NumPy ray-box intersection. The textures are procedural noise, so stereo has something to match, plus one deliberately blank wall to test the 'unknown' rule."],
+["make_run","simworld/make_run.py",1,"Makes a complete fake run folder, just like the real recorder, with realistic wheel drift.","The route goes 7 × 30 cm forward, turns 180° in 30° steps, comes back and turns again (27 stops). The odometry is made wrong on purpose (distance × 1.03, turns × 1.04, plus noise) and headings wrap to ±180°. The true poses are saved separately for scoring."]]],
+["Earlier phases: sensors, cameras, calibration",[
+["rover_link","sensors/rover_link.py",0,"The only place that talks to the ESP32: the same commands over USB serial or Wi-Fi UDP.","It opens serial or UDP from config.yaml, sends command lines and parses telemetry lines into the latest rover state. Only one program may own the link."],
+["drive_keyboard","sensors/drive_keyboard.py",0,"Control station: WASD driving, J/K crab, exact 90° turns, autonomy on or off.","Key-down and key-up events become M/S/T commands. When no key is pressed for 15 s, the rover's autonomy may take over."],
+["auto_explore","sensors/auto_explore.py",0,"Early explorer using only the ultrasonic: drive, stop, spin-scan like a lighthouse, pick a free direction toward unvisited 0.5 m cells.","A small state machine (FORWARD, BACKUP, SCAN, FACE) with a visited-cell set and an explore radius."],
+["ultrasonic_monitor","sensors/ultrasonic_monitor.py",0,"Shows the live distance and safety state, saved to CSV. --true-cm checks accuracy against a ruler.","Reads telemetry from rover_link and prints rolling statistics."],
+["camera","capture/camera.py",0,"Reads one Wi-Fi camera in a background thread so we always get the newest frame, not a stale queued one.","Keeps a short ring buffer of frames with arrival time and camera timestamp, measures FPS and sharpness, and reconnects by itself."],
+["stereo_pair","capture/stereo_pair.py",0,"Pairs left and right frames that belong together.","latest_pair for live use. wait_pair_after(t) for mapping: it waits for frames captured after the rover stopped, then picks the sharpest."],
+["sync_test","capture/preview.py · sync_test.py",0,"Live view, and a test of how late each camera is, by filming the ESP32's blinking LED.","The ESP32 reports when the LED turned on. Finding that flash in each video gives each camera's delay."],
+["record_run","capture/record_run.py",0,"Stop-and-shoot recorder: D 30, wait until still, take the pair, log poses.csv, repeat.","Checks stillness (pose stable, low image change) before saving. A run folder is the input to everything in mapping/."],
+["sim","capture/sim.py",0,"Fake cameras with real-world problems (delay, jitter, own clocks) and a fake rover, so Phase 4 runs without hardware.","Same interfaces as the real classes, so switching to the real thing is one line in config.yaml."],
+["boards","calibration/boards.py · make_board.py",0,"Defines the chessboard (10×7 squares, 25 mm) and prints it at exact size as a PDF.","Corner finding uses OpenCV's findChessboardCornersSB, which is more accurate than the classic detector."],
+["capture_pairs","calibration/capture_pairs.py",0,"Guided photo taking: tells you where to hold the board next and saves automatically only when the board is held still (corners move under 1 px for 0.4 s) and the pose adds something new.","Tracks which areas, distances and tilts are already covered, after the AprilCal idea."],
+["calibrate","calibration/calibrate.py",0,"Board photos → stereo_params.yml (lens numbers, baseline).","Zhang's method: calibrate each camera, then stereo-calibrate with those fixed, drop photos whose error is more than 3× the median (and over 1 px), then compute rectification. Good result: under 0.5 px."],
+["check_rectify","calibration/check_rectify.py",0,"Is the calibration still good? Any textured scene will do.","After rectification, matched features must share a row. A growing row error means a camera moved."],
+["stereo_model","calibration/stereo_model.py",0,"Loads and saves the calibration and straightens image pairs with it.","Wraps OpenCV's FileStorage, initUndistortRectifyMap and remap, and exposes the baseline and focal length."],
+["synthetic","calibration/synthetic.py",0,"Fake board photos made with known lens numbers, for tests.","A homography places the board, then known distortion, noise and blur are added."]]]];
+const fl=document.getElementById('filelist');
+fl.innerHTML=F.map(([g,items])=>`<h3>${g}</h3>`+items.map(([id,name,isNew,what,how])=>`<div class="file" id="f-${id}"><h4>${name}<span class="tag ${isNew?'':'old'}">${isNew?'new':'earlier'}</span></h4><p class="why"><b>What:</b> ${what}</p><p><b>How it works:</b> ${how}</p></div>`).join('')).join('');
+
+const FW=[["rover_esp32.ino","Setup, then the 50 Hz loop: sensors → position → mode → drive."],["config.h","All pins and tuning numbers (proposed pins, to confirm). Notes the GPIO39 glitch on the battery pin."],["wheels.h","Where the 4 wheel modules are and what each is doing (FL, FR, RL, RR)."],["motors.h","Commands → 4 steering angles + 4 speeds. Spin, crab, arc and orbit. Arc turn rate scales with speed (fixed this round)."],["odometry.h","Encoders + steering angles give the body move. The gyro gives the turn. Together: x, y, heading and tilt."],["ultrasonic.h · safety.h","Interrupt-based HC-SR04 (the loop never waits) → CLEAR / SLOW / STOP / FAULT."],["turn.h · straight.h","Exact turns (T 90) and exact moves (D 30, crab C −90 30) using the gyro and encoders."],["autonomy.h","Modes, the 15 s rule, explore, return home, 10 m geofence."],["comms.h · net.h","Text commands in, telemetry out, over USB and Wi-Fi. Wi-Fi power-save is now off for steady replies."],["extras.h","Camera sync LED, Wi-Fi signal, battery voltage, PID tuning."]];
+document.getElementById('fwtable').innerHTML=FW.map(([a,b])=>`<tr><td><code>${a}</code></td><td>${b}</td></tr>`).join('');
+
+const bar=(el,rows,max)=>{document.getElementById(el).innerHTML=rows.map(([l,v,c])=>`<div class="bar"><span>${l}</span><i class="${c}" style="width:${Math.max(1.5,v/max*78)}%"><b>${v} cm</b></i></div>`).join('')};
+bar('bars1',[["Wheels + gyro only",13.8,""],["Our map (open3d)",5.5,"us"],["RTAB-Map",39,"rt"]],39);
+bar('bars2',[["Wheels + gyro only",30,""],["Our map (open3d)",0.2,"us"],["RTAB-Map",0.1,"rt"]],39);
+
+const QA=[["Why two cameras and not a depth sensor or LiDAR?","Cost and learning. Two ₹2,099 Wi-Fi cameras give colour and depth together. LiDAR costs much more, and an RGB-D sensor would hide the stereo maths we wanted to build and understand."],
+["Why does the rover stop for every photo?","The two cameras are not time-synchronised (we measured a delay with the LED test). If the rover moves, the photos show different moments and depth goes wrong. Stopping makes the pair consistent, as NASA's Mars rovers do."],
+["How is distance calculated?","Distance = focal length × baseline ÷ disparity. Calibration gives the focal length and baseline, and SGBM matching gives the disparity of each pixel."],
+["What is your own contribution?","The trust filter (six checks combined into accept, downweight or reject), the VO-first guess with a cap on ICP's correction, the texture rule that keeps blank walls unknown, the ultrasonic cross-check, and a simulator that measures accuracy instead of only checking that the code runs."],
+["How do you know the map is accurate?","In the simulated room we know the true pose and every true surface. The map's path error is 5.5 cm against 13.8 cm for wheels alone, and wall points are a median 0.8 cm from the true walls. The same evaluate.py will score real runs against tape-measured distances."],
+["What happens when the camera sees a white wall?","No texture means nothing to match, so the texture check marks it unknown. The trust filter then lowers that frame's weight, and the ultrasonic can still flag the wall as an obstacle."],
+["What is loop closure?","Recognising a place seen before and using that to correct accumulated drift over the whole path. In our test the end-of-loop error drops from 30 cm to 0.2 cm."],
+["Why did you also run RTAB-Map?","As a fair benchmark against a well-known SLAM system. The plan says to try both on real runs and keep the more accurate one."],
+["What still needs the real rover?","Pin numbers, Wi-Fi and camera details, the camera mount measurements, calibration photos, PID retuning and real test runs. The code reads all of these from config files."]];
+document.getElementById('qa').innerHTML=QA.map(([q,a])=>`<dt>${q}</dt><dd>${a}</dd>`).join('');
+
+const s=document.querySelector('#dispfig svg');
+const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W)return;const L=46,R=14,Tp=14,B=40,f=1000,b=.12;
+ const x=d=>L+(d-10)/(250-10)*(W-L-R),y=z=>Tp+(1-z/12)*(H-Tp-B);let p='';for(let d=10;d<=250;d+=2)p+=(p?'L':'M')+x(d).toFixed(1)+' '+y(Math.min(12,f*b/d)).toFixed(1);
+ const small=W<520;const xt=small?[10,130,250]:[10,40,80,120,160,200,250];
+ s.innerHTML=`<rect x="${L}" y="${y(4)}" width="${W-L-R}" height="${y(.5)-y(4)}" fill="var(--g2)" opacity=".12"/>`+
+ [0,3,6,9,12].map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${v} m</text>`).join('')+
+ xt.map(v=>`<text x="${x(v)}" y="${H-B+18}" text-anchor="middle" font-size="12" fill="var(--mute)">${v}</text>`).join('')+
+ `<text x="${(W+L)/2}" y="${H-6}" text-anchor="middle" font-size="12.5" fill="var(--mute)">disparity (pixels)</text>`+
+ `<path d="${p}" fill="none" stroke="var(--g2)" stroke-width="3"/>`+
+ `<circle cx="${x(40)}" cy="${y(3)}" r="5" fill="var(--coral)"/><text x="${x(40)+10}" y="${y(3)-8}" font-size="13" fill="var(--ink)">40 px → 3 m</text>`};
+const ro=new ResizeObserver(draw);ro.observe(s);
+}
+</script>
+</body>
+</html>
