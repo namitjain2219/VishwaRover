@@ -157,6 +157,8 @@
 // ---------- Battery monitor (2S pack, 8.4 V full) - needs a divider, ask Member 2 ----------
 #define BATTERY_ENABLED     0   // 1 once fitted: 20k from battery+ to pin, 10k from pin to GND
 #define PIN_BATTERY        36   // "VP" pin, ADC1 (works while Wi-Fi is on) - kept free for this
+                                // NOTE: reading the ADC on 36 can glitch GPIO 39 (RL encoder) - if RL
+                                // counts too much with BATTERY_ENABLED 1, read the battery less often
 #define BATT_DIVIDER     3.0f   // (20k + 10k) / 10k  -> 8.4 V shows as 2.8 V
 #define BATT_CAL         1.00f  // fine-tune after comparing with a multimeter
 #define BATT_LOW_V        6.8f  // warning

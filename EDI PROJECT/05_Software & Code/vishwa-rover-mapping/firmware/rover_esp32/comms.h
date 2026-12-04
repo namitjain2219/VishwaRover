@@ -193,6 +193,7 @@ bool wifiAnnounced = false;
 
 void wifiSetup() {
   WiFi.mode(WIFI_STA);
+  WiFi.setSleep(false);               // modem sleep glitches GPIO 36/39 (RL encoder = 39 -> fake pulses) + adds UDP delay
   WiFi.begin(WIFI_SSID, WIFI_PASS);   // does not wait; rover works over USB meanwhile
   udp.begin(UDP_PORT);
 }

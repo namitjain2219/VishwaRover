@@ -114,7 +114,7 @@ Who: M4 + M5. ⏱ 2–3 days. Output: final numbers committed in `config.h`, plu
 
 ---
 
-## Phase 6: Depth (Track B)
+## Phase 6: Depth (Track B) · 🟡 6.1–6.3, 6.5 written + accuracy-tested on the simulated room (`depth/`, see `docs/phase8_mapping.md`); 6.4 benchmark tool ready
 
 **6.1 `depth/stereo_depth.py`.** What: rectify → SGBM → disparity → depth in metres. ⏱ 4 h.
 
@@ -128,14 +128,14 @@ Who: M4 + M5. ⏱ 2–3 days. Output: final numbers committed in `config.h`, plu
 
 ---
 
-## Phase 7: Point clouds (Track C)
+## Phase 7: Point clouds (Track C) · 🟡 done in simulation (`mapping/cloud.py`, `mapping/view_map.py`)
 
 **7.1 `mapping/cloud.py`.** What: depth + colour → Open3D point cloud, with range limits, voxel down-sampling (1–2 cm) and outlier removal. ⏱ 3 h.
 **7.2 Viewer.** What: open one frame's cloud and check that the room shape looks right. Done when: a box looks like a box, a wall is flat. ⏱ 1 h.
 
 ---
 
-## Phase 8: Pose + map building (Track C), the core
+## Phase 8: Pose + map building (Track C), the core · 🟡 all of 8.R1–8.R3 and 8.1–8.10 written + tested on a simulated run; real runs pending
 
 > **Decision (26 Nov): build BOTH engines, then pick.** Path R (RTAB-Map) comes first, to get a working, proven map fast. Path O (our own Open3D pipeline, 8.1–8.8) comes second. Both read the **same run folders** from `record_run.py`. On the Phase 13 test course we measure both (room size, wall straightness, drift, time) and keep the more accurate one. Our own parts (stop-and-shoot, trust filter, floor plan, measuring, trust colours) are used with whichever engine wins.
 

@@ -1,6 +1,6 @@
 # Vishwa Rover: software (Member 4: mapping, cameras, safety)
 
-The laptop + ESP32 software that **drives the rover safely**, **takes stereo photos with the 2 Wi-Fi cameras**, **calibrates them**, and (next) **builds the 3D map**.
+The laptop + ESP32 software that **drives the rover safely**, **takes stereo photos with the 2 Wi-Fi cameras**, **calibrates them**, and **builds the 3D map + floor plan**.
 
 ---
 
@@ -11,10 +11,12 @@ The laptop + ESP32 software that **drives the rover safely**, **takes stereo pho
 ROVER (ESP32)      1 ultrasonic monitor   2 control station (drive + autonomy)   3 explore now
 CAMERAS            4 live preview   5 LED sync test   6 record a mapping run
 CALIBRATION        7 printable board   8 guided calibration photos   9 re-calibrate   10 health check
-PRACTICE           11 run all tests   12-15 simulated preview / sync test / mapping run / calibration
-FOLDERS            16 recordings   17 docs   18 settings
+DEPTH + 3D MAP     11 depth tuner   12 build map   13 view map   14 measure in the map
+PRACTICE           15 run all tests   16-19 simulated preview / sync test / mapping run / calibration
+                   20 simulated 3D-room run (true answer known)   21 depth benchmark
+FOLDERS            22 recordings   23 docs   24 settings
 ```
-Every item says what it needs: `[no hardware]`, `[ESP32]`, `[cameras]`. **Items 11–15 work right now with no hardware** (built-in simulator).
+Every item says what it needs: `[no hardware]`, `[ESP32]`, `[cameras]`. **Items 11–21 work right now with no hardware** (built-in simulator).
 
 ---
 
@@ -29,9 +31,10 @@ vishwa-rover-mapping/
 ├── sensors/               ← laptop ↔ ESP32: control station, explorer, ultrasonic monitor
 ├── capture/               ← the 2 Wi-Fi cameras: reader, preview, LED sync test, mapping recorder, simulator
 ├── calibration/           ← board PDF, guided photos, calibration, health check, stereo_params.yml
-├── depth/                 ← (next: Phase 6) distance from the two pictures
-├── mapping/               ← (later: Phase 8) the 3D map - RTAB-Map + our own pipeline
-├── common/                ← shared helper (reads config.yaml)
+├── depth/                 ← distance of every pixel from the two pictures (+ tuner, benchmark)
+├── mapping/               ← the 3D map: our pipeline + RTAB-Map, floor plan, viewer, change detection
+├── simworld/              ← fake 3D room + fake runs WITH the true answer (accuracy tests)
+├── common/                ← shared helpers (config.yaml, pose maths)
 ├── tests/                 ← automated tests (python -m pytest)
 └── docs/                  ← every explanation, in plain words (list below)
 ```
@@ -50,7 +53,9 @@ Big files (photos, recordings) go to **`D:\VishwaRover-data`** (C: is full), not
 | calibrate the cameras | menu **7** (print the board), then **8** | [phase5_calibration.md](docs/phase5_calibration.md) |
 | check the calibration is still good | menu **10** (before every mapping session) | [phase5_calibration.md](docs/phase5_calibration.md) |
 | record a run for mapping | menu **6** | [phase4_capture.md](docs/phase4_capture.md) |
-| practise without any hardware | menu **11–15** | — |
+| build the 3D map of a run | menu **12** (or `python -m mapping.build_map <run>`) | [phase8_mapping.md](docs/phase8_mapping.md) |
+| measure a door in the map | menu **14** | [phase8_mapping.md](docs/phase8_mapping.md) |
+| practise without any hardware | menu **15–21** | — |
 | understand how the 3D map is made | — | [mapping_system.md](docs/mapping_system.md) |
 | see what's done and what's next | — | [ROADMAP.md](docs/ROADMAP.md) |
 
@@ -72,8 +77,11 @@ Big files (photos, recordings) go to **`D:\VishwaRover-data`** (C: is full), not
 | 6 | ESP32 safety stop, motors, autonomy, extras | ✅ code done + compiles · ⏳ hardware test |
 | 4 | Camera capture | ✅ code done + tested in simulator · ⏳ needs the Tapo cameras |
 | 5 | Stereo calibration | ✅ code done + tested on synthetic photos · ⏳ needs mounted cameras |
-| 6 (depth) | Distance from the two pictures | ⬜ next |
-| 8 | 3D map: RTAB-Map first, then our own pipeline, keep the more accurate | ⬜ planned |
+| 6 (depth) | Distance from the two pictures | ✅ code done + accuracy-tested in the simulated room · ⏳ real pairs |
+| 7–8 | Point clouds, poses, trust filter, TSDF map, loop closure, floor plan, RTAB-Map | ✅ code done + tested (map 5.6 cm path error vs 13.8 cm wheels) · ⏳ real runs |
+| 9–11 | Wide obstacle view, frontiers, A* path, measuring tape, change detection | ✅ building blocks done · ⏳ wiring into live autonomy |
+
+Full tree: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 
 ---
 

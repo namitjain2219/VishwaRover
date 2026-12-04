@@ -1,5 +1,6 @@
 opencv-contrib-python
 numpy
+scipy           # simworld (simulated 3D room)
 open3d
 pyserial
 pyyaml

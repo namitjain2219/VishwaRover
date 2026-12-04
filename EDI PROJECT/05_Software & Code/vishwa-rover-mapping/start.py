@@ -28,11 +28,17 @@ MENU = [
     ("CALIBRATION", "Calibration photos, guided (press C at the end to calibrate)", "cameras", "calibration.capture_pairs", [], None),
     ("CALIBRATION", "Calibrate again from the newest saved photos", "no hardware", "calibration.calibrate", ["--latest"], None),
     ("CALIBRATION", "Calibration health check - are the cameras still lined up?", "cameras", "calibration.check_rectify", [], None),
+    ("DEPTH + 3D MAP", "Depth tuner - sliders on a saved pair (S saves to config.yaml)", "no hardware", "depth.tune_sgbm", [], "Run folder (Enter = simulated room)"),
+    ("DEPTH + 3D MAP", "Build the 3D map + floor plan of a recorded run", "no hardware", "mapping.build_map", ["--view"], "Run folder"),
+    ("DEPTH + 3D MAP", "View a finished map (3D)", "no hardware", "mapping.view_map", [], "results/<run> folder"),
+    ("DEPTH + 3D MAP", "Measure in a finished map (SHIFT+click pairs of points)", "no hardware", "mapping.view_map", ["--measure"], "results/<run> folder"),
     ("PRACTICE (simulator, no hardware)", "Run all automated tests", "no hardware", "pytest", ["-q", "-p", "no:anyio", "-p", "no:dash"], None),
     ("PRACTICE (simulator, no hardware)", "Simulated live camera preview", "no hardware", "capture.preview", ["--simulate"], None),
     ("PRACTICE (simulator, no hardware)", "Simulated LED sync test", "no hardware", "capture.sync_test", ["--simulate"], None),
     ("PRACTICE (simulator, no hardware)", "Simulated mapping run (8 steps)", "no hardware", "capture.record_run", ["--simulate", "--steps", "8"], "Place name, e.g. sim"),
     ("PRACTICE (simulator, no hardware)", "Simulated calibration (guided capture + calibrate)", "no hardware", "calibration.capture_pairs", ["--simulate", "--target", "25"], None),
+    ("PRACTICE (simulator, no hardware)", "Simulated 3D-room run with ground truth (then build its map)", "no hardware", "simworld.make_run", [], None),
+    ("PRACTICE (simulator, no hardware)", "Depth recipe benchmark (raw / CLAHE / full) on the simulated room", "no hardware", "depth.benchmark", [], None),
     ("FOLDERS", "Open the recordings folder (runs, calibration photos)", "-", "@recordings", [], None),
     ("FOLDERS", "Open the docs folder (all explanations)", "-", "@docs", [], None),
     ("FOLDERS", "Open settings (config.yaml)", "-", "@config", [], None),
@@ -73,7 +79,10 @@ def run_item(n: int) -> None:
         open_path(paths[target]())
         return
     extra = list(args)
-    if question:
+    if question and question.startswith(("Run folder", "results/")):
+        answer = input(f"{question}: ").strip().strip('"')
+        extra = ([answer] if answer else (["--simulate"] if "simulated" in question else [])) + extra
+    elif question:
         answer = input(f"{question} (Enter = 'test'): ").strip() or "test"
         extra = ["--place", answer] + extra
     cmd = [sys.executable, "-m", target, *extra]

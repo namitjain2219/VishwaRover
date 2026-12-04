@@ -130,7 +130,11 @@ void driveMotors(int L, int R, int side, bool autoLimit, uint32_t nowMs) {
 
   float fwd  = (L + R) / 2.0f;                 // forward part
   float turn = (L - R) / 2.0f;                 // turning part (+ = right)
-  if (fwd > 0) fwd *= forwardScale();          // ONLY forward is limited; reverse + turning stay free
+  if (fwd > 0) {                               // ONLY forward is limited; reverse + pure spins stay free
+    float k = forwardScale();
+    fwd *= k;
+    if (k > 0) turn *= k;                      // slow the turn too, so an arc keeps its radius (SLOW zone);
+  }                                            // at k = 0 the turn stays: the rover can still spin away
 
   if (tiltAlarm) {                             // steep ground: autonomy stops, a human may creep
     float lim = autoLimit ? 0 : TILT_HUMAN_MAX_PWM;

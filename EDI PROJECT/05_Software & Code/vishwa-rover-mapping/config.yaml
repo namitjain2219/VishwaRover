@@ -67,9 +67,49 @@ calibration:               # Phase 5 - stereo calibration (calibration/*.py)
   max_rms_px: 0.5            # calibration is "good" below this reprojection error
   max_row_error_px: 0.5      # after straightening, the same point must be on the same row within this
 
+depth:                     # Phase 6 - stereo depth (depth/stereo_depth.py). Tune with: python -m depth.tune_sgbm
+  num_disparities: 128       # search range in px (x16). Nearest measurable distance = focal x baseline / this
+  block_size: 5              # matching window (odd): bigger = smoother, less detail
+  uniqueness: 10             # % the best match must beat the 2nd best by
+  speckle_window: 100        # remove small blobs of wrong matches
+  speckle_range: 2
+  clahe: true                # local contrast boost, same on both images (dark rooms)
+  lr_check: true             # match left->right AND right->left, keep pixels where they agree
+  wls: true                  # edge-keeping smoothing (only nudges values, never invents depth)
+  min_texture: 3.0           # blank surface (local contrast below this, raw image) -> "unknown"
+  min_depth_m: 0.5           # nearer needs a wider search -> loses a wide strip on the left
+  max_depth_m: 4.0           # error grows with distance squared: don't trust further
+
 mapping:                   # Phase 8 - two engines, the more accurate one wins (see docs/ROADMAP.md)
-  engine: rtabmap            # rtabmap (Path R, first) or open3d (Path O, our own pipeline)
+  engine: open3d             # open3d (our pipeline) or rtabmap. Simulated test: open3d 5.6 cm path error,
+                             # rtabmap 39 cm (it can't use wheel odometry when vision is lost) - re-check on real runs
   rtabmap_bin: "D:/RTABMap/bin"   # RTAB-Map 0.24.2 (other laptops: change to where you unzipped it)
+  rtabmap_params: {}         # extra RTAB-Map settings, e.g. {"Vis/MinInliers": 15}
+  camera_mount:              # LEFT camera lens position - MEASURE on the rover (tape), then re-map old runs
+    forward_m: 0.10          # ahead of the rover centre (the point it spins about)
+    left_m: 0.06             # left of the centre line (= half the baseline if the bar is centred)
+    height_m: 0.25           # above the floor
+    pitch_deg: 0.0           # + = tilted down towards the floor
+  ultrasonic:                # HC-SR04 position, for the stereo vs ultrasonic cross-check
+    forward_m: 0.12
+    height_m: 0.10
+  voxel_m: 0.02              # map detail: 2 cm cubes
+  icp_local_frames: 5        # ICP fits each new frame onto the last 5 kept frames
+  icp_max_move_m: 0.08       # ICP may only nudge the guess this much (more = it slid along a wall)
+  icp_max_turn_deg: 5.0
+  downweight_depth_m: 2.0    # "downweight" frames only add their depth up to this distance
+  trust:                     # trust filter (mapping/trust.py): (bad, good) pairs, straight line between
+    accept: 0.65
+    reject: 0.35
+    min_valid: 0.15
+  loop_closure:
+    keyframe_m: 0.5
+    keyframe_deg: 30
+    search_m: 1.0
+    min_gap: 6
+  floorplan:
+    cell_m: 0.05
+    rover_radius_m: 0.17     # 4WS chassis: half the footprint diagonal, for safe paths
 
 paths:
   data_dir: data
