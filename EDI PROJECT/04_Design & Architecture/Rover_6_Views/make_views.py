@@ -214,7 +214,7 @@ def candidates(sh):
     xs = [q[0] for q in sh[1]]; ys = [q[1] for q in sh[1]]
     return [(sum(xs) / 4, sum(ys) / 4)]
 
-def draw(view):
+def draw(view, pdf=None):
     title, f, look = VIEWS[view]
     # from below, the decks hide everything above them; from above they are drawn see-through
     A = dict(ALPHA)
@@ -317,9 +317,19 @@ def draw(view):
                      "Heights of the servo stack are estimates: measure\nyour MG90S and motors before cutting.",
             fontsize=9, color="#555", va="bottom")
     path = os.path.join(OUT, f"rover_{view}.png")
-    fig.savefig(path, facecolor="white"); plt.close(fig)
+    fig.savefig(path, facecolor="white", dpi=200)
+    if pdf is not None:
+        pdf.savefig(fig, facecolor="white")      # vector page: sharp at any zoom
+    plt.close(fig)
     return path
 
 if __name__ == "__main__":
-    for v in ("top", "bottom", "front", "back", "left", "right"):
-        print(draw(v))
+    from matplotlib.backends.backend_pdf import PdfPages
+    pdf_path = os.path.join(OUT, "Vishwa_Rover_6_Views.pdf")
+    with PdfPages(pdf_path) as pdf:
+        for v in ("top", "bottom", "front", "back", "left", "right"):
+            print(draw(v, pdf))
+        d = pdf.infodict()
+        d["Title"] = "Vishwa Rover - 6 views of the body with all parts fitted"
+        d["Subject"] = "Top, bottom, front, back, left and right views, labelled"
+    print(pdf_path)
