@@ -1,7 +1,8 @@
 # 4-wheel drive + 4-wheel steering (chassis V2)
 
 The rover now has **four identical wheel modules** at the corners of a 180 x 180 mm square.
-Each module = 1 metal-gear TT motor (1:90, via a DRV8833) + 1 MG90S steering servo + 1 LM393 slot encoder.
+Each module = 1 dual-shaft 100 RPM BO motor (3-12 V, plastic gears, via a DRV8833) + 1 MG90S steering servo + 1 LM393 slot encoder.
+Expect about 0.15 m/s top speed on 65 mm wheels and slopes up to about 15 deg (the plastic motors are rated 0.35 kg-cm).
 Full design, drawings, budget and shopping list: `03_Component Selection/Vishwa_Rover_Chassis_Design.html`.
 
 ## What it can do
@@ -25,8 +26,8 @@ Full design, drawings, budget and shopping list: `03_Component Selection/Vishwa_
   `STEER_HOLD_DEG` from its target the motors wait (+ `STEER_SETTLE_MS`), so tyres are never dragged sideways.
 * `odometry.h` turns 4 encoder counts + 4 steering angles into a body move (dx, dy, dtheta) by least squares;
   the gyro still owns the heading. The accelerometer now gives roll / pitch / tilt.
-* Motor PWM is capped at `MOTOR_MAX_PWM` (70 %) because the DRV8833s run straight off the 2S battery (8.4 V full)
-  and TT motors are 3-6 V parts.
+* `MOTOR_MAX_PWM` is 255 (full duty): the DRV8833s run straight off the 2S battery (8.4 V full) and the BO motors
+  are 3-12 V parts. If you ever fit 3-6 V TT motors instead, set it back to 180 (about 6 V).
 
 ## Safety (rough ground)
 * **Tilt:** above `TILT_STOP_DEG` (25 deg) autonomy parks and asks for help; a human can still creep at

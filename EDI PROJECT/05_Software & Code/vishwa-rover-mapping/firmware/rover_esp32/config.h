@@ -11,7 +11,8 @@
 
 // ---------- Chassis: 4-wheel drive + 4-wheel steering ----------
 // Four identical wheel modules at the corners of a square. Each module =
-// 1 metal-gear TT motor (1:90) + 1 MG90S steering servo + 1 LM393 slot encoder.
+// 1 dual-shaft 100 RPM BO motor (3-12 V, plastic gears) + 1 MG90S steering servo
+// + 1 LM393 slot encoder (disc on the motor's rear shaft).
 // Wheel order everywhere in the code: 0 = FL, 1 = FR, 2 = RL, 3 = RR.
 #define WHEELBASE_M       0.180f // front axle to rear axle (wheel centres) - MEASURE
 #define TRACK_WIDTH_M     0.180f // left wheel centre to right wheel centre - MEASURE
@@ -33,7 +34,8 @@
 #define INVERT_FR         0
 #define INVERT_RL         0
 #define INVERT_RR         0
-#define MOTOR_MAX_PWM   180   // 255 command -> 180 duty: 8.4 V battery x 70 % = ~6 V for the 3-6 V TT motors
+#define MOTOR_MAX_PWM   255   // full duty: the 3-12 V BO motors take the whole 2S battery (8.4 V max).
+                              // Set back to 180 (~6 V) if you ever fit 3-6 V TT motors instead.
 
 // ---------- 4x MG90S steering servos (powered from the 6 V UBEC) ----------
 // GPIO 5 and 15 are boot-strapping pins: fine for servo signals (servos don't pull them),

@@ -98,12 +98,12 @@ pre{background:var(--card);border:1px solid var(--line);border-radius:10px;paddi
 
 <header class="band"><div class="wrap">
   <h1>Vishwa Rover chassis: every wheel drives and steers, on a ₹10,000 budget</h1>
-  <p class="lede">Each of the four wheels sits on its own steering module: a small metal-gear motor drives it, and a 9 g metal-gear servo turns it. That allows crab walking, a 360° spin on the spot and tight turns on rough ground. A pivoting rear axle keeps all four tyres on uneven ground. Careful part choices keep the whole rover, cameras included, under ₹10,000.</p>
+  <p class="lede">Each of the four wheels sits on its own steering module: a small geared BO motor drives it, and a 9 g metal-gear servo turns it. That allows crab walking, a 360° spin on the spot and tight turns on rough ground. A pivoting rear axle keeps all four tyres on uneven ground. Careful part choices keep the whole rover, cameras included, under ₹10,000.</p>
   <div class="facts">
     <div class="fact"><b>4 + 4</b><span>drive motors and steering servos, one each per wheel</span></div>
     <div class="fact"><b>Crab + 360°</b><span>sideways, diagonal, spin, tight turns, orbit</span></div>
     <div class="fact"><b>≈ 1.2 kg</b><span>estimated all-up mass</span></div>
-    <div class="fact"><b>≈ ₹9,650</b><span>whole rover incl. cameras (laptop excluded)</span></div>
+    <div class="fact"><b>≈ ₹9,280</b><span>whole rover incl. cameras (laptop excluded)</span></div>
   </div>
 </div></header>
 
@@ -125,7 +125,7 @@ pre{background:var(--card);border:1px solid var(--line);border-radius:10px;paddi
       <ul>
         <li>Grass, gravel, dirt paths, paving with gaps, carpet and indoor floors</li>
         <li>Bumps and stones up to about 2 cm</li>
-        <li>Slopes up to about 20°</li>
+        <li>Slopes up to about 15° (limited by the plastic-gear BO motors; see Design checks)</li>
         <li>Uneven ground where one wheel is up to about 15 mm higher than the others (the pivoting rear axle absorbs it)</li>
       </ul></div>
     <div class="card no"><h3>Not designed for</h3>
@@ -133,6 +133,7 @@ pre{background:var(--card);border:1px solid var(--line);border-radius:10px;paddi
         <li>Rocks bigger than about 2 cm, steps and kerbs</li>
         <li>Deep sand, mud, water or wet grass</li>
         <li>Slopes over about 25°: the firmware tilt-stop halts the rover</li>
+        <li><b>Slopes over about 15°:</b> the 0.35 kg·cm BO motors strain and heat up. Metal-gear 1:90 TT motors (₹159–399 each) would restore about 20°.</li>
         <li><b>Bigger obstacles:</b> 85 mm wheels (about ₹840 more) raise the bump limit to about 3 cm.</li>
       </ul></div>
   </div>
@@ -170,7 +171,7 @@ pre{background:var(--card);border:1px solid var(--line);border-radius:10px;paddi
         <line x1="125" y1="-98" x2="125" y2="0" class="dim"/><path d="M121 -98h8" class="dim"/><text x="128" y="-50" class="d">≈ 95 mm belly clearance</text>
         <text x="70" y="-9" class="m">20 mm bump</text>
       </svg>
-      <figcaption>Side view (front on the left). The rear servos hang from a cross-beam that rocks on a fore-aft bolt (dashed). Diagonal struts brace the camera post. Dashed boxes beside the axles are the TT motor bodies. Orange marks dimensions and the centre of gravity (CG).</figcaption>
+      <figcaption>Side view (front on the left). The rear servos hang from a cross-beam that rocks on a fore-aft bolt (dashed). Diagonal struts brace the camera post. Dashed boxes beside the axles are the BO motor bodies. Orange marks dimensions and the centre of gravity (CG).</figcaption>
     </figure>
     <figure>
       <svg viewBox="-128 -32 252 285" role="img" aria-label="Deck plan: four wheel modules at the corners of a 180 mm square, each able to steer through 180 degrees, battery and two voltage regulators in the middle, motor drivers front and rear, pivoting rear beam">
@@ -188,16 +189,16 @@ pre{background:var(--card);border:1px solid var(--line);border-radius:10px;paddi
         <line x1="-90" y1="238" x2="90" y2="238" class="dim"/><path d="M-90 234v8M90 234v8" class="dim"/><text x="0" y="250" class="d" text-anchor="middle">track 180 (wheel centres)</text>
         <line x1="-120" y1="20" x2="-120" y2="200" class="dim"/><text x="-116" y="110" class="d" transform="rotate(-90 -116 110)" text-anchor="middle">wheelbase 180</text>
       </svg>
-      <figcaption>Lower deck, seen from above. The wheel modules (dashed, under the deck) are shown at the 45° spin angle; dotted circles (about 70 mm radius, because the TT motor body sticks out beside the wheel) show the room each needs to steer. Keep wires and the rear beam out of these circles below the deck. The UBECs are voltage regulators: 5 V for cameras and ESP32, 6 V for the servos.</figcaption>
+      <figcaption>Lower deck, seen from above. The wheel modules (dashed, under the deck) are shown at the 45° spin angle; dotted circles (about 70 mm radius, because the motor body sticks out beside the wheel) show the room each needs to steer. Keep wires and the rear beam out of these circles below the deck. The UBECs are voltage regulators: 5 V for cameras and ESP32, 6 V for the servos.</figcaption>
     </figure>
     <figure>
-      <svg viewBox="-75 -118 165 140" role="img" aria-label="Wheel module front view: servo in a printed housing under the deck, a fork hanging from the servo horn and an M3 bolt with a bearing, a TT motor beside the wheel, steering axis through the tyre centre">
+      <svg viewBox="-75 -118 165 140" role="img" aria-label="Wheel module front view: servo in a printed housing under the deck, a fork hanging from the servo horn and an M3 bolt with a bearing, a BO motor beside the wheel, steering axis through the tyre centre">
         <rect x="-60" y="-110" width="140" height="3" class="plate"/><text x="-58" y="-112" class="m">deck</text>
         <rect x="-18" y="-107" width="36" height="34" class="part"/><rect x="-11" y="-104" width="22" height="26" class="hid"/><text x="-21" y="-92" class="m" text-anchor="end">printed housing</text><text x="0" y="-88" class="m" text-anchor="middle">MG90S</text>
         <circle cx="0" cy="-70" r="3.5" class="warn"/><text x="-21" y="-68" class="m" text-anchor="end">M3 bolt + bearing</text>
         <path d="M0 -66V-62H28V-32" class="fork"/><text x="31" y="-56" class="m">fork</text>
         <rect x="-13" y="-65" width="26" height="65" rx="4" class="tyre"/>
-        <rect x="18" y="-44" width="34" height="24" class="part"/><text x="35" y="-29" class="m" text-anchor="middle">TT 1:90</text>
+        <rect x="18" y="-44" width="34" height="24" class="part"/><text x="35" y="-29" class="m" text-anchor="middle">BO motor</text>
         <rect x="52" y="-38" width="4" height="12" class="sens"/><text x="58" y="-40" class="m">encoder</text>
         <line x1="0" y1="-116" x2="0" y2="8" class="ax"/><text x="-70" y="16" class="d">steering axis passes through the tyre centre</text>
         <path d="M-70 0H90" class="gnd"/>
@@ -227,7 +228,7 @@ pre{background:var(--card);border:1px solid var(--line);border-radius:10px;paddi
       <tr><td>Camera bar: aluminium angle instead of ₹500 allowance</td><td class="n">₹150</td></tr>
       <tr><td>Shipping: order from 2 shops with free-delivery thresholds (was ₹500)</td><td class="n">₹250</td></tr>
       <tr class="sub"><td colspan="2">New for 4-wheel drive and steering</td></tr>
-      <tr><td>4 × metal-gear TT motor 1:90, dual shaft (₹159 each)</td><td class="n">₹636</td></tr>
+      <tr><td>4 × 100 RPM dual-shaft BO motor, plastic gears (₹68 each, Robu)</td><td class="n">₹272</td></tr>
       <tr><td>4 × MG90S metal-gear servo (₹199 each)</td><td class="n">₹796</td></tr>
       <tr><td>4 × 65 mm rubber wheels (pack of 4)</td><td class="n">₹81</td></tr>
       <tr><td>2 × LM393 slot sensors + 4 slot discs</td><td class="n">₹118</td></tr>
@@ -238,14 +239,14 @@ pre{background:var(--card);border:1px solid var(--line);border-radius:10px;paddi
       <tr><td>Resistors and capacitors (estimate)</td><td class="n">₹75</td></tr>
       <tr><td>2 × USB power cables for cameras (estimate)</td><td class="n">₹150</td></tr>
       <tr><td>Printed checkerboard on rigid board (estimate)</td><td class="n">₹100</td></tr>
-      <tr class="tot"><td>Whole-rover total</td><td class="n">≈ ₹9,646</td></tr>
+      <tr class="tot"><td>Whole-rover total</td><td class="n">≈ ₹9,282</td></tr>
     </tbody>
   </table>
   <div class="verdict">
-    <p><b>About ₹350 of headroom, with no contingency.</b> Three risks:</p>
+    <p><b>About ₹718 of headroom, with no contingency.</b> Three risks:</p>
     <ul>
       <li><b>Cameras:</b> if they cost more than ₹2,099 each, every rupee comes out of that headroom.</li>
-      <li><b>Motors:</b> the ₹159 metal TT motor (ThingBits) was out of stock in the snapshot. The same motor at Robocraze costs ₹399, which adds ₹960 and puts you over. The fallback is a plastic-gear 1:120 TT motor, which also fits the budget but is less durable.</li>
+      <li><b>Motors:</b> the ₹159 metal TT motor (ThingBits) was out of stock and costs ₹399 at Robocraze, so the rover now uses ₹68 plastic-gear 100 RPM BO motors from Robu. They do every move but are slower (about 0.15 m/s) and manage slopes up to about 15°, not 20°.</li>
       <li><b>Frame:</b> if your college lets you 3D print and laser cut for free, the frame drops to about ₹300.</li>
     </ul>
   </div>
@@ -256,7 +257,7 @@ pre{background:var(--card);border:1px solid var(--line);border-radius:10px;paddi
   <p>A typical "4-wheel steering" build costs ₹15,000+. These choices cut it down without losing any movement.</p>
   <div class="cards three">
     <div class="card"><h3>No servo controller board</h3><p>The ESP32 drives the 4 servos straight from 4 spare pins using its built-in PWM. This skips a PCA9685 board (about ₹250).</p></div>
-    <div class="card"><h3>No extra power supply</h3><p>The servos use the 6 V UBEC already in the BOM. The motors run straight off the battery through the DRV8833s, with the firmware limiting them to about 6 V.</p></div>
+    <div class="card"><h3>No extra power supply</h3><p>The servos use the 6 V UBEC already in the BOM. The motors run straight off the battery through the DRV8833s; the BO motors are rated 3–12 V, so they take the full 8.4 V.</p></div>
     <div class="card"><h3>Small servos, strong bolts</h3><p>A bolt and bearing carry each wheel's load, so a ₹199 MG90S is enough. Big MG996R servos would need a 5 A supply and cost about ₹1,000 more.</p></div>
     <div class="card"><h3>Simple suspension</h3><p>One bolt and two bearings let the rear axle rock, which keeps all four tyres down. A full rocker-bogie would need 6 wheels.</p></div>
     <div class="card"><h3>Smaller battery</h3><p>2600 mAh gives about 2 hours, enough for tests and demos. Carry a charged spare later if you need more.</p></div>
@@ -325,7 +326,7 @@ pre{background:var(--card);border:1px solid var(--line);border-radius:10px;paddi
   <div>
     <h3>Current limits to respect</h3>
     <ul>
-      <li><b>Motor voltage:</b> TT motors are rated 3–6 V, but the battery gives up to 8.4 V. Cap motor PWM at 70 % (<code>MOTOR_MAX_PWM 180</code>) so they average no more than about 6 V.</li>
+      <li><b>Motor voltage:</b> the BO motors are rated 3–12 V, so they run at full duty (<code>MOTOR_MAX_PWM 255</code>) on the 7.4–8.4 V battery. If 3–6 V TT motors are ever fitted, set it back to 180 (about 6 V).</li>
       <li><b>Stall current:</b> the DRV8833 allows about 1.2 A continuous per motor and shuts itself off if overloaded. Measure one motor's stall current before the first drive.</li>
       <li><b>Servo peaks:</b> a straining MG90S can draw several hundred mA. Steer the four wheels about 50 ms apart so the 3 A UBEC never sees all four peaks at once.</li>
       <li><b>Safety:</b> keep a 3 A fuse and the rear power switch.</li>
@@ -337,8 +338,8 @@ pre{background:var(--card);border:1px solid var(--line);border-radius:10px;paddi
   <h2>Design checks</h2>
   <div class="cards">
     <div class="card"><h3>Are the drive motors strong enough?</h3>
-      <p>Assume 1.2 kg on four 65 mm wheels, a 20° slope and a rolling-resistance factor of 0.1 for rough ground.</p>
-      <ul><li><b>Torque needed:</b> about 0.43 kg·cm per wheel.</li><li><b>Torque available:</b> a 1:90 metal TT motor has about twice the torque of the normal 1:48 (about 1.5 kg·cm at stall), so it uses about 30 % of its limit.</li><li><b>Speed:</b> top speed is about 0.35 m/s at 6 V.</li></ul></div>
+      <p>Assume 1.2 kg on four 65 mm wheels and a rolling-resistance factor of 0.1 for rough ground. Motor: 100 RPM dual-shaft BO, rated 0.35 kg·cm (about 1–1.5 kg·cm at stall).</p>
+      <ul><li><b>Torque needed per wheel:</b> flat floor ≈ 0.1, grass and gravel ≈ 0.15–0.25, 10° slope ≈ 0.25, 15° ≈ 0.35, 20° ≈ 0.43 kg·cm.</li><li><b>Verdict:</b> fine up to about 15°, which reaches the rated torque. At 20° the motors run above their rating and heat up, so treat 15° as the limit. Metal 1:90 TT motors would restore 20°.</li><li><b>Speed:</b> about 70–80 RPM at 8 V, so roughly 0.15 m/s on 65 mm wheels. That is slow but fine for stop-and-shoot mapping.</li></ul></div>
     <div class="card"><h3>Is a 9 g servo enough to steer?</h3>
       <p>The steering axis passes through the middle of the tyre, so turning the wheel on the spot only has to overcome tyre twist.</p>
       <ul>
@@ -397,7 +398,7 @@ vy = Σ speedᵢ·sin(angleᵢ) / 4
     <h2>What changed in the code</h2>
     <p class="note">Done in the firmware (<code>firmware/rover_esp32</code>) and the laptop code. It compiles for the ESP32 with no warnings, but it is not yet tested on hardware.</p>
     <ol>
-      <li><b><code>config.h</code>:</b> 4 motor pin pairs, 4 servo pins with trim and direction, 4 encoder pins, <code>WHEELBASE_M 0.180</code>, <code>TRACK_WIDTH_M 0.180</code>, <code>MOTOR_MAX_PWM 180</code>, <code>CRAB_MAX_PWM 120</code>, <code>TILT_STOP_DEG 25</code>. <code>STBY</code> is removed.</li>
+      <li><b><code>config.h</code>:</b> 4 motor pin pairs, 4 servo pins with trim and direction, 4 encoder pins, <code>WHEELBASE_M 0.180</code>, <code>TRACK_WIDTH_M 0.180</code>, <code>MOTOR_MAX_PWM 255</code> (BO motors take the full battery), <code>CRAB_MAX_PWM 120</code>, <code>TILT_STOP_DEG 25</code>. <code>STBY</code> is removed.</li>
       <li><b>New <code>wheels.h</code></b> holds where the 4 wheels are and what they are doing.</li>
       <li><b><code>motors.h</code></b> turns every command into 4 steering angles and 4 speeds using the formula. It also moves the servos gradually and makes the motors wait while the wheels turn, so tyres aren't dragged sideways.</li>
       <li><b><code>odometry.h</code>:</b> 4 counters, the steering angles and the formula on the left. Roll, pitch and tilt now come from the accelerometer.</li>
@@ -460,7 +461,7 @@ const moves=[
 document.getElementById('movegrid').innerHTML=moves.map(([t,m,v,d,c])=>{const a=angles(v);return `<div class="move"><svg viewBox="0 -2 120 112" role="img" aria-label="${esc(t)}: steering FL ${a[0]}, FR ${a[1]}, RL ${a[2]}, RR ${a[3]}">${body}${mot[m]}${wheels(v)}</svg><div><h3>${esc(t)}</h3><p>${esc(d)}</p><p class="note">Steering: FL ${a[0]} · FR ${a[1]} · RL ${a[2]} · RR ${a[3]} · command <code>${esc(c)}</code></p></div></div>`}).join('');
 
 const buy=[
- ['Drive motors','Metal-gear TT motor, 1:90, dual shaft (the rear shaft carries the encoder disc)','4','₹159 each (ThingBits, was out of stock) · ₹399 (Robocraze)',[['ThingBits',"https://www.thingbits.in/products/tt-motor-metal-gearbox-1-90-gear-ratio"],['Robocraze',"https://robocraze.com/products/metal-tt-1-90-3v-6v-blue-dual-shaft-high-torque-dc-geared-motor"],['Fallback: plastic 1:120 dual shaft (KitsGuru)',"https://kitsguru.com/products/tt-motors-dual-shaft-1-120-gear"]]],
+ ['Drive motors','100 RPM dual-shaft BO motor, straight, 3–12 V, plastic gears (the rear shaft carries the encoder disc)','4','₹68 each',[['Robu',"https://robu.in/?p=104043"],['Upgrade for 20° slopes: metal TT 1:90 (ThingBits)',"https://www.thingbits.in/products/tt-motor-metal-gearbox-1-90-gear-ratio"]]],
  ['Steering servos','TowerPro MG90S, metal gear, 180°, "High Quality" version','4','₹199 each',[['Robu',"https://robu.in/?p=23904"],['Robocraze (₹229)',"https://robocraze.com/products/mg90s-servo-motor"]]],
  ['Wheels','65 mm rubber wheels for TT/BO motors','1 pack of 4','₹81',[['Robocraze',"https://robocraze.com/products/bo-motor-wheels-4-pcs"]]],
  ['Motor drivers','DRV8833 2-channel DC motor driver','2','≈ ₹57–65 each',[['Quartz Components',"https://quartzcomponents.com/products/drv8833-2-channel-dc-motor-driver-module"],['Robocraze',"https://robocraze.com/products/drv8833-2-channel-dc-motor-driver"]]],
@@ -470,7 +471,7 @@ const buy=[
  ['Camera bar','20 × 20 × 2 mm aluminium angle, 240 mm, 60 mm post + 2 struts','1','≈ ₹150 (estimate)',[['hardware store',"#checks"]]]];
 document.getElementById('buylist').innerHTML=buy.map(([p,k,q,c,ls])=>`<tr><td>${esc(p)}</td><td>${esc(k)}</td><td class="n">${esc(q)}</td><td>${esc(c)}</td><td>${ls.map(([t,u])=>link(t,u)).join(' · ')}</td></tr>`).join('');
 
-const src=[['Tapo C120 specs (TP-Link)',"https://www.tp-link.com/us/home-networking/cloud-camera/tapo-c120/"],['TT 1:90 metal gearbox (ThingBits)',"https://www.thingbits.in/products/tt-motor-metal-gearbox-1-90-gear-ratio"],['MG90S (Robu)',"https://robu.in/?p=23904"],['DRV8833 (Quartz Components)',"https://quartzcomponents.com/products/drv8833-2-channel-dc-motor-driver-module"],['65 mm wheels (Robocraze)',"https://robocraze.com/products/bo-motor-wheels-4-pcs"]];
+const src=[['100 RPM dual-shaft BO motor (Robu)',"https://robu.in/?p=104043"],['Tapo C120 specs (TP-Link)',"https://www.tp-link.com/us/home-networking/cloud-camera/tapo-c120/"],['TT 1:90 metal gearbox (ThingBits)',"https://www.thingbits.in/products/tt-motor-metal-gearbox-1-90-gear-ratio"],['MG90S (Robu)',"https://robu.in/?p=23904"],['DRV8833 (Quartz Components)',"https://quartzcomponents.com/products/drv8833-2-channel-dc-motor-driver-module"],['65 mm wheels (Robocraze)',"https://robocraze.com/products/bo-motor-wheels-4-pcs"]];
 document.getElementById('srcs').innerHTML=src.map(([t,u])=>link(t,u)).join(' · ');
 }
 </script>
