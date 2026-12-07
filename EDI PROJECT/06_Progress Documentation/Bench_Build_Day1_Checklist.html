@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vishwa Rover – Bench Build Day 1 Checklist</title>
+<style>
+  @page { size: A4; margin: 12mm 12mm 14mm; }
+  :root { --ink:#1c2330; --muted:#5b6472; --line:#c9ced6; --accent:#c2410c; --soft:#f4f5f7; }
+  * { box-sizing: border-box; }
+  body { font: 10pt/1.38 "Segoe UI", Arial, sans-serif; color: var(--ink); margin: 0; }
+  .page { max-width: 186mm; margin: 0 auto; padding: 8mm 0; }
+  header { display:flex; justify-content:space-between; align-items:flex-end; border-bottom: 2px solid var(--ink); padding-bottom: 4px; margin-bottom: 8px; }
+  h1 { font-size: 17pt; margin: 0; letter-spacing: -.2px; }
+  header .meta { text-align:right; font-size: 9pt; color: var(--muted); }
+  .fill { display:inline-block; border-bottom:1px solid var(--ink); min-width: 32mm; height: 1em; vertical-align: bottom; }
+  .fill.s { min-width: 16mm; }
+  .goal { background: var(--soft); border-left: 4px solid var(--accent); padding: 6px 9px; margin: 6px 0 10px; }
+  h2 { font-size: 11.5pt; margin: 12px 0 5px; padding-bottom: 2px; border-bottom: 1px solid var(--line); break-after: avoid; }
+  h2 small { font-weight: normal; color: var(--muted); font-size: 9pt; }
+  table { width: 100%; border-collapse: collapse; margin: 2px 0 4px; }
+  th, td { border: 1px solid var(--line); padding: 3.5px 5px; vertical-align: top; text-align: left; }
+  th { background: var(--soft); font-size: 8.8pt; text-transform: uppercase; letter-spacing: .3px; }
+  tr { break-inside: avoid; }
+  .box { width: 6mm; text-align:center; }
+  .box::before { content: ""; display:inline-block; width: 3.6mm; height: 3.6mm; border: 1.3px solid var(--ink); border-radius: 1px; }
+  .n { width: 7mm; text-align:center; font-weight: 600; }
+  .who { width: 15mm; white-space: nowrap; }
+  .done { width: 50mm; }
+  code { font: 9pt Consolas, monospace; background: var(--soft); padding: 0 2px; border-radius: 2px; }
+  .cols { display:grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+  ul.check { list-style: none; padding: 0; margin: 0; }
+  ul.check li { padding: 2px 0 2px 6mm; position: relative; }
+  ul.check li::before { content:""; position:absolute; left:0; top: 4px; width: 3.4mm; height: 3.4mm; border: 1.3px solid var(--ink); border-radius: 1px; }
+  .warn { border: 1.5px solid var(--accent); border-radius: 3px; padding: 6px 9px; margin-top: 8px; break-inside: avoid; }
+  .warn b { color: var(--accent); }
+  .warn ol { margin: 3px 0 0 16px; padding: 0; }
+  .measure td:nth-child(2), .measure td:nth-child(3) { width: 26mm; }
+  .muted { color: var(--muted); }
+  .sign td { height: 9mm; }
+  .pb { break-before: page; }
+  @media print { body { font-size: 9.1pt; line-height:1.3; } .page { padding:0; } th, td { padding: 2.6px 4px; } h2 { margin: 9px 0 4px; } .goal { margin: 4px 0 7px; padding: 4px 8px; } ul.check li { padding: 1px 0 1px 6mm; } }
+  footer { margin-top: 10px; font-size: 8.5pt; color: var(--muted); border-top: 1px solid var(--line); padding-top: 3px; }
+  @media screen { body { background:#e9ebee; } .page { background:#fff; padding: 12mm; margin: 10mm auto; box-shadow: 0 1px 6px rgba(0,0,0,.15); } }
+</style>
+</head>
+<body>
+<div class="page">
+
+<header>
+  <h1>Vishwa Rover · Bench Build Day 1</h1>
+  <div class="meta">Group 04 · Robu.in parts arrive<br>Date: <span class="fill"></span></div>
+</header>
+
+<div class="goal"><b>Goal for today:</b> with the wheels in the air, all 4 wheels drive and all 4 servos steer from the laptop keyboard, and the ultrasonic distance and gyro read live. No chassis is needed yet. These are roadmap Phases 1–2 (<code>docs/ROADMAP.md</code>).</div>
+
+<p class="muted" style="margin:0 0 4px"><b>Who:</b> M1 mechanical · M2 power and motor wiring · M3 cameras · M4 software and ultrasonic · M5 encoders and gyro</p>
+
+<h2>A. Get before starting <small>(not in the Robu order; local shop)</small></h2>
+<div class="cols">
+<ul class="check">
+  <li>Breadboard + jumpers (M-M and M-F, about 40 each)</li>
+  <li>Resistors: <b>1k ×3, 10k ×3</b> (2×1k = 2k, 2×10k = 20k)</li>
+  <li>Header pins, soldering iron, solder</li>
+  <li><b>Multimeter</b> (must have)</li>
+  <li><b>3 A fuse + holder</b>, on/off switch</li>
+</ul>
+<ul class="check">
+  <li>Connector that matches the battery plug</li>
+  <li>22 AWG red and black wire, heat-shrink</li>
+  <li>Zip ties, double-sided foam tape</li>
+  <li><b>Micro-USB <u>data</u> cable</b> (charge-only cables can't upload code)</li>
+  <li>Laptop: repo pulled, Arduino CLI + ESP32 core 4.0.0 working</li>
+</ul>
+</div>
+
+<h2>B. Unboxing check <small>(Robu order, 12 lines)</small></h2>
+<table>
+  <tr><th class="box"></th><th>Item</th><th>Qty</th><th class="box"></th><th>Item</th><th>Qty</th></tr>
+  <tr><td class="box"></td><td>Pro-Range 2S 2500 mAh battery</td><td>1</td><td class="box"></td><td>100 RPM dual-shaft BO motor</td><td>4</td></tr>
+  <tr><td class="box"></td><td>8.4 V 1 A charger</td><td>1</td><td class="box"></td><td>XL4015 buck converter + voltmeter</td><td>1</td></tr>
+  <tr><td class="box"></td><td>MG90S servo</td><td>4</td><td class="box"></td><td>MPU-6050</td><td>1</td></tr>
+  <tr><td class="box"></td><td>ESP-WROOM-32 board</td><td>1</td><td class="box"></td><td>Groove coupler speed sensor (LM393)</td><td>4</td></tr>
+  <tr><td class="box"></td><td>UBEC 5 V / 3 A</td><td>1</td><td class="box"></td><td>DRV8833 motor driver</td><td>2</td></tr>
+  <tr><td class="box"></td><td>HC-SR04 ultrasonic</td><td>1</td><td class="box"></td><td>65 mm wheel</td><td>4</td></tr>
+</table>
+
+<h2>C. Build order <small>(go in this order; don't skip ahead)</small></h2>
+<table>
+  <tr><th class="box"></th><th class="n">#</th><th>Task</th><th class="who">Who</th><th class="done">Done when</th></tr>
+  <tr><td class="box"></td><td class="n">1</td><td><b>Battery check.</b> Measure the pack. Charge it only while someone's watching, and never leave it charging alone.</td><td class="who">All</td><td class="done">Reads 7.4–8.4 V</td></tr>
+  <tr><td class="box"></td><td class="n">2</td><td><b>First flash (1.4).</b> ESP32 on USB only, nothing else wired. Set <code>ENCODERS_ENABLED 0</code> in <code>config.h</code> until the encoder discs arrive.</td><td class="who">M4</td><td class="done">Serial 115200 shows <code>ready</code> and <code>T,…</code> lines</td></tr>
+  <tr><td class="box"></td><td class="n">3</td><td><b>Power rails (1.2).</b> Battery → fuse → switch. Set the <b>XL4015 to 6.0 V before attaching anything</b> (servo rail). Check the UBEC gives 5.0 V (ESP32 and logic). Connect all grounds together.</td><td class="who">M2</td><td class="done">6.0 V and 5.0 V on the meter, under load</td></tr>
+  <tr><td class="box"></td><td class="n">4</td><td><b>Ultrasonic (1.3, 2.1–2.3).</b> TRIG → GPIO 18. ECHO → <b>1k/2k divider</b> → GPIO 19. Run <code>python -m sensors.ultrasonic_monitor</code>.</td><td class="who">M4</td><td class="done">20/50/100/150 cm within 2 cm; unplugging ECHO shows FAULT within 0.3 s</td></tr>
+  <tr><td class="box"></td><td class="n">5</td><td><b>Gyro.</b> MPU-6050 on 3.3 V, SDA 21, SCL 22. Then <code>GYRO_ENABLED 1</code>.</td><td class="who">M5</td><td class="done"><code>gyro: OK</code>; turning it left makes the heading go up</td></tr>
+  <tr><td class="box"></td><td class="n">6</td><td><b>One motor first.</b> DRV8833 #1 VM from the battery after the fuse, SLP pin HIGH. FL motor on GPIO 25/26, wheel on. Then FR, RL, RR.</td><td class="who">M2</td><td class="done"><code>M 120 120</code> spins every wheel the right way (fix with <code>INVERT_*</code>)</td></tr>
+  <tr><td class="box"></td><td class="n">7</td><td><b>Servos.</b> Power from the 6 V XL4015 rail; signals on GPIO 5 / 16 / 17 / 15. <b>Never</b> power them from ESP32 pins.</td><td class="who">M2 + M4</td><td class="done"><code>K 0</code> centres all four; <code>+</code> angle turns each wheel's front to the left</td></tr>
+  <tr><td class="box"></td><td class="n">8</td><td><b>Full bench test.</b> <code>python -m sensors.drive_keyboard</code>, wheels in the air: W/S, A/D spin, J/K crab.</td><td class="who">All</td><td class="done">Right wheels move every time; the ESP32 never resets</td></tr>
+  <tr><td class="box"></td><td class="n">9</td><td><b>Measure the real parts (1.5).</b> Wheel diameter, motor and servo body sizes, and shaft position, with calipers. This is input for the printed-part CAD.</td><td class="who">M1</td><td class="done">Numbers written below and in <code>config.h</code></td></tr>
+  <tr><td class="box"></td><td class="n">10</td><td><b>Encoders (sensor only).</b> 3.3 V power. Slide a card through each slot and watch its LED. Discs come from Rajiv later.</td><td class="who">M5</td><td class="done">All 4 LEDs switch cleanly</td></tr>
+</table>
+
+<div class="warn pb" style="margin-top:0"><b>Three safety rules</b>
+  <ol>
+    <li>Set every converter's voltage with the multimeter <b>before</b> connecting anything to it.</li>
+    <li><b>Connect all grounds together:</b> battery, both converters, both DRV8833s and the ESP32.</li>
+    <li>No 5 V signal straight into an ESP32 pin. ECHO goes through the divider; the encoders and MPU-6050 run on 3.3 V.</li>
+  </ol>
+</div>
+
+<h2>D. Pin map <small>(from <code>firmware/rover_esp32/config.h</code>; a proposal, so M2 and M5 confirm before soldering)</small></h2>
+<table>
+  <tr><th>Signal</th><th>GPIO</th><th>Signal</th><th>GPIO</th></tr>
+  <tr><td>Motor FL IN1 / IN2</td><td>25 / 26</td><td>Servo FL / FR / RL / RR</td><td>5 / 16 / 17 / 15</td></tr>
+  <tr><td>Motor FR IN1 / IN2</td><td>27 / 14</td><td>Encoder FL / FR / RL / RR</td><td>34 / 35 / 39 / 23</td></tr>
+  <tr><td>Motor RL IN1 / IN2</td><td>32 / 33</td><td>HC-SR04 TRIG / ECHO</td><td>18 / 19 (ECHO via 1k/2k)</td></tr>
+  <tr><td>Motor RR IN1 / IN2</td><td>4 / 13</td><td>MPU-6050 SDA / SCL</td><td>21 / 22</td></tr>
+  <tr><td>Sync LED</td><td>2</td><td>Battery monitor (20k/10k divider, later)</td><td>36</td></tr>
+</table>
+<p class="muted" style="margin:2px 0 0">Power: battery → 3 A fuse → switch → DRV8833 VM (both) · UBEC 5 V → ESP32 and logic · XL4015 6.0 V → 4 servos · all grounds together.</p>
+
+<h2>E. Write down what you measure</h2>
+<table class="measure">
+  <tr><th>Measurement</th><th>Expected</th><th>Measured</th><th>Measurement</th><th>Expected</th><th>Measured</th></tr>
+  <tr><td>Battery voltage</td><td>7.4–8.4 V</td><td></td><td>Wheel diameter</td><td>≈ 65 mm</td><td></td></tr>
+  <tr><td>UBEC output, no load</td><td>5.0 V</td><td></td><td>Motor body L × W × H</td><td>—</td><td></td></tr>
+  <tr><td>XL4015 output, set</td><td>6.0 V</td><td></td><td>Motor shaft height from base</td><td>—</td><td></td></tr>
+  <tr><td>Rails with motors at full</td><td>no dip &gt; 0.3 V</td><td></td><td>Servo body L × W × H</td><td>≈ 23×12×29 mm</td><td></td></tr>
+  <tr><td>Ultrasonic at 50 cm</td><td>50 ± 2 cm</td><td></td><td>Encoder slot width</td><td>—</td><td></td></tr>
+  <tr><td>Ultrasonic at 150 cm</td><td>150 ± 2 cm</td><td></td><td>Gyro drift, 1 min still</td><td>&lt; 1°</td><td></td></tr>
+</table>
+
+<h2>F. Not today <small>(waiting on parts)</small></h2>
+<ul class="check">
+  <li><b>Encoder counting:</b> needs the 4 encoder discs (Rajiv Electronics).</li>
+  <li><b>Motor noise capacitors</b> 0.1 µF ×6 and 1000 µF ×2 (Rajiv). Short bench tests are fine without them; fit them before long runs.</li>
+  <li><b>Body, rocker beam and camera bar:</b> needs body materials and the printed parts (CAD after today's measurements).</li>
+  <li><b>40 mm standoffs</b> (add to the next order).</li>
+  <li><b>Cameras:</b> buy <b>one</b> Tapo C120 first. Check RTSP plays in VLC (task 4.1), then buy the second.</li>
+</ul>
+
+<h2>G. Problems and notes</h2>
+<table class="sign">
+  <tr><th style="width:8mm">#</th><th>Problem seen</th><th>Fix / who follows up</th></tr>
+  <tr><td></td><td></td><td></td></tr>
+  <tr><td></td><td></td><td></td></tr>
+  <tr><td></td><td></td><td></td></tr>
+  <tr><td></td><td></td><td></td></tr>
+</table>
+
+<p style="margin-top:10px">Signed off (all of C done): M1 <span class="fill s"></span> M2 <span class="fill s"></span> M3 <span class="fill s"></span> M4 <span class="fill s"></span> M5 <span class="fill s"></span></p>
+
+<footer>After the session: update <code>config.h</code> with the measured values, tick the tasks in <code>docs/ROADMAP.md</code>, then commit and push.</footer>
+</div>
+</body>
+</html>
