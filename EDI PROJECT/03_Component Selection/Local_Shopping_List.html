@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vishwa Rover – Local Shopping List</title>
+<style>
+@page { size: A4; margin: 11mm; }
+* { box-sizing: border-box; }
+body { font-family: "Segoe UI", Arial, sans-serif; color: #1b2733; font-size: 9.6pt; line-height: 1.4; margin: 0; }
+h1 { font-size: 17pt; margin: 0; }
+.sub { color: #5c677d; margin: 2px 0 8px; }
+h2 { font-size: 12pt; margin: 14px 0 4px; padding-bottom: 3px; border-bottom: 2px solid #1b2733; break-after: avoid; }
+h2 span { font-weight: 400; color: #5c677d; font-size: 9.5pt; }
+table { border-collapse: collapse; width: 100%; }
+th, td { border: 1px solid #ced4da; padding: 3px 5px; text-align: left; vertical-align: top; }
+th { background: #f1f3f5; font-size: 8.8pt; }
+tr { break-inside: avoid; }
+td.c { width: 16px; text-align: center; font-size: 11pt; }
+td.q { width: 52px; white-space: nowrap; font-weight: 600; }
+td.p { width: 52px; text-align: right; white-space: nowrap; }
+td.spec { font-weight: 600; }
+.note { border-left: 4px solid #f08c00; background: #fff4e6; padding: 5px 9px; margin: 6px 0; break-inside: avoid; }
+.warn { border-left: 4px solid #e03131; background: #fff5f5; padding: 5px 9px; margin: 6px 0; break-inside: avoid; }
+.extra { color: #c92a2a; font-weight: 600; }
+.small { font-size: 8.6pt; color: #495057; }
+.tot td { font-weight: 700; background: #f8f9fa; }
+</style>
+</head>
+<body>
+<h1>Vishwa Rover · Local shopping list</h1>
+<div class="sub">Everything not from Robu.in, grouped by shop. Quantities and prices from <b>Vishwa_Rover_Components_List_V3.xlsx</b> (prices are guesses; real shop prices will differ). Tick ☐ as you buy. Keep every bill.</div>
+
+<div class="warn"><b>Budget:</b> the whole rover must stay under ₹10,000. The V3 list totals ₹9,599, so only <b>≈ ₹400 is spare</b>. Items marked <span class="extra">EXTRA</span> are not in the V3 budget: buy them only if the team agrees, or borrow them.</div>
+<div class="note"><b>Take with you:</b> the battery (to match its plug), one BO motor, one MG90S servo and one wheel, so the shop can check sizes.</div>
+
+<h2>1 · Electronics shop <span>(wires, connectors, power safety, small parts)</span></h2>
+<table>
+<tr><th></th><th>Item</th><th>Exact size / spec to ask for</th><th>Qty</th><th>≈ ₹</th></tr>
+<tr><td class="c">☐</td><td>Jumper wires M–F</td><td class="spec">Dupont, 20 cm</td><td class="q">40</td><td class="p">80</td></tr>
+<tr><td class="c">☐</td><td>Jumper wires M–M</td><td class="spec">Dupont, 20 cm</td><td class="q">20</td><td class="p">40</td></tr>
+<tr><td class="c">☐</td><td>Hook-up wire, red + black</td><td class="spec">22 AWG single-core</td><td class="q">2 m each</td><td class="p">40</td></tr>
+<tr><td class="c">☐</td><td>Power wire, red + black</td><td class="spec">18 AWG multi-strand (battery, drivers, XL4015)</td><td class="q">1 m each</td><td class="p">40</td></tr>
+<tr><td class="c">☐</td><td>Heat-shrink tube</td><td class="spec">3 mm and 6 mm diameter</td><td class="q">1 m each</td><td class="p">30</td></tr>
+<tr><td class="c">☐</td><td>Male header strip</td><td class="spec">1 × 40 pin, 2.54 mm pitch, breakable</td><td class="q">2</td><td class="p">20</td></tr>
+<tr><td class="c">☐</td><td>Female header strip</td><td class="spec">1 × 40 pin, 2.54 mm pitch (socket for the ESP32)</td><td class="q">2</td><td class="p">40</td></tr>
+<tr><td class="c">☐</td><td>Screw terminal</td><td class="spec">2-pin, 5 mm pitch, PCB type</td><td class="q">6</td><td class="p">30</td></tr>
+<tr><td class="c">☐</td><td>Perfboard (dot PCB)</td><td class="spec">10 × 15 cm</td><td class="q">1</td><td class="p">40</td></tr>
+<tr><td class="c">☐</td><td>Fuse holder</td><td class="spec">Inline, glass (5 × 20 mm) or mini-blade</td><td class="q">1</td><td class="p">30</td></tr>
+<tr><td class="c">☐</td><td>Fuse</td><td class="spec">3 A, same type as the holder</td><td class="q">3</td><td class="p">15</td></tr>
+<tr><td class="c">☐</td><td>Power switch</td><td class="spec">KCD1 rocker, 6 A, 2 pins</td><td class="q">1</td><td class="p">20</td></tr>
+<tr><td class="c">☐</td><td>Battery connector</td><td class="spec">Female DC jack with wire leads, <b>matching the battery's DC plug</b> (often 5.5 × 2.1 mm: check at the shop with the battery)</td><td class="q">1</td><td class="p"><span class="extra">EXTRA</span> ≈30</td></tr>
+<tr><td class="c">☐</td><td>Zip ties</td><td class="spec">Small, 100 mm (packet)</td><td class="q">1 pkt</td><td class="p">30</td></tr>
+<tr><td class="c">☐</td><td>Spiral cable wrap</td><td class="spec">6 mm</td><td class="q">1 m</td><td class="p">30</td></tr>
+<tr><td class="c">☐</td><td>Velcro strap</td><td class="spec">About 20–25 cm (holds the battery)</td><td class="q">1</td><td class="p">40</td></tr>
+<tr><td class="c">☐</td><td>Double-sided foam tape</td><td class="spec">Thick, 1–2 mm</td><td class="q">1 roll</td><td class="p">40</td></tr>
+<tr><td class="c">☐</td><td>Nylon standoffs</td><td class="spec">M3 × 10 mm, male–female (under ESP32, drivers, XL4015, IMU)</td><td class="q">12</td><td class="p">60</td></tr>
+<tr><td class="c">☐</td><td>Breadboard</td><td class="spec">830-point, full size (Day 1 bench test)</td><td class="q">2</td><td class="p"><span class="extra">EXTRA</span> ≈200</td></tr>
+</table>
+
+<h2>2 · Resistors, capacitors, encoder discs <span>(Rajiv Electronics, or the same local shop)</span></h2>
+<table>
+<tr><th></th><th>Item</th><th>Exact size / spec to ask for</th><th>Qty</th><th>≈ ₹</th></tr>
+<tr><td class="c">☐</td><td>Encoder disc</td><td class="spec">Slotted disc for a BO motor shaft (5.5 mm Double-D). <b>20 slots</b> (firmware expects 20). Rajiv code E-362</td><td class="q">5 (1 spare)</td><td class="p">89</td></tr>
+<tr><td class="c">☐</td><td>Resistor box</td><td class="spec">Carbon film ¼ W assorted (Rajiv E-818). If buying loose: <b>4 × 1 kΩ</b> (brown-black-red) + <b>4 × 10 kΩ</b> (brown-black-orange)</td><td class="q">1 box</td><td class="p">71</td></tr>
+<tr><td class="c">☐</td><td>Electrolytic capacitor</td><td class="spec">1000 µF, <b>16 V or more</b>, radial, 105 °C</td><td class="q">2</td><td class="p">10</td></tr>
+<tr><td class="c">☐</td><td>Ceramic capacitor</td><td class="spec">0.1 µF, marked "104", 50 V disc</td><td class="q">6</td><td class="p">5</td></tr>
+</table>
+
+<h2>3 · Hardware shop <span>(bolts, nuts, bearings, aluminium)</span></h2>
+<table>
+<tr><th></th><th>Item</th><th>Exact size / spec to ask for</th><th>Qty</th><th>≈ ₹</th></tr>
+<tr><td class="c">☐</td><td>M3 bolts, 10 mm</td><td class="spec">Stainless, pan or socket head (boards to standoffs, general)</td><td class="q">30</td><td class="p">60</td></tr>
+<tr><td class="c">☐</td><td>M3 bolts, 20 mm</td><td class="spec">Stainless</td><td class="q">10</td><td class="p">25</td></tr>
+<tr><td class="c">☐</td><td>M3 bolts, 25 mm</td><td class="spec">Stainless (4 wheel pivots)</td><td class="q">4</td><td class="p">12</td></tr>
+<tr><td class="c">☐</td><td>M3 bolts, 30 mm</td><td class="spec">Stainless, 2 through each BO motor (motor body ≈ 18.8 mm thick, holes Ø 3 mm ≈ 17.5 mm apart). 25 mm also works if 30 is not available.</td><td class="q">8</td><td class="p">24</td></tr>
+<tr><td class="c">☐</td><td>M3 nuts</td><td class="spec">Plain hex</td><td class="q">40</td><td class="p">30</td></tr>
+<tr><td class="c">☐</td><td>M3 nylock nuts</td><td class="spec">Self-locking (every joint that vibrates: motors, pivots)</td><td class="q">15</td><td class="p">30</td></tr>
+<tr><td class="c">☐</td><td>M3 washers</td><td class="spec">Flat</td><td class="q">20</td><td class="p">15</td></tr>
+<tr><td class="c">☐</td><td>Rear pivot set</td><td class="spec">M5 × 40 mm bolt + 1 M5 nylock nut + 2 M5 washers</td><td class="q">1 set</td><td class="p">20</td></tr>
+<tr><td class="c">☐</td><td>Wheel pivot bearing</td><td class="spec"><b>623ZZ</b> = 3 mm bore × 10 mm outside × 4 mm wide</td><td class="q">4</td><td class="p">100</td></tr>
+<tr><td class="c">☐</td><td>Rear pivot bearing</td><td class="spec"><b>625ZZ</b> = 5 mm bore × 16 mm outside × 5 mm wide</td><td class="q">2</td><td class="p">60</td></tr>
+<tr><td class="c">☐</td><td>Aluminium angle</td><td class="spec">20 × 20 × 2 mm, 0.5 m (camera bar 24 cm + post 6 cm + 2 struts)</td><td class="q">0.5 m</td><td class="p">100</td></tr>
+</table>
+<p class="small">If the shop has no 623ZZ/625ZZ: Amazon packs (12 × 623ZZ ≈ ₹299, 2 × 625ZZ ≈ ₹280) cost more, so ask a bearing shop or skate/cycle repair shop first.</p>
+
+<h2>4 · Acrylic / sheet shop <span>(decks, to be laser-cut at college)</span></h2>
+<table>
+<tr><th></th><th>Item</th><th>Exact size / spec to ask for</th><th>Qty</th><th>≈ ₹</th></tr>
+<tr><td class="c">☐</td><td>Deck sheet</td><td class="spec">3 mm acrylic (or 3 mm MDF), at least <b>300 × 300 mm</b> each. <b>Not metal</b> (blocks Wi-Fi).</td><td class="q">2</td><td class="p">250</td></tr>
+</table>
+
+<h2>5 · Print shop</h2>
+<table>
+<tr><th></th><th>Item</th><th>Exact size / spec to ask for</th><th>Qty</th><th>≈ ₹</th></tr>
+<tr><td class="c">☐</td><td>Calibration board</td><td class="spec">Print the PDF from START.bat menu 7 at <b>100 % scale</b> (A4 or A3), mounted flat on stiff board (foam board / MDF)</td><td class="q">1</td><td class="p">100</td></tr>
+</table>
+
+<h2>6 · Optional (only if the team agrees) <span>(saves some 3D printing)</span></h2>
+<table>
+<tr><th></th><th>Item</th><th>Spec</th><th>Qty</th><th>≈ ₹</th></tr>
+<tr><td class="c">☐</td><td>BO motor mounting clamp</td><td class="spec">Mild steel, 27 × 22.5 mm, 1 mm thick, 3 mm holes (Robu "Mounting Clamp for BO Motor", pack of 5)</td><td class="q">1 pack</td><td class="p"><span class="extra">EXTRA</span></td></tr>
+<tr><td class="c">☐</td><td>MG90S servo bracket</td><td class="spec">Must fit MG90S: 22.8 × 12.4 mm body, 32.1 mm over tabs, tab holes ≈ 27.8 mm apart</td><td class="q">4</td><td class="p"><span class="extra">EXTRA</span></td></tr>
+</table>
+
+<h2>Not from local shops (for reference)</h2>
+<p class="small"><b>3D prints at college:</b> 4 servo housings, 4 steering forks, 2 front risers, rear rocking beam, rear pivot block (CAD still to be made). <b>Cameras:</b> decision pending (see Vishwa_Rover_Camera_Requirements.md). <b>Tools:</b> borrow multimeter, soldering iron + solder, wire stripper, small screwdrivers, drill with 3 mm and 5 mm bits, hacksaw, hot-glue gun.</p>
+
+<h2>Key sizes to remember</h2>
+<table class="small">
+<tr><th>Part</th><th>Size</th></tr>
+<tr><td>Wheel layout</td><td>Wheel centres on a 180 × 180 mm square · steering circle ≈ 70 mm radius per wheel · deck ≈ 135 mm high</td></tr>
+<tr><td>65 mm wheel</td><td>65 mm Ø × 27–28 mm wide · hub hole Double-D 5.4 / 3.5 mm</td></tr>
+<tr><td>BO motor</td><td>≈ 70 × 22.5 × 18.8 mm · shaft 5.5 mm Double-D, 8.5 mm each side · 2 × Ø 3 mm holes ≈ 17.5 mm apart</td></tr>
+<tr><td>MG90S servo</td><td>22.8 × 12.4 × 28.4 mm body · 32.5 mm tall with shaft · 32.1 mm over tabs · tab holes ≈ 27.8 mm apart</td></tr>
+<tr><td>LM393 speed sensor</td><td>32 × 14 mm board · 5 mm slot · 1 × M3 hole</td></tr>
+</table>
+<p class="small">Full sources: 03_Component Selection/Part_Dimensions.md. Robu order (battery, ESP32, motors, servos etc.) is already done.</p>
+</body>
+</html>
