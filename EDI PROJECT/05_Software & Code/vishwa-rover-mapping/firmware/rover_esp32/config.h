@@ -11,12 +11,15 @@
 
 // ---------- Chassis: 4-wheel drive + 4-wheel steering ----------
 // Four identical wheel modules at the corners of a square. Each module =
-// 1 dual-shaft 100 RPM BO motor (3-12 V, plastic gears) + 1 MG90S steering servo
-// + 1 LM393 slot encoder (disc on the motor's rear shaft).
+// 1 dual-shaft 100 RPM BO motor (3-12 V, 0.35 kg.cm, 5.5 mm Double-D shaft) + 1 MG90S steering servo
+// + 1 LM393 slot encoder (5 mm slot; disc on the motor's rear shaft).
+// Part sizes and sources: 03_Component Selection/Part_Dimensions.md
 // Wheel order everywhere in the code: 0 = FL, 1 = FR, 2 = RL, 3 = RR.
-#define WHEELBASE_M       0.180f // front axle to rear axle (wheel centres) - MEASURE
-#define TRACK_WIDTH_M     0.180f // left wheel centre to right wheel centre - MEASURE
-#define WHEEL_DIAMETER_M  0.065f // MEASURE your wheel
+#define WHEELBASE_M       0.180f // front axle to rear axle (wheel centres) - design value, MEASURE on the built rover
+#define TRACK_WIDTH_M     0.180f // left wheel centre to right wheel centre - design value, MEASURE on the built rover
+#define WHEEL_DIAMETER_M  0.065f // Robu 65 mm wheel (65 x 27-28 mm). Fine-tune with the roll test:
+                                 // roll 10 turns on a tape, diameter = distance / 10 / 3.1416
+// Top speed at 100 RPM: 100 x 3.1416 x 0.065 / 60 = ~0.34 m/s (no load; less on the floor)
 
 // ---------- 2x DRV8833 motor drivers (2 pins per motor, both PWM) ----------
 // DRV 1 drives the front pair, DRV 2 the rear pair. Their SLP/EEP pin is tied HIGH.
@@ -37,7 +40,8 @@
 #define MOTOR_MAX_PWM   255   // full duty: the 3-12 V BO motors take the whole 2S battery (8.4 V max).
                               // Set back to 180 (~6 V) if you ever fit 3-6 V TT motors instead.
 
-// ---------- 4x MG90S steering servos (powered from the 6 V UBEC) ----------
+// ---------- 4x MG90S steering servos (powered from the XL4015 set to 6.0 V) ----------
+// MG90S: 4.8-6.6 V, 1.8-2.2 kg.cm, 0.1 s / 60 deg, 13.4 g.
 // GPIO 5 and 15 are boot-strapping pins: fine for servo signals (servos don't pull them),
 // but the wheels may twitch once at power-on.
 #define PIN_SERVO_FL      5
@@ -68,7 +72,8 @@
 #define PIN_ENC_FR        35
 #define PIN_ENC_RL        39
 #define PIN_ENC_RR        23
-#define ENC_PULSES_PER_REV 20    // slots in the encoder disc - COUNT YOURS
+#define ENC_PULSES_PER_REV 20    // slots in the encoder disc (common 20-slot disc) - COUNT YOURS
+                                 // 20 slots on a 65 mm wheel = ~1.02 cm travelled per pulse
 #define ENC_DEBOUNCE_US   2000   // ignore pulses closer than this (noise)
 
 // ---------- MPU6050 gyro (Member 5) ----------
