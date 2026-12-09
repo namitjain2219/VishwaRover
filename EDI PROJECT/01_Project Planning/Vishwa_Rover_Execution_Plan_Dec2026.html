@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vishwa Rover – Execution Plan v2</title>
+<style>
+@page { size: A4 landscape; margin: 10mm; }
+* { box-sizing: border-box; }
+body { font-family: "Segoe UI", Arial, sans-serif; color: #1b2733; font-size: 9.2pt; line-height: 1.4; margin: 0; }
+h1 { font-size: 19pt; margin: 0; }
+h2 { font-size: 13.5pt; margin: 18px 0 6px; padding-bottom: 3px; border-bottom: 2.5px solid #1b2733; break-after: avoid; }
+h3 { font-size: 11pt; margin: 12px 0 4px; break-after: avoid; }
+.sub { color: #5c677d; margin: 2px 0 8px; }
+p { margin: 4px 0; }
+table { border-collapse: collapse; width: 100%; margin: 4px 0 8px; font-size: 8.5pt; }
+th, td { border: 1px solid #ced4da; padding: 3px 5px; text-align: left; vertical-align: top; }
+th { background: #f1f3f5; }
+tr { break-inside: avoid; }
+.pb { break-before: page; }
+.s { font-weight: 700; white-space: nowrap; }
+.done { color: #2b8a3e; } .prog { color: #1971c2; } .pend { color: #868e96; } .ver { color: #e67700; }
+.box { border-left: 4px solid #1971c2; background: #e7f5ff; padding: 5px 10px; margin: 6px 0; break-inside: avoid; }
+.ok { border-left: 4px solid #2f9e44; background: #ebfbee; padding: 5px 10px; margin: 6px 0; break-inside: avoid; }
+code { font-family: Consolas, monospace; font-size: 8.3pt; background: #f1f3f5; padding: 0 3px; }
+ul, ol { margin: 3px 0; padding-left: 18px; }
+.lanes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 6px 0; }
+.lane { border: 1.5px solid #adb5bd; border-radius: 6px; padding: 5px 7px; background: #f8f9fa; font-size: 8.3pt; }
+.lane b { display: block; margin-bottom: 3px; }
+.small { font-size: 8.2pt; color: #495057; }
+</style>
+</head>
+<body>
+
+<h1>Vishwa Rover · Progress audit and five-member execution plan (v2)</h1>
+<div class="sub">Updated 9 Dec 2026 for Group 04 (CS-F). Execution window 10–30 Dec 2026. v2 changes (updated): no 3D printing, wheel modules made locally from MDF + aluminium; all coding to Namit (M4); M1's work shared with Navneet (M2); no guide-approval step; laptop-dependent autonomy and return home allowed; Robu parts received and checked; camera choice still open (phones vs cameras).</div>
+
+<table>
+<tr><th>Member</th><th>Name</th><th>Owns</th></tr>
+<tr><td><b>M1</b></td><td>Mahesh Navle</td><td>Mechanical: measurements, cutting drawings, MDF + aluminium wheel modules (no 3D printing), chassis assembly, sensor mounting, backup video</td></tr>
+<tr><td><b>M2</b></td><td>Navneet Garg</td><td>Electronics + power, procurement lead (all buying), plus M1's shared work: decks and camera bar</td></tr>
+<tr><td><b>M3</b></td><td>Tejal Narkhede</td><td>Cameras + stereo testing (set-up, calibration, depth accuracy, recordings), test course, validation, report, demo script</td></tr>
+<tr><td><b>M4</b></td><td>Namit Jain</td><td><b>All coding</b>: firmware code, capture, mapping pipeline, autonomous exploring, return home, dashboard, integration</td></tr>
+<tr><td><b>M5</b></td><td>Viraj Nandanwar</td><td>Sensors + rover testing: ultrasonic, gyro, encoders, safety tests, motion calibration, autonomy floor tests, validation runs</td></tr>
+</table>
+
+<h2>1 · Executive summary</h2>
+<p><b>The project:</b> a 4-wheel-drive, 4-wheel-steering rover (4 BO motors + 4 MG90S servos, ESP32 controller) with two Wi-Fi cameras (or two phones) streaming to the laptop. The laptop does all heavy processing: stop-and-shoot stereo, the 3D map + 2D floor-plan grid, autonomous exploring and return home, and the dashboard. For now the rover <b>depends on the laptop link</b> for map-based autonomy; the ESP32 keeps the ultrasonic safety stop and its breadcrumb return home as the fallback if the link drops.</p>
+<p><b>Where it stands on 9 Dec:</b> software written and tested in simulation; firmware compiled and running on the real ESP32; <b>Robu.in parts received and checked</b>; local and Rajiv parts not yet bought; cameras not chosen; steering-module drawings not started; no real-world map or motion test yet.</p>
+<p><b>Bottlenecks:</b> (1) choosing and getting 2 cameras/phones by 12–13 Dec, (2) making the 4 steering modules from MDF + aluminium by 15 Dec, (3) Namit's coding load (dashboard + laptop autonomy + real-data mapping in 2 weeks).</p>
+<div class="box"><b>Is 10–30 Dec realistic?</b> Yes for the demo goals: assembled rover, safety stop, real 3D map + floor plan, laptop-driven autonomous exploring, return home to a recorded point, dashboard, measured accuracy. Conditions: 2 phones (or cameras) in hand by <b>12 Dec</b>, steering-module parts cut and drilled by <b>15 Dec</b>, and the dashboard + autonomy coding started on <b>12 Dec</b> against the simulator (no hardware needed). Change detection and other extras are optional after 24 Dec.</div>
+
+<h2>Camera question: do phones work for 3D mapping?</h2>
+<p><b>Yes. Two phones streaming straight to the laptop over Wi-Fi work for our 3D mapping</b>, with conditions. Our pipeline already reads phone streams (IP Webcam over HTTP, tested 8–9 Dec at 1080p, ~30 fps). Stereo depth needs <b>two</b> views a fixed, known distance apart, so <b>one phone is not enough</b>.</p>
+<table>
+<tr><th style="width:22%">Condition</th><th>Why it matters</th><th style="width:32%">How</th></tr>
+<tr><td><b>Two phones</b>, ideally the same model</td><td>Same model = same lens and resolution, easier calibration and better depth. Two different models can still be calibrated, but depth is usually worse.</td><td>Borrow 2 identical phones if possible</td></tr>
+<tr><td><b>Focus and exposure locked</b></td><td>Autofocus moves the lens and breaks the calibration</td><td>IP Webcam: focus fixed / infinity, exposure lock, same resolution on both</td></tr>
+<tr><td><b>Stabilisation off</b>; avoid phones with OIS</td><td>Stabilisation shifts and crops the image</td><td>Turn off video stabilisation; prefer phones without OIS</td></tr>
+<tr><td><b>Same lens</b> every time</td><td>Phones switch between wide / main / zoom lenses</td><td>Lock the main (1×) camera</td></tr>
+<tr><td><b>Rigid side-by-side mount</b>, 10–20 cm apart</td><td>If one phone moves after calibration, the map is wrong</td><td>Clamp both to the camera bar; never remove them between calibration and mapping</td></tr>
+<tr><td><b>Same Wi-Fi</b> as the laptop, screen on</td><td>IP Webcam stops when the phone sleeps or switches app; a 100.x address = mobile data, unreachable</td><td>Phone hotspot or own router; addresses start 192.168. or 10.</td></tr>
+<tr><td>Battery for ≥ 60 min</td><td>Streaming drains the battery</td><td>Charge fully; optional USB cable from the 5 V rail</td></tr>
+</table>
+<p><b>Phones vs buying Wi-Fi cameras:</b> phones cost ₹0 if borrowed and usually give sharper images than a ₹1,700 Tapo C100, so maps can be as good or better. Their weak points: autofocus and stabilisation must be locked, they're heavier, and they must stay on the rover for the whole project. <b>Recommendation:</b> start with 2 borrowed phones on 12–13 Dec so calibration isn't blocked; keep evaluating cameras (fixed lens, RTSP, pair + power ≤ ≈ ₹3,700) in parallel, and switch only if a camera pair is in hand and passes the requirements-file tests before 16 Dec.</p>
+
+<h3>The map we build (fits our parts and goals)</h3>
+<table>
+<tr><th>Layer</th><th>What it is</th><th>Used for</th><th>Built from</th></tr>
+<tr><td>3D map</td><td>Coloured point cloud + mesh of the room (1–2 cm voxels)</td><td>Showing the room, measuring objects, accuracy numbers</td><td>Stop-and-shoot stereo pairs processed on the laptop; RTAB-Map or our Open3D TSDF, whichever measures better</td></tr>
+<tr><td>2D floor-plan grid</td><td>Top view, 5 cm cells: free / blocked / unknown</td><td>Autonomous exploring (drive to the nearest free-unknown edge) and return home (A* path to the recorded home cell)</td><td>Projected from the 3D map + ultrasonic readings</td></tr>
+<tr><td>Rover pose</td><td>x, y, heading from encoders + gyro, corrected by the map</td><td>Placing every stop in the map; return home</td><td>ESP32 odometry + visual odometry / ICP on the laptop</td></tr>
+</table>
+<p class="small">Why it fits: the two cameras/phones aren't synchronised, so we stop before each capture; the laptop has the processing power (no onboard computer); BO motors + encoders give a rough pose that the map corrects; the 2D grid is small enough for live navigation decisions on the laptop.</p>
+
+<h2 class="pb">2 · Actual progress audit (9 Dec 2026)</h2>
+<p class="small">Status: <span class="done s">Completed</span> verified · <span class="prog s">In Progress</span> · <span class="pend s">Pending</span> · <span class="ver s">Needs Verification</span> (written or claimed, not proven on hardware).</p>
+<table>
+<tr><th style="width:12%">Category</th><th style="width:9%">Status</th><th style="width:27%">Work completed (evidence)</th><th style="width:27%">Remaining work</th><th style="width:15%">Dependencies</th><th>Priority</th></tr>
+<tr><td>Research and literature review</td><td class="done s">Completed</td><td>25-paper review matrix, research roadmap, paper explainers</td><td>Cite results in the report</td><td>–</td><td>Low</td></tr>
+<tr><td>Architecture and planning</td><td class="done s">Completed</td><td>Design docs, 4WD+4WS chassis design, mapping design note, roadmap, wiring reference; v2 decisions recorded here</td><td>Only the camera choice</td><td>–</td><td>High</td></tr>
+<tr><td>Hardware and sourcing</td><td class="prog s">In Progress</td><td><b>Robu.in order received and checked</b></td><td>Rajiv items, local electronics + hardware + acrylic, phones or cameras, MDF + aluminium for the modules and decks</td><td>Camera choice; drawings</td><td>Critical</td></tr>
+<tr><td>Cameras and wireless</td><td class="prog s">In Progress</td><td>Requirements spec; pipeline proven with one phone (IP Webcam, 1080p ~30 fps)</td><td>2 phones or 2 cameras; network; lock settings; sync test</td><td>Choice on 10 Dec</td><td>Critical</td></tr>
+<tr><td>Electronics and controller</td><td class="prog s">In Progress</td><td>ESP32 + CP210x driver; firmware compiled and running (9 Dec, boot + telemetry verified); Day-1 guide; wiring reference</td><td>Bench build (power, ultrasonic, gyro, motors, drivers, servos, encoders); power board; rover harness</td><td>Local parts, discs</td><td>Critical</td></tr>
+<tr><td>Mechanical assembly</td><td class="pend s">Pending</td><td>Body guide, part dimensions, wheel and horn diagrams</td><td>Measure; cutting drawings; cut + drill MDF and aluminium parts; decks; assemble; camera bar; sensor mounts</td><td>Local carpenter / hardware shop, drill</td><td>Critical</td></tr>
+<tr><td>Software development</td><td class="done s">Completed (sim)</td><td>Firmware, control station, capture, calibration, depth, mapping (both engines), floor plan, evaluate. Tests pass; simulated room mapped 8 Dec.</td><td>Live dashboard; laptop exploring + map-based return home; replay; fixes on real data</td><td>Streams for live testing</td><td>Critical</td></tr>
+<tr><td>Stereo vision and depth</td><td class="ver s">Needs Verification</td><td>Tested on synthetic / simulated images only</td><td>Real calibration and depth accuracy</td><td>2 cameras + rigid bar</td><td>Critical</td></tr>
+<tr><td>3D reconstruction and mapping</td><td class="ver s">Needs Verification</td><td>Works on the simulated room</td><td>Real runs; pick engine; 2D grid for navigation</td><td>Calibration</td><td>Critical</td></tr>
+<tr><td>Autonomous navigation</td><td class="ver s">Needs Verification</td><td>ESP32 spin-scan explorer written; offline frontier finder written</td><td>Laptop-driven exploring on the live grid; floor tests</td><td>Mapping, rover</td><td>Critical</td></tr>
+<tr><td>Return to position</td><td class="ver s">Needs Verification</td><td>ESP32 breadcrumb return written; offline A* written</td><td>Laptop A* return to the recorded home; ≤ 30 cm test</td><td>Mapping, odometry</td><td>Critical</td></tr>
+<tr><td>Dashboard and visualisation</td><td class="prog s">In Progress</td><td>Control station, map viewer, floor-plan PNG, measuring tool</td><td>One live window: camera + depth + map + telemetry + mode buttons</td><td>Streams</td><td>High</td></tr>
+<tr><td>Testing and debugging</td><td class="prog s">In Progress</td><td>Unit tests, simulated runs, ESP32 boot test</td><td>Bench, floor, motion, autonomy, validation tests</td><td>Hardware</td><td>Critical</td></tr>
+<tr><td>Demo and documentation</td><td class="pend s">Pending</td><td>Day-1, wiring, body guides; code explainer</td><td>Acceptance spec, report, demo script, backup video, rehearsals</td><td>Results</td><td>High</td></tr>
+</table>
+<h3>Still unresolved</h3>
+<ol>
+<li><b>Phones or cameras</b>: Tejal, decide 10 Dec; 2 phones in hand by 12 Dec.</li>
+<li><b>Default mapping engine</b> (RTAB-Map or our Open3D): Namit, by measurement on 22 Dec.</li>
+<li><b>Local parts already bought on 9 Dec?</b> Navneet records receipts on 10 Dec so nothing is bought twice.</li>
+<li><b>Processing laptop</b>: work moves to a new laptop; Namit sets it up on 10 Dec (setup prompt from 9 Dec).</li>
+</ol>
+
+<h2>3 · What is actually left to do</h2>
+<table>
+<tr><th style="width:14%">Area</th><th>Remaining</th></tr>
+<tr><td>Procurement</td><td>Rajiv items · local electronics + hardware + acrylic · phones (borrow) or cameras · phone clamps · MDF sheet + aluminium angle/strip + BO motor clamps · decks cut locally · tracker</td></tr>
+<tr><td>Mechanical</td><td>Measure · 1:1 cutting drawings of the module parts · deck drawing · cut + drill (MDF, aluminium) · assemble 4 wheel modules, rear axle, decks · camera bar · sensor mounts</td></tr>
+<tr><td>Electronics</td><td>Bench build · power board · rover harness · battery monitor · sync LED · endurance test</td></tr>
+<tr><td>Coding</td><td>New-laptop setup · phone capture · live dashboard · laptop exploring · map-based return home · real-data mapping + engine choice · replay · integration + code freeze · firmware builds</td></tr>
+<tr><td>Vision testing</td><td>Phones/cameras set-up · sync test · calibration · depth accuracy · recordings</td></tr>
+<tr><td>Rover testing</td><td>Sensors · bench safety · floor safety · motion calibration · autonomy + return-home floor tests · validation runs</td></tr>
+<tr><td>Delivery</td><td>Acceptance spec · test course · checkpoints · metrics · report · demo script · backup video · rehearsals</td></tr>
+<tr><td>Optional (after 24 Dec)</td><td>Change detection · ArUco home marker · phone view of the dashboard</td></tr>
+</table>
+
+<h2 class="pb">4 · Five-member responsibility distribution</h2>
+<table>
+<tr><th style="width:14%">Member</th><th>Responsibility</th><th style="width:16%">Load (≈ h, 3 weeks)</th></tr>
+<tr><td><b>M1 Mahesh</b></td><td>Wheel modules and chassis: measure, draw, cut and drill MDF/aluminium parts, assemble, mount sensors; backup video</td><td>≈ 45 h</td></tr>
+<tr><td><b>M2 Navneet</b></td><td>All buying + tracker; all power/motor/servo electronics; decks and camera bar (shared from M1)</td><td>≈ 55 h</td></tr>
+<tr><td><b>M3 Tejal</b></td><td>Phones/cameras through depth accuracy and recordings; test course; checkpoints; validation; report; demo script</td><td>≈ 55 h</td></tr>
+<tr><td><b>M4 Namit</b></td><td>All code: new laptop, phone capture, dashboard, laptop exploring + return home, real-data mapping, integration, firmware builds</td><td>≈ 70 h (heaviest, by choice)</td></tr>
+<tr><td><b>M5 Viraj</b></td><td>Sensors and every rover test: bench, floor safety, motion calibration, autonomy floor tests, validation runs</td><td>≈ 50 h</td></tr>
+</table>
+<div class="box"><b>Code ownership rule:</b> only Namit commits code, including <code>config.h</code> and <code>config.yaml</code>. Viraj and Tejal run the tools and tests and post the measured values (wheel diameter, turn gains, depth settings…) in the tracker; Namit commits them the same day.</div>
+<h3>Paired tasks (one primary owner, one supporter)</h3>
+<table>
+<tr><th>Task</th><th>Primary delivers</th><th>Supporter contributes</th></tr>
+<tr><td>M2-9 Camera bar + phone mount</td><td>Navneet: rigid bar unit, clamps, measured baseline</td><td>Tejal: fixes phones/cameras, checks aim and level in the preview</td></tr>
+<tr><td>M2-7 Rover wiring harness</td><td>Navneet: all wiring on the chassis</td><td>Mahesh: routing points, zip-tie anchors, steering loops on the forks</td></tr>
+<tr><td>M1-5 Sensor mounting</td><td>Mahesh: brackets and fixing</td><td>Viraj: checks readings after mounting</td></tr>
+<tr><td>M5-6 Autonomy floor tests</td><td>Viraj: runs and measures every test, owns the results</td><td>Namit: fixes code between runs</td></tr>
+</table>
+
+<h2>M1 · Mahesh Navle · Wheel modules and chassis</h2>
+<p><b>Done when:</b> the rover stands on 4 wheels, every wheel steers ±90° without touching anything, and the sensors can't move when shaken.</p>
+<table>
+<tr><th style="width:5%">ID</th><th style="width:28%">Task and how</th><th style="width:19%">Output</th><th style="width:12%">Needs</th><th style="width:9%">Depends on</th><th style="width:6%">Prio</th><th style="width:7%">Deadline</th><th>Verified by</th></tr>
+<tr><td>M1-1</td><td>Measure the real motor (body, shaft height, holes, hole depth), servo tab holes, chosen horn, sensor slot depth; wheel roll test (10 turns).</td><td>Blanks filled in <code>Part_Dimensions.md</code>; wheel diameter to Namit</td><td>Calipers, tape</td><td>–</td><td>Critical</td><td>10 Dec</td><td>No <code>____</code> left in the file</td></tr>
+<tr><td>M1-2</td><td>Module design for local materials, as 1:1 drawings: <b>fork</b> = piece of 25 × 25 × 3 mm aluminium angle (stiff, takes the load) with the BO motor held by a steel BO-motor clamp and the LM393 bolted beside the encoder disc; <b>servo housing</b> = 6 mm MDF plate with a 23 × 12.5 mm cut-out, MG90S fixed by its tabs (M2 screws, holes ≈ 27.8 mm apart); <b>pivot</b> = 623ZZ bearing pressed into a 10 mm hole + M3 bolt; <b>front risers + rear pivot block</b> = stacked 6 mm MDF glued and screwed (2 × 625ZZ in the block); <b>rear rocking beam</b> = 20 × 3 mm aluminium flat strip. Steering axis through the tyre centre; 180 × 180 mm wheel square; 70 mm steering circle clear. Send module hole positions to Navneet for the decks.</td><td>Dimensioned 1:1 drawings (print at 100 % and stick on the material as cutting templates) in <code>04_Design &amp; Architecture/Drawings/</code></td><td>Paper + ruler, or any CAD tool</td><td>M1-1</td><td>Critical</td><td>12 Dec</td><td>One trial fork + housing made from scrap fits the motor, servo and bearing</td></tr>
+<tr><td>M1-3</td><td>Cut and drill the full set + 1 spare fork and housing: MDF parts at a local carpenter / hardware shop (or jigsaw + drill), aluminium with a hacksaw, file and drill (3 mm and 10 mm bits); press in bearings; seal MDF edges with a coat of paint or varnish (MDF swells if damp).</td><td>Cut and drilled set</td><td>MDF, aluminium, drill, hacksaw, files</td><td>M1-2, M2-2</td><td>Critical</td><td>15 Dec</td><td>Each module turns ±90° by hand, no wobble</td></tr>
+<tr><td>M1-4</td><td>Assemble 4 wheel modules, decks on 40 mm standoffs, rocking rear axle; nylocks on every vibrating joint.</td><td>Rolling chassis</td><td>Bolts, bearings (M2-8)</td><td>M1-3, M2-6, M2-8</td><td>Critical</td><td>17 Dec</td><td>Wheels steer ±90°; rear beam rocks ≈ 15 mm; deck ≈ 135 mm</td></tr>
+<tr><td>M1-5</td><td><b>With Viraj.</b> Mount HC-SR04 (front centre, 10–15 cm), MPU-6050 (bolted flat, centre), LM393 + discs on each fork.</td><td>Sensors fixed</td><td>Brackets, M3 bolts</td><td>M1-4</td><td>High</td><td>18 Dec</td><td>Shaking moves nothing; readings unchanged</td></tr>
+<tr><td>M1-6</td><td>Film the backup demo video (full demo script) and take report photos.</td><td>Video ≤ 5 min + photos</td><td>Phone, tripod</td><td>Checkpoint 3</td><td>High</td><td>28 Dec</td><td>Video shows every demo step</td></tr>
+</table>
+
+<h2 class="pb">M2 · Navneet Garg · Electronics, procurement, decks and camera bar</h2>
+<p><b>Done when:</b> everything is bought once, the rover runs 30 minutes without an ESP32 reset, and the decks and camera bar are fitted.</p>
+<table>
+<tr><th style="width:5%">ID</th><th style="width:28%">Task and how</th><th style="width:19%">Output</th><th style="width:12%">Needs</th><th style="width:9%">Depends on</th><th style="width:6%">Prio</th><th style="width:7%">Deadline</th><th>Verified by</th></tr>
+<tr><td>M2-1</td><td>Procurement tracker: V3 list + Owner / Ordered / Received / Paid / Receipt. Mark the Robu rows received. Post status in the group every evening until all parts are in.</td><td><code>03_Component Selection/Procurement_Tracker.xlsx</code></td><td>V3 xlsx</td><td>–</td><td>Critical</td><td>10 Dec</td><td>Every §6 item has a row and a buyer</td></tr>
+<tr><td>M2-2</td><td>Buy everything still missing: local electronics; Rajiv items (discs × 5, resistors, caps, 220 Ω, bright LED); hardware (bolts, nylocks, M5 set, 623ZZ × 4, 625ZZ × 2, aluminium angle 20 × 20 × 2 for the camera bar); module + deck materials (6 mm MDF sheet, 25 × 25 × 3 aluminium angle, 20 × 3 aluminium strip, 5 BO motor clamps, wood glue); phone clamps. Check 9 Dec receipts first.</td><td>All parts in hand</td><td>Local_Shopping_List.pdf; battery taken along to match the plug</td><td>M2-1</td><td>Critical</td><td>11 Dec</td><td>Tracker rows "received"</td></tr>
+<tr><td>M2-3</td><td>Bench power (Day-1 C0, C2): solder headers, fuse, switch, bars, XL4015 at 6.0 V, UBEC 5 V. Charge the battery.</td><td>Bench power</td><td>Iron, multimeter</td><td>M2-2</td><td>Critical</td><td>11 Dec</td><td>6.0 V / 5.0 V; no beep between + bar and GND</td></tr>
+<tr><td>M2-4</td><td>Bench motors + drivers + servos (Day-1 C5–C7).</td><td>Wheels and servos respond</td><td>Control station</td><td>M2-3, M5-1</td><td>Critical</td><td>13 Dec</td><td>W/S/A/D/J/K correct; 6 V rail ≥ 5.7 V</td></tr>
+<tr><td>M2-5</td><td>Deck drawing at 1:1 (≈ 300 × 300 mm, 6 mm MDF; holes for standoffs, modules, boards, camera post) using Mahesh's module hole positions.</td><td>1:1 deck drawing / template</td><td>Paper or CAD tool</td><td>M1-2</td><td>High</td><td>12 Dec</td><td>Paper print-out matches the board standoffs</td></tr>
+<tr><td>M2-6</td><td>Cut and drill the 2 MDF decks at the same carpenter / hardware shop as Mahesh's parts (or jigsaw + drill); seal the edges.</td><td>2 decks</td><td>Local carpenter / hardware shop, drill</td><td>M2-5, M2-2</td><td>High</td><td>14 Dec</td><td>Everything bolts on without drilling</td></tr>
+<tr><td>M2-7</td><td><b>With Mahesh.</b> Power board (perfboard: fuse in, terminals, bulk caps, ECHO + battery dividers) and rover harness: drivers, servos, ESP32 on UBEC VIN, battery monitor GPIO 36, sync LED GPIO 2, steering loops, labels.</td><td>Wired rover</td><td>Wiring reference PDF</td><td>M1-4, M2-4</td><td>Critical</td><td>18 Dec</td><td>52-wire list ticked with the continuity beep</td></tr>
+<tr><td>M2-8</td><td>Hand the mechanical parts (bolts, bearings, standoffs) to Mahesh; keep the tool kit ready.</td><td>Parts handed over</td><td>–</td><td>M2-2</td><td>High</td><td>12 Dec</td><td>Mahesh confirms</td></tr>
+<tr><td>M2-9</td><td><b>With Tejal.</b> Camera bar: 240 mm aluminium angle + post + 2 struts; rigid clamps for 2 phones (or cameras) 10–20 cm apart; one unit that sits on a stand for calibration and bolts onto the rover unchanged.</td><td>Rigid bar unit + measured baseline</td><td>Aluminium angle, drill, clamps</td><td>M2-2, M3-1</td><td>Critical</td><td>13 Dec</td><td>Pushing a phone doesn't move it; baseline in the tracker</td></tr>
+<tr><td>M2-10</td><td>Endurance test: 30 min driving + steering on the floor, logging battery and 6 V rail.</td><td>Test log</td><td>Multimeter</td><td>M2-7</td><td>High</td><td>19 Dec</td><td>No ESP32 reset; nothing hot</td></tr>
+</table>
+
+<h2 class="pb">M3 · Tejal Narkhede · Cameras, stereo testing, validation and report</h2>
+<p><b>Done when:</b> calibration and depth meet their numbers, every validation run is evaluated, and the report and demo script are ready.</p>
+<table>
+<tr><th style="width:5%">ID</th><th style="width:28%">Task and how</th><th style="width:19%">Output</th><th style="width:12%">Needs</th><th style="width:9%">Depends on</th><th style="width:6%">Prio</th><th style="width:7%">Deadline</th><th>Verified by</th></tr>
+<tr><td>M3-1</td><td>Phones vs cameras: borrow 2 phones (same model if possible, no OIS); compare with any camera pair against <code>Vishwa_Rover_Camera_Requirements.md</code>; decide.</td><td>Decision note; 2 phones in hand</td><td>Requirements file</td><td>–</td><td>Critical</td><td>Decide 10 Dec; phones 12 Dec</td><td>Both phones pass tests 1, 5 and 7 of the requirements file</td></tr>
+<tr><td>M3-2</td><td>Acceptance-test spec: each goal (3D map accuracy, exploring, return home, dashboard, safety) → test → threshold (ROADMAP 13.3) → who runs it.</td><td><code>06_Progress Documentation/Acceptance_Test_Spec.md</code></td><td>Roadmap</td><td>–</td><td>High</td><td>12 Dec</td><td>Every goal has a numbered test</td></tr>
+<tr><td>M3-3</td><td>Phone set-up: same Wi-Fi as the laptop, fixed addresses, focus + exposure locked, stabilisation off, same resolution; both streams in START menu 4.</td><td>Both streams on the laptop</td><td>IP Webcam app</td><td>M3-1</td><td>Critical</td><td>13 Dec</td><td>10 min, both streams, no freeze</td></tr>
+<tr><td>M3-4</td><td>LED sync test (menu 5).</td><td><code>camera_timing.yaml</code></td><td>ESP32 + sync LED</td><td>M3-3</td><td>High</td><td>14 Dec</td><td>Delay + sync error recorded</td></tr>
+<tr><td>M3-5</td><td>Stereo calibration: board at 100 %, 30 pairs (menu 8), calibrate, rectification check.</td><td><code>stereo_params.yml</code> + report</td><td>Bar unit (M2-9)</td><td>M2-9, M3-3</td><td>Critical</td><td>15 Dec</td><td>&lt; 0.5 px; baseline ± 3 mm; rows ± 1 px</td></tr>
+<tr><td>M3-6</td><td>Depth tuning on real pairs (menu 11, press S) and accuracy test: box at 1.0 / 1.5 / 2.0 / 3.0 m, 5 pairs each, raw / CLAHE / CLAHE+WLS. Post the chosen settings for Namit.</td><td>Accuracy table + settings</td><td>Tape, box</td><td>M3-5</td><td>Critical</td><td>17 Dec</td><td>≤ 2 % error at ≤ 3 m</td></tr>
+<tr><td>M3-7</td><td>Recordings: first stop-and-shoot run (rover, or the bar on a trolley if the rover isn't ready), then 5 runs on the course for the engine comparison.</td><td>6 run folders</td><td><code>record_run.py</code></td><td>M3-5; rover or trolley</td><td>Critical</td><td>20 Dec</td><td>Folders complete, no blurred frames</td></tr>
+<tr><td>M3-8</td><td>Test course 3 × 3 m: 3 boxes of known size, plain wall, glass/mirror, tape marks, home mark; measure + photograph (ground truth).</td><td>Course + ground-truth sheet</td><td>Tape, boxes</td><td>–</td><td>High</td><td>19 Dec</td><td>Sheet in the repo</td></tr>
+<tr><td>M3-9</td><td>Checkpoints 1–3: collect each owner's evidence (test tables, photos) against the acceptance spec; list failures with owner + new date.</td><td>3 checkpoint notes</td><td>Acceptance spec</td><td>M3-2</td><td>High</td><td>15, 19, 24 Dec</td><td>Notes posted; every failure has an owner</td></tr>
+<tr><td>M3-10</td><td>Validation evaluation: 20 runs vs thresholds using <code>mapping/evaluate.py</code> + ground truth.</td><td>Metrics table + charts</td><td>Namit's final maps</td><td>M4-9</td><td>Critical</td><td>27 Dec</td><td>Every ROADMAP 13.3 metric has a value</td></tr>
+<tr><td>M3-11</td><td>Final report (inputs from everyone by 26 Dec).</td><td>Report PDF</td><td>–</td><td>M3-10</td><td>High</td><td>28 Dec</td><td>Numbers match the metrics table</td></tr>
+<tr><td>M3-12</td><td>Demo script (5 min), 2 rehearsals, final issue list.</td><td>Script + issue list</td><td>–</td><td>M3-11</td><td>High</td><td>30 Dec</td><td>2 full rehearsals done</td></tr>
+</table>
+
+<h2>M4 · Namit Jain · All coding and integration</h2>
+<p><b>Done when:</b> one dashboard runs the whole demo (live view, map building, autonomous exploring, return home to the recorded point) and every code change is committed and frozen.</p>
+<table>
+<tr><th style="width:5%">ID</th><th style="width:28%">Task and how</th><th style="width:19%">Output</th><th style="width:12%">Needs</th><th style="width:9%">Depends on</th><th style="width:6%">Prio</th><th style="width:7%">Deadline</th><th>Verified by</th></tr>
+<tr><td>M4-1</td><td>New processing laptop: clone, Python 3.11 + requirements, RTAB-Map, arduino-cli + ESP32 core, CP210x driver; tests + simulated run.</td><td>Working laptop</td><td>Setup prompt</td><td>–</td><td>Critical</td><td>10 Dec</td><td>Tests pass; firmware compiles; sim map opens</td></tr>
+<tr><td>M4-2</td><td>Firmware builds for each bench stage (ultrasonic only → gyro + encoders on) and commit every value Viraj measures.</td><td>Uploaded builds; commits</td><td>arduino-cli</td><td>M4-1</td><td>Critical</td><td>11–24 Dec</td><td>Boot banner shows the expected sensors</td></tr>
+<tr><td>M4-3</td><td>Phone capture: two HTTP sources, reconnect, fixed resolution, timestamps; check <code>record_run.py</code> with the phones.</td><td>Capture works with 2 phones</td><td>Phones</td><td>M3-3</td><td>Critical</td><td>13 Dec</td><td>10-stop record with real streams</td></tr>
+<tr><td>M4-4</td><td>Live dashboard: left camera + depth + growing 3D map / 2D grid + telemetry (battery, Wi-Fi, mode, safety) + buttons (set home, explore, go home, E-stop). One process owns the rover link. Build on the simulator first.</td><td><code>dashboard/</code> + START.bat entry</td><td>Existing modules</td><td>–</td><td>Critical</td><td>21 Dec</td><td>10 min live on the rover, no freeze</td></tr>
+<tr><td>M4-5</td><td>Laptop autonomous exploring: after each stop, update the 2D grid, choose the nearest free-unknown frontier, drive there in stop-and-shoot steps; depth "blocked columns" for obstacles; the ESP32 ultrasonic stop stays the last safety layer.</td><td>Explore mode in the dashboard</td><td>Simulator, grid</td><td>M4-4</td><td>Critical</td><td>22 Dec</td><td>Simulated room ≥ 80 % explored without collision</td></tr>
+<tr><td>M4-6</td><td>Return home: record home (pose + grid cell), A* path on the grid, follow it; if the link drops, the ESP32 breadcrumb return takes over.</td><td>Go-home mode</td><td>Grid, A*</td><td>M4-5</td><td>Critical</td><td>22 Dec</td><td>Simulator ≤ 10 cm; link-drop fallback works</td></tr>
+<tr><td>M4-7</td><td>Real-data mapping: run RTAB-Map and Open3D on Tejal's 5 runs; compare room size, wall straightness, drift, time; set the default; tune.</td><td>Comparison table + default in <code>config.yaml</code></td><td><code>build_map</code>, <code>evaluate</code></td><td>M3-7, M3-8</td><td>Critical</td><td>22 Dec</td><td>Table filled for both engines</td></tr>
+<tr><td>M4-8</td><td>Integration + code freeze: everything runs from the dashboard; tag the release; upload the final firmware.</td><td>Git tag + uploaded board</td><td>–</td><td>M4-4 to M4-7, M5-5</td><td>Critical</td><td>24 Dec</td><td>Demo runs from one window</td></tr>
+<tr><td>M4-9</td><td>Final maps for every validation run (mesh, floor plan, measurements, trust colours).</td><td>Results folders</td><td>Default engine</td><td>M5-7</td><td>High</td><td>26 Dec</td><td>All 20 runs processed</td></tr>
+<tr><td>M4-10</td><td>Replay tool (play back a recorded run in the dashboard). Optional after it: change detection, ArUco home.</td><td>Replay mode</td><td>Run folders</td><td>M4-4</td><td>Medium</td><td>27 Dec</td><td>A validation run replays</td></tr>
+</table>
+
+<h2 class="pb">M5 · Viraj Nandanwar · Sensors and rover testing</h2>
+<p><b>Done when:</b> every safety, motion and autonomy test is measured on the real rover and the 20 validation runs are recorded.</p>
+<table>
+<tr><th style="width:5%">ID</th><th style="width:28%">Task and how</th><th style="width:19%">Output</th><th style="width:12%">Needs</th><th style="width:9%">Depends on</th><th style="width:6%">Prio</th><th style="width:7%">Deadline</th><th>Verified by</th></tr>
+<tr><td>M5-1</td><td>Pin-map check (<code>config.h</code> vs wiring reference) + ultrasonic with divider (Day-1 C3).</td><td>Signed pin table; ultrasonic rows</td><td>3 × 1 kΩ, tape</td><td>M2-3</td><td>Critical</td><td>11 Dec</td><td>± 2 cm at 20–150 cm; FAULT within 0.3 s</td></tr>
+<tr><td>M5-2</td><td>Gyro (C4) + speed sensors (C8) + discs; count slots; ask Namit for the sensors-on build.</td><td>gyro OK, encoders ON</td><td>Discs</td><td>M2-2, M2-4</td><td>Critical</td><td>13 Dec</td><td>Left turn raises heading; drift &lt; 1°/min; pulses counted</td></tr>
+<tr><td>M5-3</td><td>Bench safety tests 2.1–2.6 and Wi-Fi mode 2.10.</td><td>Bench table</td><td>Control station</td><td>M5-2</td><td>Critical</td><td>14 Dec</td><td>All rows pass</td></tr>
+<tr><td>M5-4</td><td>Floor safety 2.7–2.9 on the assembled rover.</td><td>Floor table</td><td>Wall, tape</td><td>M2-7, M1-5</td><td>Critical</td><td>19 Dec</td><td>Stop gap ≥ 10 cm in 15/15</td></tr>
+<tr><td>M5-5</td><td>Motion calibration 3.1–3.6 (distance, gyro, min PWM, turns, straight, square); post values for Namit.</td><td>Results table</td><td>Tape, floor</td><td>M5-4</td><td>Critical</td><td>21 Dec</td><td>2 m ± 2 cm; 90° ± 3°; square gap ≤ 24 cm</td></tr>
+<tr><td>M5-6</td><td><b>With Namit.</b> Autonomy floor tests on the course: laptop exploring (5 runs) and return home to the recorded point (5 runs, plus 2 with the link pulled for the ESP32 fallback).</td><td>Autonomy results table</td><td>Course (M3-8)</td><td>M4-5, M4-6, M5-5</td><td>Critical</td><td>23 Dec</td><td>No collisions; ≥ 60 % coverage; home ≤ 30 cm in 5/5</td></tr>
+<tr><td>M5-7</td><td>Validation run matrix: 5 runs × bright/dim × manual/autonomous, all recorded; run log to Tejal and Namit.</td><td>20 runs + log</td><td>Course, frozen release</td><td>M4-8</td><td>Critical</td><td>26 Dec</td><td>20 runs listed with folder names</td></tr>
+</table>
+
+<h2 class="pb">6 · Component procurement (buyer: Navneet unless stated)</h2>
+<p class="small">Robu.in items received and checked. Prices are estimates; check live pages. V3 budget headroom ≈ ₹400 before cameras; borrowed phones save the camera money. MDF + aluminium modules (≈ ₹650 incl. clamps and cutting) replace the ₹400 of 3D prints and the separate deck sheets in the V3 list, so the net change is small.</p>
+<table>
+<tr><th>Component</th><th>Spec</th><th>Why</th><th>Qty</th><th>≈ ₹</th><th>Vendors</th><th>Availability</th><th>Alternatives</th><th>Need</th></tr>
+<tr><td>Stereo pair (Tejal)</td><td>2 phones, same model if possible, no OIS, focus/exposure lockable; <i>or</i> 2 fixed-lens Wi-Fi cameras with RTSP</td><td>3D mapping</td><td>2</td><td>₹0 borrowed / ≈ 3,400–4,000 cameras</td><td>Borrow · Flipkart, Amazon.in, BigBasket</td><td>Phones now; cameras 2–4 days</td><td>Tapo C100 pair</td><td>Essential</td></tr>
+<tr><td>Phone clamps</td><td>Rigid phone clamp with a ¼" or M5 screw</td><td>Hold the phones on the bar</td><td>2</td><td>≈ 200–400</td><td>Local mobile shop, Amazon.in</td><td>Same day</td><td>Clamp made from aluminium angle + rubber pad</td><td>Essential if phones</td></tr>
+<tr><td>Camera power (Tejal)</td><td>MT3608 + pigtails if the camera adapter is 9 V</td><td>Power from the battery</td><td>2 + 2</td><td>170</td><td>Robu.in, Electronify India, local</td><td>Same day local</td><td>5 V UBEC if 5 V cameras</td><td>Only if cameras</td></tr>
+<tr><td>Encoder discs</td><td>20-slot, 5.5 mm Double-D (Rajiv E-362)</td><td>Odometry</td><td>5</td><td>89</td><td>Rajiv Electronics, Robu.in</td><td>Local / 2–3 days</td><td>Discs from Robu.in</td><td>Essential</td></tr>
+<tr><td>Resistors, capacitors, LED</td><td>Resistor box (or 4 × 1 kΩ, 4 × 10 kΩ, 220 Ω); 1000 µF ≥ 16 V × 2; 0.1 µF × 6; bright LED × 2</td><td>Dividers, noise, sync LED</td><td>–</td><td>≈ 95</td><td>Rajiv, local</td><td>Same day</td><td>–</td><td>Essential</td></tr>
+<tr><td>Wiring + connectors</td><td>Shopping list §1: jumpers, 18/22 AWG, heat-shrink, headers, terminals, perfboard, fuse + holder, switch, battery DC jack, ties, wrap, Velcro, nylon standoffs</td><td>All wiring</td><td>see list</td><td>≈ 600</td><td>Local, Robu.in, Electronify India</td><td>Same day</td><td>–</td><td>Essential</td></tr>
+<tr><td>Breadboards</td><td>830-point</td><td>Bench build</td><td>2</td><td>200</td><td>Local / lab</td><td>Same day</td><td>Borrow</td><td>Optional</td></tr>
+<tr><td>Fasteners + bearings</td><td>M3 × 10/20/25/30, nuts, nylocks, washers, M5 × 40 set; 623ZZ × 4, 625ZZ × 2</td><td>Assembly, pivots</td><td>see list</td><td>≈ 380</td><td>Hardware / bearing shop; Amazon.in</td><td>Same day / 2–4 days</td><td>–</td><td>Essential</td></tr>
+<tr><td>Camera-bar aluminium</td><td>20 × 20 × 2 mm angle, 0.5 m</td><td>Camera bar</td><td>–</td><td>100</td><td>Hardware + acrylic shop</td><td>Same day</td><td>MDF</td><td>Essential</td></tr>
+<tr><td>Module materials (Navneet buys, Mahesh uses)</td><td>6 mm MDF sheet ≈ 600 × 600 mm (decks + housings + risers + pivot block); aluminium angle 25 × 25 × 3 mm, 0.5 m (forks); aluminium flat strip 20 × 3 mm, 0.5 m (rear beam); wood glue; paint/varnish for MDF edges</td><td>Steering modules, decks</td><td>1 set</td><td>≈ 450</td><td>Local hardware / plywood shop</td><td>Same day</td><td>3 mm acrylic for decks; plywood instead of MDF</td><td>Essential</td></tr><tr><td>BO motor clamps</td><td>Steel clamp for BO motor, 27 × 22.5 mm, 3 mm holes</td><td>Hold each motor in its fork</td><td>5 (1 spare)</td><td>≈ 100</td><td>Local robotics/electronics shop, Robu.in (pack of 5)</td><td>Same day local / 3–5 days</td><td>Two M3 bolts through the motor's own holes</td><td>Essential</td></tr><tr><td>Cutting service</td><td>Straight cuts + holes in MDF to the 1:1 drawings</td><td>Clean, square parts fast</td><td>–</td><td>≈ 100–200</td><td>Local carpenter / hardware shop</td><td>Same day</td><td>Jigsaw + drill ourselves</td><td>Recommended</td></tr>
+<tr><td>Calibration board (Tejal)</td><td>Menu 7 PDF at 100 %, on stiff board</td><td>Calibration</td><td>1</td><td>100</td><td>Print shop</td><td>Same day</td><td>–</td><td>Essential</td></tr>
+<tr><td>Brass standoffs</td><td>M3 × 40 mm M–F, 12</td><td>Deck spacing</td><td>1 pack</td><td>299</td><td>Robu.in (check the box first)</td><td>3–5 days</td><td>Threaded rod + nuts</td><td>Essential</td></tr>
+</table>
+
+<h2>7 · Dependencies and parallel work</h2>
+<div class="lanes">
+<div class="lane"><b>10–12 Dec</b>Namit: new laptop, dashboard starts · Mahesh: measure → 1:1 drawings · Navneet: tracker, buy, bench power, decks DXF · Tejal: phones, acceptance spec · Viraj: ultrasonic</div>
+<div class="lane"><b>13–15 Dec</b>Navneet: motors/servos, bar, decks · Viraj: gyro/encoders → bench safety · Tejal: streams → sync → calibration · Namit: phone capture, dashboard · Mahesh: cutting + drilling · <b>Checkpoint 1 (15 Dec)</b></div>
+<div class="lane"><b>16–19 Dec</b>Mahesh: assembly → sensors · Navneet: harness → endurance · Tejal: depth, course, recordings · Viraj: floor safety · Namit: dashboard, exploring · <b>Checkpoint 2 (19 Dec)</b></div>
+<div class="lane"><b>20–24 Dec</b>Viraj: motion calibration → autonomy tests · Namit: exploring + return home on the rover, engine choice, freeze · <b>Checkpoint 3 (24 Dec)</b></div>
+<div class="lane"><b>25–30 Dec</b>Viraj: validation runs → Namit: final maps → Tejal: metrics → report → rehearsals · Mahesh: backup video · <b>Demo ready 30 Dec</b></div>
+</div>
+<p class="small"><b>No unnecessary waiting:</b> Namit codes the dashboard, exploring and return home against the simulator before the rover exists; Tejal records on a trolley if assembly slips; Mahesh's fabrication and Navneet's electronics run side by side.</p>
+
+<h2 class="pb">8 · Date-wise schedule</h2>
+<h3>First week, day by day</h3>
+<table>
+<tr><th style="width:8%">Day</th><th>Mahesh (M1)</th><th>Navneet (M2)</th><th>Tejal (M3)</th><th>Namit (M4)</th><th>Viraj (M5)</th></tr>
+<tr><td class="s">Thu 10</td><td>M1-1 measure</td><td>M2-1 tracker · start buying</td><td>M3-1 phones decision</td><td>M4-1 new laptop</td><td>Read Day-1 C3, C4, C8; prepare test sheets</td></tr>
+<tr><td class="s">Fri 11</td><td>M1-2 drawings</td><td>M2-2 buy all · M2-3 bench power</td><td>M3-2 acceptance spec</td><td>M4-2 ultrasonic build</td><td>M5-1 pins + ultrasonic</td></tr>
+<tr><td class="s">Sat 12</td><td>M1-2 drawings done, trial fork from scrap</td><td>M2-5 decks DXF · M2-8 parts to Mahesh</td><td>M3-2 done · phones in hand · print board</td><td>M4-4 dashboard (simulator)</td><td>Bench test prep</td></tr>
+<tr><td class="s">Sun 13</td><td>M1-3 cutting at the shop</td><td>M2-4 motors/servos · M2-9 bar</td><td>M3-3 streams</td><td>M4-3 phone capture · sensors build</td><td>M5-2 gyro/encoders</td></tr>
+<tr><td class="s">Mon 14</td><td>M1-3 drilling, bearings</td><td>M2-6 cut decks</td><td>M3-4 sync test</td><td>M4-4 dashboard</td><td>M5-3 bench safety</td></tr>
+<tr><td class="s">Tue 15</td><td>M1-3 set done</td><td>Start power board (M2-7)</td><td>M3-5 calibration · Checkpoint 1</td><td>M4-4 dashboard</td><td>Fix checkpoint findings</td></tr>
+<tr><td class="s">Wed 16</td><td>M1-4 assembly</td><td>Power board</td><td>M3-6 depth tuning</td><td>M4-5 exploring (simulator)</td><td>Plan M1-5 with Mahesh</td></tr>
+</table>
+<h3>Milestones</h3>
+<table>
+<tr><th style="width:10%">Date</th><th>Milestone</th></tr>
+<tr><td class="s">11 Dec</td><td>Everything bought; new laptop ready</td></tr>
+<tr><td class="s">13 Dec</td><td>Bench electronics complete; both phone streams on the laptop</td></tr>
+<tr><td class="s">15 Dec</td><td>Checkpoint 1: bench safety, calibration, module parts ready</td></tr>
+<tr><td class="s">18 Dec</td><td>Rover assembled + wired; depth accuracy known</td></tr>
+<tr><td class="s">19 Dec</td><td>Checkpoint 2: floor safety, endurance, recordings, course</td></tr>
+<tr><td class="s">22 Dec</td><td>Exploring + return home working; engine chosen</td></tr>
+<tr><td class="s">24 Dec</td><td>Checkpoint 3: autonomy results, dashboard, code freeze</td></tr>
+<tr><td class="s">26 Dec</td><td>20 validation runs recorded and mapped</td></tr>
+<tr><td class="s">28 Dec</td><td>Metrics, report, backup video</td></tr>
+<tr><td class="s">30 Dec</td><td>Two rehearsals; demo ready</td></tr>
+</table>
+
+<h2 class="pb">9 · Master tracker</h2>
+<table>
+<tr><th>ID</th><th>Task</th><th>Owner</th><th>Support</th><th>Start</th><th>Deadline</th><th>Depends on</th><th>Status</th><th>Deliverable</th></tr>
+<tr><td>–</td><td>Robu.in order received and checked</td><td>Navneet</td><td>–</td><td>8 Dec</td><td>9 Dec</td><td>–</td><td>Completed</td><td>Checked parts</td></tr>
+<tr><td>–</td><td>ESP32 first upload (A5)</td><td>Namit</td><td>–</td><td>9 Dec</td><td>9 Dec</td><td>–</td><td>Completed</td><td>Boot + telemetry verified</td></tr>
+<tr><td>M1-1</td><td>Measure parts</td><td>Mahesh</td><td>–</td><td>10 Dec</td><td>10 Dec</td><td>–</td><td>Not Started</td><td>Part_Dimensions.md</td></tr>
+<tr><td>M2-1</td><td>Procurement tracker</td><td>Navneet</td><td>–</td><td>10 Dec</td><td>10 Dec</td><td>–</td><td>Not Started</td><td>Tracker xlsx</td></tr>
+<tr><td>M3-1</td><td>Phones vs cameras</td><td>Tejal</td><td>–</td><td>10 Dec</td><td>12 Dec</td><td>–</td><td>In Progress</td><td>Decision + 2 phones</td></tr>
+<tr><td>M4-1</td><td>New laptop setup</td><td>Namit</td><td>–</td><td>10 Dec</td><td>10 Dec</td><td>–</td><td>Not Started</td><td>Working laptop</td></tr>
+<tr><td>M2-2</td><td>Buy remaining parts</td><td>Navneet</td><td>–</td><td>10 Dec</td><td>11 Dec</td><td>M2-1</td><td>Not Started</td><td>Parts received</td></tr>
+<tr><td>M2-3</td><td>Bench power</td><td>Navneet</td><td>–</td><td>11 Dec</td><td>11 Dec</td><td>M2-2</td><td>Not Started</td><td>Measured rails</td></tr>
+<tr><td>M5-1</td><td>Pins + ultrasonic</td><td>Viraj</td><td>–</td><td>11 Dec</td><td>11 Dec</td><td>M2-3</td><td>Not Started</td><td>Test rows</td></tr>
+<tr><td>M1-2</td><td>1:1 module drawings</td><td>Mahesh</td><td>–</td><td>11 Dec</td><td>12 Dec</td><td>M1-1</td><td>Not Started</td><td>Drawings / templates</td></tr>
+<tr><td>M3-2</td><td>Acceptance spec</td><td>Tejal</td><td>–</td><td>11 Dec</td><td>12 Dec</td><td>–</td><td>Not Started</td><td>Spec .md</td></tr>
+<tr><td>M4-2</td><td>Firmware builds + value commits</td><td>Namit</td><td>–</td><td>11 Dec</td><td>24 Dec</td><td>M4-1</td><td>Not Started</td><td>Commits</td></tr>
+<tr><td>M2-5</td><td>Deck drawing</td><td>Navneet</td><td>–</td><td>12 Dec</td><td>12 Dec</td><td>M1-2</td><td>Not Started</td><td>1:1 template</td></tr>
+<tr><td>M2-8</td><td>Mechanical parts handover</td><td>Navneet</td><td>–</td><td>12 Dec</td><td>12 Dec</td><td>M2-2</td><td>Not Started</td><td>Parts with Mahesh</td></tr>
+<tr><td>M4-4</td><td>Live dashboard</td><td>Namit</td><td>–</td><td>12 Dec</td><td>21 Dec</td><td>–</td><td>Not Started</td><td>dashboard/</td></tr>
+<tr><td>M1-3</td><td>Cut + drill MDF/aluminium parts</td><td>Mahesh</td><td>–</td><td>13 Dec</td><td>15 Dec</td><td>M1-2, M2-2</td><td>Not Started</td><td>Module parts</td></tr>
+<tr><td>M2-4</td><td>Bench motors/servos</td><td>Navneet</td><td>–</td><td>13 Dec</td><td>13 Dec</td><td>M2-3, M5-1</td><td>Not Started</td><td>Bench drive</td></tr>
+<tr><td>M2-9</td><td>Camera bar unit</td><td>Navneet</td><td>Tejal</td><td>13 Dec</td><td>13 Dec</td><td>M2-2, M3-1</td><td>Not Started</td><td>Bar + baseline</td></tr>
+<tr><td>M3-3</td><td>Phone streams</td><td>Tejal</td><td>–</td><td>13 Dec</td><td>13 Dec</td><td>M3-1</td><td>Not Started</td><td>2 streams</td></tr>
+<tr><td>M4-3</td><td>Phone capture</td><td>Namit</td><td>–</td><td>13 Dec</td><td>13 Dec</td><td>M3-3</td><td>Not Started</td><td>Capture with 2 phones</td></tr>
+<tr><td>M5-2</td><td>Gyro + encoders</td><td>Viraj</td><td>–</td><td>13 Dec</td><td>13 Dec</td><td>M2-2, M2-4</td><td>Not Started</td><td>Sensors ON</td></tr>
+<tr><td>M2-6</td><td>Cut MDF decks</td><td>Navneet</td><td>–</td><td>14 Dec</td><td>14 Dec</td><td>M2-5</td><td>Not Started</td><td>2 decks</td></tr>
+<tr><td>M3-4</td><td>Sync test</td><td>Tejal</td><td>–</td><td>14 Dec</td><td>14 Dec</td><td>M3-3</td><td>Not Started</td><td>camera_timing.yaml</td></tr>
+<tr><td>M5-3</td><td>Bench safety</td><td>Viraj</td><td>–</td><td>14 Dec</td><td>14 Dec</td><td>M5-2</td><td>Not Started</td><td>Bench table</td></tr>
+<tr><td>M3-5</td><td>Stereo calibration</td><td>Tejal</td><td>–</td><td>15 Dec</td><td>15 Dec</td><td>M2-9, M3-3</td><td>Not Started</td><td>stereo_params.yml</td></tr>
+<tr><td>M3-9</td><td>Checkpoints 1–3</td><td>Tejal</td><td>–</td><td>15 Dec</td><td>24 Dec</td><td>M3-2</td><td>Not Started</td><td>3 notes</td></tr>
+<tr><td>M2-7</td><td>Power board + rover harness</td><td>Navneet</td><td>Mahesh</td><td>15 Dec</td><td>18 Dec</td><td>M1-4, M2-4</td><td>Not Started</td><td>Wired rover</td></tr>
+<tr><td>M1-4</td><td>Chassis assembly</td><td>Mahesh</td><td>–</td><td>16 Dec</td><td>17 Dec</td><td>M1-3, M2-6, M2-8</td><td>Not Started</td><td>Rolling chassis</td></tr>
+<tr><td>M3-6</td><td>Depth tuning + accuracy</td><td>Tejal</td><td>–</td><td>16 Dec</td><td>17 Dec</td><td>M3-5</td><td>Not Started</td><td>Accuracy table</td></tr>
+<tr><td>M4-5</td><td>Laptop exploring</td><td>Namit</td><td>–</td><td>16 Dec</td><td>22 Dec</td><td>M4-4</td><td>Not Started</td><td>Explore mode</td></tr>
+<tr><td>M1-5</td><td>Sensor mounting</td><td>Mahesh</td><td>Viraj</td><td>18 Dec</td><td>18 Dec</td><td>M1-4</td><td>Not Started</td><td>Sensors fixed</td></tr>
+<tr><td>M3-8</td><td>Test course + ground truth</td><td>Tejal</td><td>–</td><td>18 Dec</td><td>19 Dec</td><td>–</td><td>Not Started</td><td>Ground-truth sheet</td></tr>
+<tr><td>M3-7</td><td>Recordings (6 runs)</td><td>Tejal</td><td>–</td><td>18 Dec</td><td>20 Dec</td><td>M3-5</td><td>Not Started</td><td>Run folders</td></tr>
+<tr><td>M2-10</td><td>Endurance test</td><td>Navneet</td><td>–</td><td>19 Dec</td><td>19 Dec</td><td>M2-7</td><td>Not Started</td><td>Test log</td></tr>
+<tr><td>M5-4</td><td>Floor safety</td><td>Viraj</td><td>–</td><td>19 Dec</td><td>19 Dec</td><td>M2-7, M1-5</td><td>Not Started</td><td>Floor table</td></tr>
+<tr><td>M4-6</td><td>Return home</td><td>Namit</td><td>–</td><td>19 Dec</td><td>22 Dec</td><td>M4-5</td><td>Not Started</td><td>Go-home mode</td></tr>
+<tr><td>M4-7</td><td>Real-data mapping + engine choice</td><td>Namit</td><td>–</td><td>19 Dec</td><td>22 Dec</td><td>M3-7, M3-8</td><td>Not Started</td><td>Comparison table</td></tr>
+<tr><td>M5-5</td><td>Motion calibration</td><td>Viraj</td><td>–</td><td>20 Dec</td><td>21 Dec</td><td>M5-4</td><td>Not Started</td><td>Results table</td></tr>
+<tr><td>M5-6</td><td>Autonomy floor tests</td><td>Viraj</td><td>Namit</td><td>22 Dec</td><td>23 Dec</td><td>M4-5, M4-6, M5-5</td><td>Not Started</td><td>Autonomy table</td></tr>
+<tr><td>M4-8</td><td>Integration + code freeze</td><td>Namit</td><td>–</td><td>23 Dec</td><td>24 Dec</td><td>M4-4 to M4-7</td><td>Not Started</td><td>Git tag</td></tr>
+<tr><td>M5-7</td><td>Validation runs (20)</td><td>Viraj</td><td>–</td><td>25 Dec</td><td>26 Dec</td><td>M4-8</td><td>Not Started</td><td>Runs + log</td></tr>
+<tr><td>M4-9</td><td>Final maps</td><td>Namit</td><td>–</td><td>25 Dec</td><td>26 Dec</td><td>M5-7</td><td>Not Started</td><td>Results folders</td></tr>
+<tr><td>M3-10</td><td>Validation evaluation</td><td>Tejal</td><td>–</td><td>26 Dec</td><td>27 Dec</td><td>M4-9</td><td>Not Started</td><td>Metrics table</td></tr>
+<tr><td>M4-10</td><td>Replay tool (+ optional extras)</td><td>Namit</td><td>–</td><td>25 Dec</td><td>27 Dec</td><td>M4-4</td><td>Not Started</td><td>Replay mode</td></tr>
+<tr><td>M1-6</td><td>Backup video + photos</td><td>Mahesh</td><td>–</td><td>27 Dec</td><td>28 Dec</td><td>Checkpoint 3</td><td>Not Started</td><td>Video</td></tr>
+<tr><td>M3-11</td><td>Final report</td><td>Tejal</td><td>–</td><td>26 Dec</td><td>28 Dec</td><td>M3-10</td><td>Not Started</td><td>Report PDF</td></tr>
+<tr><td>M3-12</td><td>Demo script + rehearsals</td><td>Tejal</td><td>–</td><td>28 Dec</td><td>30 Dec</td><td>M3-11</td><td>Not Started</td><td>Script + issue list</td></tr>
+</table>
+
+<h2>10 · Completion criteria</h2>
+<table>
+<tr><th style="width:16%">Area</th><th>Accepted when</th></tr>
+<tr><td>Procurement</td><td>Every item bought once, with a receipt; total ≤ ₹10,000</td></tr>
+<tr><td>Bench electronics</td><td>6.0 V / 5.0 V rails; Day-1 C9 passes; no ESP32 reset when motors start</td></tr>
+<tr><td>Mechanical</td><td>Wheels steer ±90°, rear axle rocks, sensors and bar don't move when shaken</td></tr>
+<tr><td>Camera connectivity</td><td>Both streams on the laptop over Wi-Fi for 10 min; focus/exposure locked; delay measured</td></tr>
+<tr><td>Calibration / depth</td><td>&lt; 0.5 px, baseline ± 3 mm; depth ≤ 2 % at 1–3 m</td></tr>
+<tr><td>3D map</td><td>Room dimension error ≤ 3–5 cm; walls straight within 2 cm over 3 m; no doubled walls</td></tr>
+<tr><td>Safety</td><td>Stop gap ≥ 10 cm in 100 % of runs; FAULT ≤ 0.3 s; watchdog stop ≤ 0.5 s</td></tr>
+<tr><td>Motion</td><td>2 m ± 2 cm; 90° ± 3°; square end gap ≤ 3 %</td></tr>
+<tr><td>Autonomous exploring</td><td>No collisions; ≥ 60 % (target 80 %) of the course mapped</td></tr>
+<tr><td>Return home</td><td>≤ 30 cm from the recorded point in 5/5 runs; the ESP32 fallback brings it back when the link is pulled</td></tr>
+<tr><td>Dashboard</td><td>Camera, depth, map, telemetry and mode buttons in one window, 10 min live</td></tr>
+<tr><td>Documentation</td><td>Report numbers = metrics table; demo rehearsed twice; backup video complete</td></tr>
+</table>
+
+<h2>11 · Risks and backups</h2>
+<table>
+<tr><th>#</th><th>Risk</th><th>Prob.</th><th>Impact</th><th>Prevention</th><th>Backup</th><th>Owner</th></tr>
+<tr><td>R1</td><td>No two matching phones, or their focus can't be locked</td><td>Medium</td><td>Critical</td><td>Check focus lock + stabilisation off on 10 Dec before choosing</td><td>Two different phones calibrated separately; or a Tapo C100 pair</td><td>Tejal</td></tr>
+<tr><td>R2</td><td>Making the 4WS modules slips, or MDF parts are not stiff enough</td><td>Medium</td><td>Critical</td><td>Trial fork on 12 Dec; aluminium (not MDF) for the load-carrying forks; spares</td><td>Ready-made MG90S servo brackets + BO motor clamps on aluminium plates; trolley recordings meanwhile</td><td>Mahesh</td></tr>
+<tr><td>R3</td><td>Coding overload (one coder)</td><td>High</td><td>High</td><td>Simulator-first from 12 Dec; priority order: dashboard → exploring → return home → replay</td><td>Run exploring / return home from the control station if the dashboard is late</td><td>Namit</td></tr>
+<tr><td>R4</td><td>Wi-Fi drops (college network already cut downloads)</td><td>Medium</td><td>High</td><td>Own router or phone hotspot just for the rover</td><td>ESP32 breadcrumb return when the link drops; offline mapping</td><td>Tejal</td></tr>
+<tr><td>R5</td><td>Calibration breaks (a phone moved)</td><td>Medium</td><td>High</td><td>Rigid clamps; never remove the phones; 5-min recalibration check</td><td>Recalibrate (≈ 1 h)</td><td>Tejal</td></tr>
+<tr><td>R6</td><td>Depth poor on plain walls / dim light</td><td>Medium</td><td>High</td><td>Light the course; texture on walls during tests</td><td>Mark unknown; ultrasonic cross-check</td><td>Tejal</td></tr>
+<tr><td>R7</td><td>Map drift</td><td>Medium</td><td>High</td><td>Motion calibration first; overlapping stops (30 cm, 30°)</td><td>RTAB-Map loop closure; shorter runs</td><td>Namit</td></tr>
+<tr><td>R8</td><td>Exploring collides / return home misses</td><td>Medium</td><td>High</td><td>Floor safety first; ultrasonic stop always on</td><td>Lower speed; shorter home path</td><td>Viraj</td></tr>
+<tr><td>R9</td><td>Electrical damage</td><td>Medium</td><td>Critical</td><td>Day-1 safety rules; measure rails first; fuse</td><td>Spare part from Robu (2–4 days)</td><td>Navneet</td></tr>
+<tr><td>R10</td><td>Not enough debugging time</td><td>High</td><td>High</td><td>Checkpoints every 4–5 days; extras only after 24 Dec</td><td>Backup video + saved maps</td><td>Tejal</td></tr>
+</table>
+
+<h2>12 · Demo checklist</h2>
+<table>
+<tr><th style="width:3%"></th><th>Item</th><th style="width:20%">Owner</th><th style="width:9%">By</th></tr>
+<tr><td>☐</td><td>All parts in, tracker closed</td><td>Navneet</td><td>12 Dec</td></tr>
+<tr><td>☐</td><td>Calibration + depth accuracy passed</td><td>Tejal</td><td>17 Dec</td></tr>
+<tr><td>☐</td><td>Rover assembled, wired, endurance passed</td><td>Mahesh / Navneet</td><td>19 Dec</td></tr>
+<tr><td>☐</td><td>Safety stop and motion calibration passed</td><td>Viraj</td><td>21 Dec</td></tr>
+<tr><td>☐</td><td>Exploring + return home on the course</td><td>Viraj (tests) / Namit (code)</td><td>23 Dec</td></tr>
+<tr><td>☐</td><td>Dashboard + code freeze</td><td>Namit</td><td>24 Dec</td></tr>
+<tr><td>☐</td><td>3D map + floor plan with a tape-checked measurement</td><td>Namit</td><td>26 Dec</td></tr>
+<tr><td>☐</td><td>Metrics table, report, backup video</td><td>Tejal / Mahesh</td><td>28 Dec</td></tr>
+<tr><td>☐</td><td>Two rehearsals; battery and phones charged; spare fuse</td><td>Tejal</td><td>30 Dec</td></tr>
+</table>
+<div class="ok"><b>Demo order (5 min):</b> safety stop live → manual drive (spin, crab) → set home → autonomous exploring builds the map on the dashboard → go home → 3D map + floor plan → measure a box in the map and check it with a tape.</div>
+<p class="small"><b>Assumptions:</b> final deadline 30 Dec · a local carpenter / hardware shop can cut MDF to our drawings on 13–14 Dec (no 3D printing used) · two phones can be borrowed for the whole project · exploring and map-based return home need the laptop link (the ESP32 keeps the safety stop and the breadcrumb fallback).</p>
+</body>
+</html>

@@ -2,7 +2,7 @@
 
 **Owner:** ____________________ (body, outer body, all hardware connections, component procurement)
 **Project:** Vishwa Rover, EDI Group 04
-**Last updated:** 7 Dec 2026
+**Last updated:** 9 Dec 2026 (no 3D printing: MDF + aluminium)
 **Source files this guide follows:**
 - `03_Component Selection/Vishwa_Rover_Components_List_V3.xlsx` (the shopping list, with links)
 - `03_Component Selection/Vishwa_Rover_Chassis_Design.html` (drawings, power budget, design checks)
@@ -24,7 +24,7 @@ You build the physical rover: buy every part, build the frame (lower deck, upper
 | **4-wheel drive + 4-wheel steering** (Option B) | 4 BO motors + 4 MG90S servos, one of each per wheel. |
 | **ESP32 only** drives the rover; all heavy processing on the laptop | No Raspberry Pi / onboard computer. |
 | **Wireless cameras only** (2 × Tapo C110 over Wi-Fi/RTSP) | No USB webcams, no ESP32-CAM. |
-| Body must **not be metal around the cameras/ESP32** | Metal blocks Wi-Fi. Decks are acrylic or MDF; only the camera bar is aluminium. |
+| Body must **not be metal around the cameras/ESP32** | Metal blocks Wi-Fi. Decks and housings are MDF; aluminium only for the forks, rear beam and camera bar, all away from the ESP32 and the camera antennas. |
 
 ---
 
@@ -38,8 +38,8 @@ Order in this sequence so the long-lead items arrive first. Prices are from 4–
 | 2 | **Rajiv Electronics** | 4–5 encoder discs, resistor box, 2 × 1000 µF, 6 × 0.1 µF (#14–17) | ₹156 |
 | 3 | **Flipkart / BigBasket** | 2 × Tapo C110 (#18). **Both must be the same hardware version.** | ₹3,198 |
 | 4 | **Local electronics shop** | Jumpers, 22/18 AWG wire, heat-shrink, headers, screw terminals, perfboard, fuse holder + 3 A fuses, rocker switch, zip ties, spiral wrap (#21–34) | ₹485 |
-| 5 | **Hardware / acrylic shop** | Acrylic/MDF decks, aluminium angle, 623ZZ + 625ZZ bearings, M5 pivot set, M3 bolts/nuts/nylocks/washers, nylon standoffs (#35–47) | ₹786 |
-| 6 | **College workshop** | 3D prints: 4 servo housings, 4 forks, 2 risers, rear beam, pivot block (#48–52) | ₹400 (≈₹0 if college prints free) |
+| 5 | **Hardware / plywood shop** | 6 mm MDF sheet (decks + module parts), aluminium angle 20 × 20 × 2 (camera bar) and 25 × 25 × 3 (forks), 20 × 3 aluminium strip (rear beam), 623ZZ + 625ZZ bearings, M5 pivot set, M3 bolts/nuts/nylocks/washers, nylon standoffs, BO motor clamps (#35–47) | ≈ ₹900 |
+| 6 | **Local carpenter / hardware shop** | Cut the MDF to the 1:1 drawings (decks, 4 servo housings, 2 risers, pivot block); forks and rear beam cut from aluminium with a hacksaw. **No 3D printing** (#48–52) | ≈ ₹100–200 |
 | 7 | Local / print shop | Velcro strap, foam tape, printed checkerboard on rigid board (#53–55) | ₹180 |
 
 ### Procurement rules
@@ -53,7 +53,7 @@ Order in this sequence so the long-lead items arrive first. Prices are from 4–
 5. Buy **1 spare** encoder disc and keep the **2 spare fuses**.
 
 ### Tools to borrow (do not buy)
-Soldering iron + solder + flux, multimeter, hacksaw + flat file, drill with 3 mm and 5 mm bits, screwdrivers, 2.5/3 mm hex keys, pliers, wire stripper, heat gun, hot glue gun, college 3D printer and laser cutter.
+Soldering iron + solder + flux, multimeter, hacksaw + flat file, drill with 3 mm and 5 mm bits, screwdrivers, 2.5/3 mm hex keys, pliers, wire stripper, heat gun, hot glue gun, jigsaw or coping saw, 10 mm and 16 mm (or step) drill bits for the bearings.
 
 ---
 
@@ -65,7 +65,7 @@ Soldering iron + solder + flux, multimeter, hacksaw + flat file, drill with 3 mm
 | Wheels | 65 mm rubber, on BO motors | Firmware `WHEEL_DIAMETER_M 0.065` |
 | Steering circle per wheel | ≈ **70 mm radius** below the deck | Nothing (wires, beam, battery) may sit inside these circles below the deck. |
 | Deck height | ≈ **135 mm** (servo stands vertically above its wheel) | Gives ≈ 95 mm belly clearance. |
-| Decks | 2 × 3 mm acrylic (or MDF), ≈ 300 × 300 mm, laser-cut | Lower deck: battery, power, drivers. Upper deck: ESP32, IMU, camera post. |
+| Decks | 2 × 6 mm MDF, ≈ 300 × 300 mm, cut locally to a 1:1 drawing, edges sealed | Lower deck: battery, power, drivers. Upper deck: ESP32, IMU, camera post. |
 | Deck spacing | M3 × 40 mm brass standoffs | |
 | Rear axle | Rocking beam on an **M5 × 40 bolt through 2 × 625ZZ** bearings, running fore-aft | Keeps all 4 tyres on uneven ground (≈ 15 mm). |
 | Wheel pivot | **M3 bolt + 623ZZ bearing** per module, steering axis through the tyre centre | The bolt carries the weight; the 9 g servo only turns the wheel. |
@@ -79,12 +79,12 @@ Soldering iron + solder + flux, multimeter, hacksaw + flat file, drill with 3 mm
 ```
         deck
    ┌──────────────┐
-   │ printed      │  ← servo housing (MG90S stands vertically)
+   │ MDF          │  ← servo housing (MG90S stands vertically, fixed by its tabs)
    │ housing      │
    └──────┬───────┘
           │  M3 bolt + 623ZZ bearing  (carries the load)
    ┌──────┴───────┐
-   │    fork      │  ← holds BO motor + LM393 encoder sensor
+   │    fork      │  ← 25×25×3 aluminium angle: BO motor in a steel clamp + LM393
    │ [BO motor]───┼──( 65 mm wheel )   encoder disc on the motor's 2nd shaft
    └──────────────┘
    steering axis passes through the centre of the tyre
@@ -92,7 +92,7 @@ Soldering iron + solder + flux, multimeter, hacksaw + flat file, drill with 3 mm
 
 ### Outer body (cover)
 The outer body is yours to design, within these rules:
-- **Material:** acrylic, MDF, PLA/PETG, or card for the demo shell. **No metal** around the ESP32 or cameras (Wi-Fi).
+- **Material:** MDF, card or thin plywood for the demo shell. **No metal** around the ESP32 or cameras (Wi-Fi).
 - **Never cover:** the two camera lenses, the HC-SR04 front "eyes", the sync LED facing the cameras, or the ArUco tag on top.
 - **Keep reachable without tools:** the rear power switch, the fuse, the battery (Velcro), the ESP32 USB port (for flashing).
 - **Ventilation:** leave slots over the DRV8833s and the XL4015 (they get warm).
@@ -100,8 +100,8 @@ The outer body is yours to design, within these rules:
 - **Weight:** aim for ≤ 100 g.
 - Lock-nuts (nylock) on every joint that vibrates. Bolt the IMU firmly to the frame; **no foam tape under the MPU6050** (it would add wobble to the gyro).
 
-### CAD still to be made (your deliverable)
-Servo housing, steering fork, front housing riser, rear rocking beam, rear pivot block, lower and upper deck outlines, outer cover. Save CAD + STL/DXF into `04_Design & Architecture/CAD/`.
+### Drawings still to be made (your deliverable)
+No 3D printing. Make **1:1 dimensioned drawings** (printed at 100 % and stuck on the material as cutting templates) for: MDF servo housing (23 × 12.5 mm cut-out, tab holes ≈ 27.8 mm apart), aluminium-angle steering fork (BO motor clamp + LM393 + 623ZZ pivot), MDF front riser, aluminium-strip rear rocking beam, MDF rear pivot block (2 × 625ZZ), lower and upper decks, outer cover. Save them in `04_Design & Architecture/Drawings/`. Seal every MDF edge with paint or varnish (MDF swells when damp).
 
 ---
 
@@ -183,7 +183,7 @@ Every usable pin is now used. If you need another signal, ask before using anyth
 ## 7. Build order
 
 1. **Receive and test parts** (section 8, step 1). Return anything dead.
-2. **CAD and print** the housings, forks, risers, beam, pivot block. Laser-cut the decks.
+2. **Draw, cut and drill** the housings, risers and pivot block (MDF, cut at a local shop), the forks (aluminium angle) and the rear beam (aluminium strip). Cut the MDF decks at the same shop. Make one trial fork from scrap first.
 3. **Assemble the 4 wheel modules** on the bench (motor + wheel + encoder disc + LM393 in the fork; bearing + bolt into the housing; servo in the housing). **Centre each servo (90°) before fitting the horn**, so the wheel points straight ahead.
 4. **Lower deck:** front modules on risers, rear modules on the rocking beam + pivot block. Check the rear beam rocks freely and all 4 wheels steer ±90° without hitting anything.
 5. **Power board:** fuse, switch, caps, regulators. Set XL4015 to 6.0 V. Check 5 V UBEC. **No ESP32 or servos connected yet.**
@@ -259,7 +259,7 @@ Fill this in and send it to Member 4; it goes straight into `config.h` and `conf
 | Camera price or power input differs | Check the C110 adapter label before buying; every extra rupee comes out of the ~₹400 headroom. |
 | BO motors are plastic-gear, ≈ 0.15 m/s, ≈ 15° slope limit | Fine for stop-and-shoot mapping. Metal 1:90 TT motors (₹159–399 each) are the upgrade if budget allows. |
 | Servo current peaks | Firmware already staggers steering; keep the 1000 µF cap on the 6 V rail. |
-| Frame cost | If the college prints and laser-cuts free, the frame drops ≈ ₹300; use that as contingency. |
+| Frame cost | MDF + aluminium + clamps + shop cutting ≈ ₹650, replacing the ₹400 of 3D prints and the separate deck sheets in the V3 list; net change is small. |
 | Wires snagging during steering | Loose loops + spiral wrap; test ±90° on every wheel before the first drive. |
 | Cameras shifting on bumps | Short post, struts, lock-nuts. Re-check alignment after every rough test. |
 
@@ -268,7 +268,7 @@ Fill this in and send it to Member 4; it goes straight into `config.h` and `conf
 ## 12. Your deliverables (tick when done)
 
 - [ ] All parts ordered; receipts saved; "Paid" column filled in the V3 sheet
-- [ ] CAD + STL/DXF files in `04_Design & Architecture/CAD/`
+- [ ] 1:1 drawings / templates in `04_Design & Architecture/Drawings/`
 - [ ] Frame and 4 steering modules built
 - [ ] Power board built and measured
 - [ ] Full wiring per section 5, labelled
