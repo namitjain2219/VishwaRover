@@ -35,7 +35,8 @@ uint32_t lastCount[NUM_WHEELS] = {0, 0, 0, 0};
 uint32_t pulseSeenMs[NUM_WHEELS] = {0, 0, 0, 0};  // last time each wheel actually turned
 int lastDir[NUM_WHEELS] = {1, 1, 1, 1};           // LM393 can't tell direction -> use the motor command
 
-inline void IRAM_ATTR encPulse(int i) {
+// Not "inline": inline + IRAM_ATTR breaks the link on ESP32 core 2.x ("dangerous relocation: l32r").
+static void IRAM_ATTR encPulse(int i) {
   uint32_t t = micros();
   if (t - encLastUs[i] > ENC_DEBOUNCE_US) { encCount[i] = encCount[i] + 1; encLastUs[i] = t; }
 }
