@@ -1,5 +1,7 @@
 # Vishwa Rover: camera requirements
 
+> **Decision (10 Dec 2026): the rover uses two Android phones running the IP Webcam app as its stereo cameras. No Tapo or other Wi-Fi cameras will be bought.** Both phones were tested streaming to the laptop on 10 Dec. The requirements below still apply to the phones: lock focus, exposure and white balance; turn stabilisation and HDR off; use the main 1× lens at the same resolution on both; mount them rigidly (landscape, same way round, lenses 15–17 cm apart); keep them on the same Wi-Fi as the laptop. They run on their own batteries, so the power section (8) needs nothing from the rover. Why the motors can carry them, and what changed: `Vishwa_Rover_Components_and_Project_Goal.pdf`, Part C.
+
 **What this is:** every technical requirement the rover's two cameras must meet for the 3D map and the project's other goals. It doesn't name a product. Any camera that passes is acceptable: a Wi-Fi camera, an Android phone, a USB webcam streamed through a phone, an ESP32-CAM-class board, or something else.
 
 **Not a requirement:** being a "CCTV" or security camera. Cloud recording, motion alerts, night-vision marketing, two-way audio, weatherproofing and app features don't count for or against a camera.
@@ -222,7 +224,7 @@ Run with **one** camera (both `left_source` and `right_source` pointing at it) u
 | Availability (Dec 2026) | ✅ some sellers | ❌ out of stock | ✅ Amazon | Depends on borrowing | ✅ | ✅ |
 | Approx. pair cost | ≈ ₹2,600–4,000 + boosts | — | ≈ ₹7,700 | ₹0 if borrowed | ≈ ₹1,600–2,000 + OTG parts (phones borrowed) | ≈ ₹2,400 + programmer |
 
-**Current recommendation:** 2× **Tapo C100**, if test 1 (RTSP) and test 7 (power) pass on the first unit. **2× identical borrowed phones without OIS** are an equal or better option if available and the mentor agrees.
+**Final choice (10 Dec 2026): 2 × borrowed Android phones (IP Webcam), ideally the same model without OIS.** The Tapo options above are kept only as a record of the comparison; none will be bought.
 
 ---
 

@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vishwa Rover – Components and Project Goal</title>
+<style>
+@page { size: A4; margin: 13mm 12mm; }
+* { box-sizing: border-box; }
+body { font-family: "Segoe UI", Arial, sans-serif; color: #1b2733; font-size: 9.9pt; line-height: 1.5; margin: 0; }
+h1 { font-size: 21pt; margin: 0; line-height: 1.2; }
+h2 { font-size: 14.5pt; margin: 22px 0 6px; padding-bottom: 4px; border-bottom: 2.5px solid #1b2733; break-after: avoid; }
+h3 { font-size: 11.5pt; margin: 16px 0 4px; break-after: avoid; }
+h3 .q { font-weight: 400; color: #5c677d; font-size: 9.5pt; }
+.part { font-size: 10pt; letter-spacing: .08em; text-transform: uppercase; color: #5c677d; font-weight: 700; margin: 0 0 2px; }
+.sub { color: #5c677d; margin: 3px 0 10px; }
+p { margin: 5px 0; }
+table { border-collapse: collapse; width: 100%; margin: 5px 0 10px; font-size: 9.2pt; }
+th, td { border: 1px solid #ced4da; padding: 3.5px 7px; text-align: left; vertical-align: top; }
+th { background: #f1f3f5; }
+tr { break-inside: avoid; }
+table.def td:first-child { width: 118px; font-weight: 600; color: #343a40; background: #f8f9fa; }
+td.n { text-align: right; white-space: nowrap; }
+.comp { break-inside: avoid; }
+figure { margin: 8px 0 10px; break-inside: avoid; }
+figure svg { display: block; width: 100%; height: auto; border: 1px solid #dee2e6; border-radius: 4px; }
+figcaption { font-size: 8.7pt; color: #5c677d; margin-top: 3px; }
+.info { border-left: 4px solid #1971c2; background: #e7f5ff; padding: 6px 11px; margin: 8px 0; break-inside: avoid; }
+.ok { border-left: 4px solid #2b8a3e; background: #ebfbee; padding: 6px 11px; margin: 8px 0; break-inside: avoid; }
+.warn { border-left: 4px solid #e8590c; background: #fff4e6; padding: 6px 11px; margin: 8px 0; break-inside: avoid; }
+.pb { break-before: page; }
+code { font-family: Consolas, monospace; font-size: 8.8pt; background: #f1f3f5; padding: 0 3px; }
+.small { font-size: 8.8pt; color: #495057; }
+ol, ul { margin: 4px 0; padding-left: 20px; }
+li { margin: 2px 0; }
+.steps { counter-reset: s; list-style: none; padding-left: 0; }
+.steps li { counter-increment: s; position: relative; padding-left: 28px; margin: 6px 0; break-inside: avoid; }
+.steps li::before { content: counter(s); position: absolute; left: 0; top: 1px; width: 20px; height: 20px; border-radius: 50%; background: #1b2733; color: #fff; font-weight: 700; font-size: 9pt; text-align: center; line-height: 20px; }
+.cover { border-bottom: 3px solid #1b2733; padding-bottom: 8px; margin-bottom: 10px; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+<h1>Vishwa Rover · What every part does, and what we are building</h1>
+<div class="sub">EDI Group 04 (CS-F) · 10 Dec 2026 · Part A: every component in our Robu.in order and its job · Part B: the goal and idea of the project · Part C: cameras decision (two phones) and whether our motors can carry them.</div>
+</div>
+
+<table>
+<tr><th style="width:44px">Part</th><th>Contents</th></tr>
+<tr><td><b>A</b></td><td>A1 the Robu order at a glance · A2 how the parts fit together (power and signal diagrams) · A3 each component in detail (13 items)</td></tr>
+<tr><td><b>B</b></td><td>B1 the problem · B2 our idea · B3 how the rover sees in 3D · B4 a mapping run step by step · B5 what we get at the end · B6 driving and autonomy · B7 safety · B8 rules we follow · B9 how we will know it works · B10 where it can be used, and honest limits</td></tr>
+<tr><td><b>C</b></td><td>C1 decision: phones only · C2 can our motors carry two phones? (calculation) · C3 what changes · C4 phone set-up checklist</td></tr>
+</table>
+
+<!-- ============================ PART A ============================ -->
+<div class="part">Part A</div>
+<h2 style="margin-top:4px">A1 · The Robu.in order at a glance</h2>
+<p>Everything electronic that moves, senses or powers the rover came in one Robu.in order (received and checked). The small items from Rajiv Electronics (encoder discs, resistors, capacitors) and the local items (wire, fuse, switch, MDF, aluminium, bolts) support these parts and are mentioned where they belong.</p>
+<table>
+<tr><th style="width:22px">#</th><th>Component</th><th style="width:30px">Qty</th><th style="width:56px">₹ (total)</th><th>Its job in one line</th></tr>
+<tr><td>1</td><td>Battery 7.4 V 2S 2500 mAh, protected</td><td>1</td><td class="n">699</td><td>The only power source on the rover</td></tr>
+<tr><td>2</td><td>2S Li-ion charger 8.4 V 1 A</td><td>1</td><td class="n">709</td><td>Recharges the battery safely</td></tr>
+<tr><td>3</td><td>TowerPro MG90S metal-gear servo</td><td>4</td><td class="n">504</td><td>Steers each wheel left or right (4-wheel steering)</td></tr>
+<tr><td>4</td><td>ESP32 development board (ESP-WROOM-32)</td><td>1</td><td class="n">434</td><td>The rover's brain: control, sensors, safety, Wi-Fi</td></tr>
+<tr><td>5</td><td>UBEC 5 V / 3 A</td><td>1</td><td class="n">304</td><td>Makes clean 5 V for the ESP32 and sensors</td></tr>
+<tr><td>6</td><td>100 RPM dual-shaft BO motor</td><td>4</td><td class="n">272</td><td>Turns each wheel (4-wheel drive)</td></tr>
+<tr><td>7</td><td>XL4015 5 A adjustable buck converter with voltmeter</td><td>1</td><td class="n">259</td><td>Makes 6.0 V just for the four servos</td></tr>
+<tr><td>8</td><td>MPU-6050 gyro + accelerometer</td><td>1</td><td class="n">199</td><td>Measures turning (heading) and tilt</td></tr>
+<tr><td>9</td><td>LM393 groove-coupler speed sensor</td><td>4</td><td class="n">192</td><td>Counts wheel turns to measure distance</td></tr>
+<tr><td>10</td><td>DRV8833 dual motor driver</td><td>2</td><td class="n">158</td><td>Lets the ESP32 control the motors' speed and direction</td></tr>
+<tr><td>11</td><td>65 mm robot wheel for BO motors</td><td>4</td><td class="n">116</td><td>Grip on the floor; sets distance per turn</td></tr>
+<tr><td>12</td><td>HC-SR04 ultrasonic sensor</td><td>1</td><td class="n">79</td><td>Front "bumper": slows and stops before obstacles</td></tr>
+<tr><td>13</td><td>M3 × 40 mm brass standoffs (pack of 12)</td><td>1</td><td class="n">299</td><td>Posts that hold the upper deck above the lower deck</td></tr>
+<tr><td></td><td><b>Robu order total</b> (V3 list prices)</td><td></td><td class="n"><b>4,224</b></td><td class="small">Item 13 was added late; if it was out of stock, any M3 standoffs or long M3 bolts with nuts do the same job.</td></tr>
+</table>
+
+<h2>A2 · How the parts fit together</h2>
+<p>Think of the rover as two systems sharing one battery. The <b>power system</b> (diagram 1) takes the 7.4 V battery and turns it into the three voltages the parts need. The <b>signal system</b> (diagram 2) is the ESP32 reading the sensors and commanding the motors and servos, while the laptop talks to it over Wi-Fi and receives the pictures from the two phones.</p>
+
+<figure>
+<svg viewBox="0 0 790 210" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="11">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c92a2a"/></marker></defs>
+<rect width="790" height="210" fill="#fff"/>
+<!-- battery -->
+<rect x="12" y="78" width="112" height="54" rx="5" fill="#fff5f5" stroke="#c92a2a" stroke-width="1.5"/>
+<text x="68" y="99" text-anchor="middle" font-weight="700">Battery (#1)</text>
+<text x="68" y="115" text-anchor="middle">7.4 V 2S, 2500 mAh</text>
+<line x1="124" y1="105" x2="146" y2="105" stroke="#c92a2a" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="148" y="84" width="88" height="42" rx="5" fill="#f8f9fa" stroke="#868e96"/>
+<text x="192" y="102" text-anchor="middle" font-weight="600">3 A fuse</text>
+<text x="192" y="117" text-anchor="middle">+ on/off switch</text>
+<!-- bus -->
+<line x1="236" y1="105" x2="256" y2="105" stroke="#c92a2a" stroke-width="2"/>
+<line x1="256" y1="36" x2="256" y2="176" stroke="#c92a2a" stroke-width="2.5"/>
+<line x1="256" y1="36" x2="278" y2="36" stroke="#c92a2a" stroke-width="2" marker-end="url(#ar)"/>
+<line x1="256" y1="105" x2="278" y2="105" stroke="#c92a2a" stroke-width="2" marker-end="url(#ar)"/>
+<line x1="256" y1="176" x2="278" y2="176" stroke="#c92a2a" stroke-width="2" marker-end="url(#ar)"/>
+<text x="192" y="146" text-anchor="middle" font-size="9.5" fill="#868e96">7.4–8.4 V bus</text>
+<!-- converters -->
+<rect x="280" y="14" width="150" height="44" rx="5" fill="#fff" stroke="#c92a2a"/>
+<text x="355" y="32" text-anchor="middle" font-weight="700">2 × DRV8833 (#10)</text>
+<text x="355" y="48" text-anchor="middle">battery voltage, switched</text>
+<rect x="280" y="83" width="150" height="44" rx="5" fill="#fff" stroke="#c92a2a"/>
+<text x="355" y="101" text-anchor="middle" font-weight="700">XL4015 (#7)</text>
+<text x="355" y="117" text-anchor="middle">set to 6.0 V</text>
+<rect x="280" y="154" width="150" height="44" rx="5" fill="#fff" stroke="#c92a2a"/>
+<text x="355" y="172" text-anchor="middle" font-weight="700">UBEC (#5)</text>
+<text x="355" y="188" text-anchor="middle">fixed 5.0 V</text>
+<line x1="430" y1="36" x2="456" y2="36" stroke="#c92a2a" stroke-width="2" marker-end="url(#ar)"/>
+<line x1="430" y1="105" x2="456" y2="105" stroke="#c92a2a" stroke-width="2" marker-end="url(#ar)"/>
+<line x1="430" y1="176" x2="456" y2="176" stroke="#c92a2a" stroke-width="2" marker-end="url(#ar)"/>
+<!-- loads -->
+<rect x="458" y="14" width="150" height="44" rx="5" fill="#fff9db" stroke="#e67700"/>
+<text x="533" y="32" text-anchor="middle" font-weight="700">4 × BO motors (#6)</text>
+<text x="533" y="48" text-anchor="middle">#1 front · #2 rear</text>
+<rect x="458" y="83" width="150" height="44" rx="5" fill="#fff9db" stroke="#e67700"/>
+<text x="533" y="101" text-anchor="middle" font-weight="700">4 × MG90S servos (#3)</text>
+<text x="533" y="117" text-anchor="middle">steering</text>
+<rect x="458" y="154" width="150" height="44" rx="5" fill="#e7f5ff" stroke="#1971c2"/>
+<text x="533" y="172" text-anchor="middle" font-weight="700">ESP32 VIN (#4)</text>
+<text x="533" y="188" text-anchor="middle">+ HC-SR04 (#12)</text>
+<line x1="608" y1="176" x2="628" y2="176" stroke="#1971c2" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="630" y="148" width="150" height="56" rx="5" fill="#e7f5ff" stroke="#1971c2"/>
+<text x="705" y="165" text-anchor="middle" font-weight="700">ESP32 3.3 V pin</text>
+<text x="705" y="180" text-anchor="middle">MPU-6050 (#8)</text>
+<text x="705" y="195" text-anchor="middle">4 × LM393 (#9)</text>
+</svg>
+<figcaption>Diagram 1 · Power. One battery, three supply levels. The motors take the battery voltage through the drivers; the servos get their own 6 V rail so their current spikes can't reset the ESP32; the ESP32 and sensors get a steady 5 V (and 3.3 V from the ESP32's own regulator). The two phones are <b>not</b> connected: they run on their own batteries.</figcaption>
+</figure>
+
+<figure>
+<svg viewBox="0 0 720 300" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="11">
+<defs>
+<marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1971c2"/></marker>
+<marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2b8a3e"/></marker>
+</defs>
+<rect width="720" height="300" fill="#fff"/>
+<!-- inputs -->
+<rect x="12" y="12" width="190" height="42" rx="5" fill="#fff" stroke="#1971c2"/>
+<text x="107" y="30" text-anchor="middle" font-weight="700">HC-SR04 (#12)</text>
+<text x="107" y="46" text-anchor="middle">TRIG 18 · ECHO 19 (via 1k/2k)</text>
+<rect x="12" y="68" width="190" height="42" rx="5" fill="#fff" stroke="#1971c2"/>
+<text x="107" y="86" text-anchor="middle" font-weight="700">MPU-6050 (#8)</text>
+<text x="107" y="102" text-anchor="middle">I2C: SDA 21 · SCL 22</text>
+<rect x="12" y="124" width="190" height="42" rx="5" fill="#fff" stroke="#1971c2"/>
+<text x="107" y="142" text-anchor="middle" font-weight="700">4 × LM393 (#9)</text>
+<text x="107" y="158" text-anchor="middle">FL 34 · FR 35 · RL 39 · RR 23</text>
+<rect x="12" y="180" width="190" height="42" rx="5" fill="#fff" stroke="#1971c2"/>
+<text x="107" y="198" text-anchor="middle" font-weight="700">Battery monitor</text>
+<text x="107" y="214" text-anchor="middle">20k / 10k divider → GPIO 36</text>
+<line x1="202" y1="33" x2="270" y2="95" stroke="#1971c2" stroke-width="1.6" marker-end="url(#ab)"/>
+<line x1="202" y1="89" x2="270" y2="108" stroke="#1971c2" stroke-width="1.6" marker-end="url(#ab)"/>
+<line x1="202" y1="145" x2="270" y2="122" stroke="#1971c2" stroke-width="1.6" marker-end="url(#ab)"/>
+<line x1="202" y1="201" x2="270" y2="135" stroke="#1971c2" stroke-width="1.6" marker-end="url(#ab)"/>
+<!-- ESP32 -->
+<rect x="272" y="80" width="160" height="70" rx="6" fill="#e7f5ff" stroke="#1971c2" stroke-width="2"/>
+<text x="352" y="104" text-anchor="middle" font-weight="700" font-size="13">ESP32 (#4)</text>
+<text x="352" y="121" text-anchor="middle">control · safety</text>
+<text x="352" y="136" text-anchor="middle">rough position</text>
+<!-- outputs -->
+<line x1="432" y1="95" x2="494" y2="36" stroke="#1971c2" stroke-width="1.6" marker-end="url(#ab)"/>
+<line x1="432" y1="112" x2="494" y2="92" stroke="#1971c2" stroke-width="1.6" marker-end="url(#ab)"/>
+<line x1="432" y1="132" x2="494" y2="148" stroke="#1971c2" stroke-width="1.6" marker-end="url(#ab)"/>
+<rect x="496" y="12" width="212" height="46" rx="5" fill="#fff9db" stroke="#e67700"/>
+<text x="602" y="30" text-anchor="middle" font-weight="700">2 × DRV8833 → 4 motors</text>
+<text x="602" y="47" text-anchor="middle">FL 25/26 · FR 27/14 · RL 32/33 · RR 4/13</text>
+<rect x="496" y="70" width="212" height="44" rx="5" fill="#fff9db" stroke="#e67700"/>
+<text x="602" y="88" text-anchor="middle" font-weight="700">4 × MG90S servos</text>
+<text x="602" y="104" text-anchor="middle">FL 5 · FR 16 · RL 17 · RR 15 (50 Hz)</text>
+<rect x="496" y="126" width="212" height="44" rx="5" fill="#fff9db" stroke="#e67700"/>
+<text x="602" y="144" text-anchor="middle" font-weight="700">Sync LED, GPIO 2</text>
+<text x="602" y="160" text-anchor="middle">blinks for the camera-delay test</text>
+<!-- wireless -->
+<line x1="352" y1="150" x2="352" y2="236" stroke="#2b8a3e" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#ag)"/>
+<line x1="352" y1="236" x2="352" y2="152" stroke="#2b8a3e" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#ag)"/>
+<text x="360" y="184" fill="#2b8a3e" font-weight="600">Wi-Fi</text>
+<text x="360" y="199" fill="#2b8a3e">drive commands ↓ · status ↑</text>
+<rect x="252" y="238" width="200" height="50" rx="6" fill="#ebfbee" stroke="#2b8a3e" stroke-width="2"/>
+<text x="352" y="259" text-anchor="middle" font-weight="700" font-size="12.5">Laptop</text>
+<text x="352" y="276" text-anchor="middle">3D mapping · exploring · dashboard</text>
+<rect x="508" y="238" width="200" height="50" rx="6" fill="#ebfbee" stroke="#2b8a3e"/>
+<text x="608" y="259" text-anchor="middle" font-weight="700">2 phones (left + right)</text>
+<text x="608" y="276" text-anchor="middle">IP Webcam app, own battery</text>
+<line x1="508" y1="263" x2="454" y2="263" stroke="#2b8a3e" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#ag)"/>
+<text x="458" y="232" fill="#2b8a3e" font-size="10">Wi-Fi video</text>
+</svg>
+<figcaption>Diagram 2 · Signals and data. Blue = wires on the rover, green dashed = Wi-Fi. The ESP32 handles everything that must happen instantly (safety stops, motor and servo control). The laptop does the heavy work (3D maps, exploration decisions) and receives the two phones' video directly.</figcaption>
+</figure>
+
+<h2>A3 · Each component in detail</h2>
+<p class="small">Pin numbers match <code>firmware/rover_esp32/config.h</code>. Full wiring is in <code>06_Progress Documentation/Vishwa_Rover_Wiring_Reference.pdf</code>.</p>
+
+<div class="comp">
+<h3>1 · Battery: Pro-Range 7.4 V 2500 mAh 2S1P Li-ion, protected <span class="q">× 1 · ₹699</span></h3>
+<table class="def">
+<tr><td>What it is</td><td>Two 18650 Li-ion cells in series. 7.4 V normal, 8.4 V when full. 2.5 Ah × 7.4 V ≈ <b>18.5 Wh</b> of energy. "3C" means it can safely give up to about 7.5 A. A built-in protection board (BMS) cuts the output if the pack is shorted, over-drained or over-charged.</td></tr>
+<tr><td>Its job</td><td>It is the <b>only power source on the rover</b>. It feeds the motors (through the drivers), the 6 V servo rail (XL4015) and the 5 V rail (UBEC). With the phones on their own batteries, all of its energy goes to driving, steering and the electronics.</td></tr>
+<tr><td>Where it connects</td><td>Battery + → 3 A fuse → on/off switch → the power bus (DRV8833 VM pins, XL4015 IN+, UBEC IN+). Battery − → the common ground that every part shares. A 20k/10k resistor divider lets the ESP32 read the battery voltage on GPIO 36.</td></tr>
+<tr><td>Why this one</td><td>2S (7.4 V) suits the 3–12 V motors and both converters. We chose the protected version because the cheaper 2600 mAh pack had no protection board.</td></tr>
+<tr><td>Look after it</td><td>The firmware warns at <b>6.8 V</b>. At <b>6.4 V</b> for 5 s it starts no new exploring and sends the explorer home, so the cells are never drained to damage. Strap it low and in the middle of the lower deck (Velcro), which keeps the rover stable. Expected run time is roughly 1–2 hours of mixed driving and stopping; time it on the first full test.</td></tr>
+</table>
+</div>
+
+<div class="comp">
+<h3>2 · Charger: 2S Li-ion 8.4 V 1 A <span class="q">× 1 · ₹709</span></h3>
+<table class="def">
+<tr><td>What it is</td><td>A charger made for 2-cell Li-ion packs. It pushes a steady 1 A until the pack reaches 8.4 V, then holds 8.4 V while the current tapers off (the "CC/CV" method Li-ion cells need). Its LED changes colour when the pack is full.</td></tr>
+<tr><td>Its job</td><td>Recharges the rover battery between sessions, off the rover. From empty to full takes about 2.5–3 hours.</td></tr>
+<tr><td>Why this one</td><td>A normal adapter or a USB charger would damage a Li-ion pack. This one stops at exactly 8.4 V, the safe full voltage for 2 cells.</td></tr>
+<tr><td>Look after it</td><td>Check that the plug fits the pack's DC jack the right way round. Charge on a hard surface that can't burn (tile, not a bed or carpet), never overnight unattended, and with the rover switch OFF.</td></tr>
+</table>
+</div>
+
+<div class="comp">
+<h3>3 · Steering servo: TowerPro MG90S, metal gear <span class="q">× 4 · ₹504</span></h3>
+<table class="def">
+<tr><td>What it is</td><td>A small motor with a gearbox and a position sensor inside. It does not spin freely: you tell it an angle and it moves there and holds it. 4.8–6.6 V, 1.8–2.2 kg·cm, 0.1 s per 60°, 180° range, 13.4 g, metal gears.</td></tr>
+<tr><td>Its job</td><td>One servo sits above each wheel and <b>turns that wheel left or right</b> (the BO motor makes it roll; the servo steers it). Because the ESP32 can point all four wheels independently, the rover can <b>spin on the spot</b> (all wheels at 45°), <b>crab sideways</b> without changing which way it faces, drive in an <b>arc</b>, or <b>orbit</b> around a point.</td></tr>
+<tr><td>Why it matters for mapping</td><td>Rovers without steering turn by dragging their wheels sideways (skid steering). The wheels slip, the wheel-turn counts become wrong, and the map comes out bent. With steering, the wheels roll in the direction of travel, so distance and turn measurements stay accurate, and every "stop and shoot" position is where the rover thinks it is.</td></tr>
+<tr><td>Where it connects</td><td>Signal: FL GPIO 5, FR 16, RL 17, RR 15 (50 Hz pulses, 500–2500 µs = −90° to +90°). Power: the <b>6.0 V XL4015 rail</b>, never the ESP32's 5 V pin. Plug colours: brown −, red +, orange signal.</td></tr>
+<tr><td>Why this one</td><td>Steering needs only about 0.25 kg·cm. The MG90S gives about 2 kg·cm, so it has 8× margin. Metal gears survive bumps that strip plastic SG90 gears. The rover's weight sits on an M3 bolt and a 623ZZ bearing at each wheel, so the servo only has to turn the wheel, not carry it.</td></tr>
+<tr><td>Look after it</td><td>Before fitting the horn, centre the servo (1500 µs) so the wheel points straight. Never twist a horn by hand while powered. Robu says these are not original TowerPro, so measure one before finalising the servo-housing cut-out.</td></tr>
+</table>
+</div>
+
+<div class="comp">
+<h3>4 · Controller: ESP32 development board (ESP-WROOM-32, 30-pin) <span class="q">× 1 · ₹434</span></h3>
+<table class="def">
+<tr><td>What it is</td><td>A small computer on a chip with built-in Wi-Fi, two processor cores, 3.3 V input/output pins, and hardware for making many PWM signals at once. A USB chip (CP2102) on the board lets the laptop program it.</td></tr>
+<tr><td>Its job</td><td>The <b>rover's brain for everything that must happen instantly</b>. It receives drive commands from the laptop over Wi-Fi; drives the 4 motors and 4 servos; reads the ultrasonic sensor, the gyro, the 4 wheel sensors and the battery; enforces the safety rules even if the laptop or Wi-Fi fails; keeps a rough estimate of where the rover is; and sends status back to the laptop. If the link to the laptop drops during exploring, it drives back along its own recorded path ("breadcrumb return"). It does <b>not</b> make the 3D map: the laptop does that.</td></tr>
+<tr><td>Where it connects</td><td>Power: 5 V from the UBEC into VIN. Programming: USB (COM10 on Namit's laptop). Pins: see Diagram 2.</td></tr>
+<tr><td>Status</td><td>Our firmware has been uploaded and the board has been tested: it boots, reports its status and connects. The firmware uses about 25 % of the flash memory, leaving room to grow.</td></tr>
+<tr><td>Look after it</td><td>The pins are <b>3.3 V only</b>. A 5 V signal on any pin damages it (that is why the HC-SR04 echo goes through a divider). Use a USB <i>data</i> cable; some cables only charge.</td></tr>
+</table>
+</div>
+
+<div class="comp">
+<h3>5 · 5 V supply: UBEC 5 V / 3 A <span class="q">× 1 · ₹304</span></h3>
+<table class="def">
+<tr><td>What it is</td><td>A "battery eliminator circuit": a small switching regulator that turns 7.4–8.4 V into a steady 5.0 V, up to 3 A, with little heat.</td></tr>
+<tr><td>Its job</td><td>Powers the <b>ESP32</b> (VIN) and the <b>HC-SR04</b>. The ESP32's own 3.3 V regulator then powers the MPU-6050 and the four LM393 sensors. The UBEC is kept separate from the servo supply so that servo current spikes can't pull the voltage down and reset the ESP32 in the middle of a run.</td></tr>
+<tr><td>Look after it</td><td>Check its output with the multimeter (5.0 V) before the ESP32 is connected for the first time.</td></tr>
+</table>
+</div>
+
+<div class="comp">
+<h3>6 · Drive motor: 100 RPM dual-shaft BO motor, straight <span class="q">× 4 · ₹272</span></h3>
+<table class="def">
+<tr><td>What it is</td><td>A small DC motor with a plastic reduction gearbox. 3–12 V, 100 RPM, rated torque 0.35 kg·cm (about 1–1.5 kg·cm briefly at stall), 5.5 mm double-D shaft sticking out on <b>both</b> sides, about 70 × 22.5 × 18.8 mm, about 33 g.</td></tr>
+<tr><td>Its job</td><td><b>Turns one wheel each</b>: four-wheel drive, so all four tyres push and none is dragged. The front shaft carries the wheel. The rear shaft carries a 20-slot encoder disc that the LM393 sensor reads (that is why we need <i>dual-shaft</i> motors).</td></tr>
+<tr><td>Speed</td><td>100 RPM × 65 mm wheel ≈ 0.34 m/s with no load; slower under load. Exploring is speed-limited in firmware (<code>AUTO_MAX_PWM 140</code>), and mapping drives in short, slow steps anyway.</td></tr>
+<tr><td>Where it connects</td><td>Motor tabs → DRV8833 outputs: driver #1 = front-left + front-right, driver #2 = rear-left + rear-right. A 0.1 µF capacitor across each motor's tabs reduces electrical noise.</td></tr>
+<tr><td>Look after it</td><td>If a wheel spins the wrong way, change its setting in <code>config.h</code> instead of re-wiring. Don't stall the motors against a wall for long, because they heat up.</td></tr>
+</table>
+</div>
+
+<div class="comp">
+<h3>7 · 6 V servo supply: XL4015 5 A adjustable buck converter with voltmeter <span class="q">× 1 · ₹259</span></h3>
+<table class="def">
+<tr><td>What it is</td><td>A step-down converter: battery voltage in, any lower voltage out (set with a small screw), up to 5 A, with a built-in display of the voltage.</td></tr>
+<tr><td>Its job</td><td>Makes <b>6.0 V for the four steering servos only</b>. Four servos moving at once can draw 2–3 A in short bursts. On their own rail those bursts don't disturb the ESP32. The 5 A rating gives plenty of headroom, and a 1000 µF capacitor on its output smooths the bursts.</td></tr>
+<tr><td>Look after it</td><td><b>Set it to 6.0 V with nothing connected</b>, confirm with the multimeter, and only then plug in the servos. Above 6.6 V the servos burn out. Re-check the display before each test day.</td></tr>
+</table>
+</div>
+
+<div class="comp">
+<h3>8 · Gyro and tilt sensor: MPU-6050 <span class="q">× 1 · ₹199</span></h3>
+<table class="def">
+<tr><td>What it is</td><td>A 3-axis gyroscope (measures how fast the rover rotates) and a 3-axis accelerometer (feels gravity, so it knows which way is down) on one small board. It talks to the ESP32 over I2C.</td></tr>
+<tr><td>Its job</td><td><b>Heading:</b> by adding up the rotation rate, the ESP32 knows which way the rover faces. Tyres can slip, but the gyro can't, so heading comes from the gyro and distance from the wheels. Together they give the rough position used to place every stereo picture on the map and to drive home. <b>Tilt:</b> if the rover tilts more than <b>25°</b>, exploring parks and a human can only drive slowly (clears below 20°).</td></tr>
+<tr><td>Where it connects</td><td>SDA GPIO 21, SCL GPIO 22, VCC 3.3 V, GND.</td></tr>
+<tr><td>Look after it</td><td>Bolt it flat and firm near the middle of the rover (no foam tape, because vibration ruins the readings). Keep the rover still for the first seconds after switch-on: the firmware measures the gyro's zero reading then, and keeps re-learning it whenever the rover is parked.</td></tr>
+</table>
+</div>
+
+<div class="comp">
+<h3>9 · Wheel encoder: LM393 groove-coupler speed sensor <span class="q">× 4 · ₹192</span></h3>
+<table class="def">
+<tr><td>What it is</td><td>A U-shaped sensor with an infrared light on one side of a 5 mm slot and a light sensor on the other. When something blocks the light, its output changes.</td></tr>
+<tr><td>Its job</td><td>A 20-slot disc (bought from Rajiv Electronics) on each motor's rear shaft spins through the slot, so the sensor gives <b>20 pulses per wheel turn</b>. A 65 mm wheel travels about 20.4 cm per turn, so <b>one pulse ≈ 1.02 cm</b>. This "odometry" lets the rover drive an exact distance ("C −90 30" = slide exactly 30 cm right), know how far it has gone from home, and notice a <b>stuck wheel</b> (powered but no pulses).</td></tr>
+<tr><td>Where it connects</td><td>Outputs to FL GPIO 34, FR 35, RL 39, RR 23. Power from <b>3.3 V</b>, so its output is safe for the ESP32.</td></tr>
+<tr><td>Look after it</td><td>The disc must turn through the middle of the slot without rubbing. Count the slots on the discs you received: the firmware expects 20.</td></tr>
+</table>
+</div>
+
+<div class="comp">
+<h3>10 · Motor driver: DRV8833 dual H-bridge <span class="q">× 2 · ₹158</span></h3>
+<table class="def">
+<tr><td>What it is</td><td>An electronic switch board that connects battery power to a motor in either direction. Each board controls 2 motors, 1.5 A each continuously (2 A peak), from a 2.7–10.8 V supply.</td></tr>
+<tr><td>Its job</td><td>An ESP32 pin can only supply a few milliamps, far too little for a motor. The ESP32 sends small signals to the driver, and the driver switches the battery current to the motor: <b>direction</b> from which input is on, <b>speed</b> from how fast it is switched on and off (PWM). Two boards = four independently controlled wheels.</td></tr>
+<tr><td>Where it connects</td><td>Inputs: FL 25/26, FR 27/14 (board #1), RL 32/33, RR 4/13 (board #2). VM: the battery bus after the fuse and switch, with a 1000 µF + 0.1 µF capacitor at the boards. GND shared with the ESP32.</td></tr>
+<tr><td>Why this one</td><td>Small, efficient (much less heat and voltage loss than the old L298N), and our full battery (8.4 V) is inside its 10.8 V limit. Each motor draws a few hundred mA, well inside 1.5 A.</td></tr>
+</table>
+</div>
+
+<div class="comp">
+<h3>11 · Wheels: 65 mm robot wheel for BO motors <span class="q">× 4 · ₹116</span></h3>
+<table class="def">
+<tr><td>What it is</td><td>Rubber tyre on a plastic hub. 65 mm diameter, 27–28 mm wide, double-D hole (5.4 × 3.5 mm) that pushes straight onto the BO shaft, 34 g.</td></tr>
+<tr><td>Its job</td><td>Grip on the floor. Its size also sets how far the rover moves per motor turn, so it is written in the firmware (<code>WHEEL_DIAMETER_M 0.065</code>).</td></tr>
+<tr><td>Look after it</td><td>Push it fully onto the shaft and fit the small screw. Do the roll test once (roll 10 turns along a tape, distance ÷ 10 ÷ 3.1416) and update the diameter in <code>config.h</code> if it differs.</td></tr>
+</table>
+</div>
+
+<div class="comp">
+<h3>12 · Ultrasonic sensor: HC-SR04 <span class="q">× 1 · ₹79</span></h3>
+<table class="def">
+<tr><td>What it is</td><td>A sonar: one side sends a short 40 kHz sound pulse, the other listens for the echo. The time until the echo returns gives the distance (about 2–400 cm).</td></tr>
+<tr><td>Its job</td><td>The rover's <b>front bumper that never needs the laptop</b>. Closer than <b>45 cm</b> → forward speed is reduced. Closer than <b>20 cm</b> → forward motion is blocked. The ESP32 does this itself, so it still works if the Wi-Fi or laptop stops. It also lets us cross-check the stereo depth: the cameras and the sonar should agree on how far the object in front is.</td></tr>
+<tr><td>Where it connects</td><td>TRIG GPIO 18; ECHO → <b>1k/2k divider</b> → GPIO 19 (the sensor answers with 5 V, which would damage the ESP32); VCC 5 V from the UBEC. Mount at the front centre, 5–10 cm above the floor.</td></tr>
+<tr><td>Limits</td><td>It looks forward only, in a cone of roughly 15°, and can miss soft or slanted surfaces. That is why sideways (crab) moves are speed-limited and only allowed when a human is driving.</td></tr>
+</table>
+</div>
+
+<div class="comp">
+<h3>13 · Deck standoffs: M3 × 40 mm brass, male-female <span class="q">pack of 12 · ₹299</span></h3>
+<table class="def">
+<tr><td>Its job</td><td>Threaded posts that hold the upper deck (ESP32, gyro, camera post) a fixed distance above the lower deck (battery, power boards, drivers), leaving room for the wiring in between. Brass doesn't rust and screws together end to end if more height is needed.</td></tr>
+<tr><td>Note</td><td>Metal is fine here because the standoffs are thin. Large metal plates around the ESP32 or the phones would block Wi-Fi, which is why the decks are MDF.</td></tr>
+</table>
+</div>
+
+<!-- ============================ PART B ============================ -->
+<div class="part pb">Part B</div>
+<h2 style="margin-top:4px">B1 · The problem</h2>
+<p>After a building collapse, a fire, a gas leak, or in a tunnel or crawl space, rescuers and inspectors need to know what a space looks like <b>before</b> a person goes in: where the walls are, which paths are open, where the obstacles are, and how big the room is. Sending a person in first is dangerous. Robots that can measure a space in 3D usually carry LiDAR scanners or depth cameras and cost lakhs of rupees, so most teams, colleges and local responders can't afford them.</p>
+
+<h2>B2 · Our idea</h2>
+<div class="info"><b>Vishwa Rover is a low-cost (under ₹10,000), wireless, four-wheel-drive, four-wheel-steering rover that drives into a space, looks at it with two cameras placed side by side like a pair of eyes, and sends the pictures to a laptop. The laptop turns them into a measured 3D map and a top-view floor plan. When nobody is driving it, the rover can explore the area on its own and come back to where it started.</b></div>
+<p>The key idea is to keep the rover itself simple and cheap, and do all the heavy thinking on the laptop. The rover carries only a ₹434 ESP32, the motors and the sensors. The cameras (two phones) send their video over Wi-Fi straight to the laptop, and the laptop does the stereo vision, the 3D reconstruction, the floor plan and the exploration decisions. That is how we get 3D mapping without a ₹5,000+ onboard computer or a LiDAR.</p>
+
+<h2>B3 · How the rover sees in 3D</h2>
+<p>Hold a finger in front of your face and close one eye, then the other: the finger seems to jump, and a near object jumps more than a far one. Our two phones work the same way. They sit side by side at a fixed, measured distance (the <b>baseline</b>, about 15–17 cm). The laptop finds the same point in both pictures and measures how far it shifted between them (the <b>disparity</b>). From the shift, the baseline and the camera's focal length it calculates the exact distance to that point. Doing this for every pixel gives a <b>depth map</b>: a picture where every pixel knows how far away it is.</p>
+<p>Before this works, the pair is <b>calibrated</b> once: we photograph a printed chessboard 25–30 times, and the software learns each lens's exact properties and the exact position of one phone relative to the other. After calibration the phones must not move on the bar; if one moves, we calibrate again.</p>
+<p><b>Why stop-and-shoot?</b> Two phones don't take their pictures at the exact same instant. If the rover were moving, the left and right pictures would show slightly different moments and the depth would be wrong. So the rover drives a short step, <b>stops</b>, waits for the shake to settle, and then both phones capture. Standing still, a small time difference between the two phones doesn't matter.</p>
+
+<h2>B4 · A mapping run, step by step</h2>
+<ol class="steps">
+<li><b>Start at "home".</b> The rover is switched on at the starting point and kept still for a few seconds (the gyro learns its zero). The laptop connects to the ESP32 and to both phones.</li>
+<li><b>Drive a step.</b> The rover moves a short, measured distance or turns by a measured angle, using the wheel sensors and the gyro.</li>
+<li><b>Stop and shoot.</b> It stops, waits about 0.3 s, and the laptop takes a few frames from each phone and keeps the sharpest pair.</li>
+<li><b>Depth.</b> The laptop turns the pair into a depth map, then into 3D points.</li>
+<li><b>Place it on the map.</b> The rover's rough position (wheels + gyro) says roughly where these points belong. The laptop then fine-tunes the position by matching the new points to the map built so far, which corrects wheel slip.</li>
+<li><b>Check quality.</b> Each capture gets a trust score (blur, matching quality, agreement with the wheels and the sonar). Good captures are added fully, doubtful ones count less, bad ones are thrown away.</li>
+<li><b>Repeat</b> until the area is covered, then return home.</li>
+</ol>
+
+<h2>B5 · What we get at the end</h2>
+<table>
+<tr><th style="width:150px">Output</th><th>What it is and what it is for</th></tr>
+<tr><td><b>3D map</b></td><td>A point cloud and a surface mesh (<code>.ply</code> files) of the room that can be rotated and zoomed on the laptop. Shows walls, furniture and obstacles in their real sizes.</td></tr>
+<tr><td><b>2D floor plan</b></td><td>A top view, like an architect's plan, with real distances, so you can measure the room and its openings.</td></tr>
+<tr><td><b>Occupancy grid</b></td><td>The floor divided into small squares marked free, blocked or unknown. The laptop uses it to decide where to explore next (the edge between known-free and unknown) and to plan the shortest safe path home.</td></tr>
+<tr><td><b>Trust map and report</b></td><td>Which parts of the map are reliable, plus numbers (how many captures were accepted, measured accuracy).</td></tr>
+<tr><td>Extras (time permitting)</td><td>Change detection (what moved between two visits), measuring tape between two points in the 3D map.</td></tr>
+</table>
+
+<h2>B6 · Driving and autonomy</h2>
+<p><b>Manual:</b> an operator drives from the laptop (keyboard or dashboard), watching the live phone view. Every movement type is available: forward/back, arcs, spin on the spot, crab sideways.</p>
+<p><b>Autonomy:</b> when the rover is armed and <b>no human command arrives for 15 seconds</b>, it starts exploring by itself, at a limited speed, within <b>10 m of home</b>. The laptop picks the next unexplored spot from the occupancy grid and sends the moves. When it is done, too far away, or the battery is low, it plans a path home on the map and drives back. If Wi-Fi to the laptop is lost, the ESP32 drives back along its own recorded path. <b>A human command always takes over immediately.</b></p>
+
+<h2>B7 · Safety built into the ESP32</h2>
+<table>
+<tr><th style="width:170px">Rule</th><th>What happens</th></tr>
+<tr><td>Obstacle ahead</td><td>Under 45 cm: forward speed reduced. Under 20 cm: forward motion blocked (it can still back away or turn).</td></tr>
+<tr><td>Tilt over 25°</td><td>Exploring parks; a human may drive slowly, e.g. back down a slope.</td></tr>
+<tr><td>Commands stop arriving</td><td>Motors stop on their own (watchdog), so a crashed laptop can't leave the rover running.</td></tr>
+<tr><td>Battery low</td><td>6.8 V: warning. 6.4 V: no new exploring, the explorer returns home.</td></tr>
+<tr><td>Sideways moves</td><td>Speed-limited and human-only, because the sonar looks forward only.</td></tr>
+</table>
+
+<h2>B8 · Rules we follow</h2>
+<ul>
+<li>Whole rover, cameras included, <b>under ₹10,000</b> (laptop not counted).</li>
+<li>Cameras send their pictures <b>wirelessly</b>; no USB data cable from camera to laptop.</li>
+<li><b>No onboard computer</b> (no Raspberry Pi). The ESP32 controls; the laptop computes. The phones are used only as cameras.</li>
+<li>Cameras <b>fixed and facing forward</b>; no rotating mechanism.</li>
+<li>Don't sacrifice the 3D-mapping goal just to save money.</li>
+</ul>
+
+<h2>B9 · How we will know it works</h2>
+<table>
+<tr><th style="width:190px">Target</th><th>How we test it</th></tr>
+<tr><td>Depth error ≤ 2 % up to 3 m</td><td>A box at 1, 2 and 3 m, measured with a tape; 5 captures each.</td></tr>
+<tr><td>Calibration accurate</td><td>Reprojection error under 0.5 px; computed baseline within ±3 mm of the ruler.</td></tr>
+<tr><td>A usable map of a real room</td><td>Map a classroom or lab; compare floor-plan distances with a tape.</td></tr>
+<tr><td>Explore and come home</td><td>Leave it alone for 15 s; it explores and returns to within a small distance of home.</td></tr>
+<tr><td>Reliable</td><td>30 minutes of running without an ESP32 reset; safety stops work every time.</td></tr>
+<tr><td>Demo-ready</td><td>Full demo by <b>30 Dec 2026</b>, with a backup video.</td></tr>
+</table>
+
+<h2>B10 · Where it can be used, and honest limits</h2>
+<p><b>Uses:</b> looking inside a damaged or smoke-filled room before people enter; inspecting crawl spaces, under-floor areas and tunnels; mapping a lab or warehouse aisle; teaching low-cost robotics and 3D vision.</p>
+<p><b>Limits of version 1:</b> it is built for indoor floors and gentle ramps, not rough outdoor ground or steep slopes (see C2); it maps by stopping, not continuously while moving; the cameras need light; exploring and mapping need the laptop within Wi-Fi range; and the phones are not waterproof-mounted, so it stays dry.</p>
+
+<!-- ============================ PART C ============================ -->
+<div class="part pb">Part C</div>
+<h2 style="margin-top:4px">C1 · Decision: two phones are our cameras</h2>
+<div class="ok"><b>Decided 10 Dec 2026: Vishwa Rover uses two Android phones running the IP Webcam app as its stereo cameras. We will not buy the Tapo cameras.</b> Both phones were tested on 10 Dec and stream to the laptop. The existing software reads them with no code change (HTTP video at <code>http://&lt;phone-IP&gt;:8080/video</code>).</div>
+<p>Phones give a better picture than the ₹1,600 Wi-Fi cameras (1080p video from a better lens), their focus and exposure can be locked, they need no wiring or power from the rover, and borrowed phones cost nothing. That saves the ₹3,198 camera pair and the ₹170 of boost converters and leads, which brings the whole rover to roughly ₹6,200 plus phone clamps.</p>
+
+<h2>C2 · Can our motors carry two phones?</h2>
+<div class="ok"><b>Yes.</b> Two phones weigh about the same as the two cameras the rover was designed around, so the phones themselves change almost nothing for the motors. On indoor floors the motors use only about a quarter to two-thirds of their rated torque. The servos have several times the torque they need. The battery actually gets an easier job, because the phones bring their own power.</div>
+
+<h3>Weight: phones vs cameras</h3>
+<table>
+<tr><th>Option</th><th>Each</th><th>Mount</th><th>Pair total</th><th>Power from the rover battery</th></tr>
+<tr><td>Tapo C110 cameras (old plan)</td><td>≈ 240 g with bracket</td><td>+ boost converter</td><td>≈ 500 g</td><td>Yes, up to about 5 W each through 9 V boost converters</td></tr>
+<tr><td><b>Phones (new plan)</b></td><td>≈ 180–220 g</td><td>+ clamp 30–70 g</td><td><b>≈ 420–580 g</b></td><td><b>None</b>: they use their own batteries</td></tr>
+</table>
+
+<h3>Whole-rover mass (estimate, to be weighed)</h3>
+<p>The original design estimate was ≈ 1.2 kg. Since then the body changed to 6 mm MDF and aluminium (no 3D printing), and MDF is heavy: a 300 × 300 mm piece of 6 mm MDF weighs about 0.4 kg. A bottom-up estimate:</p>
+<table>
+<tr><th>Group</th><th style="width:110px">Estimate</th></tr>
+<tr><td>4 BO motors + 4 wheels + 4 servos</td><td class="n">≈ 320 g</td></tr>
+<tr><td>Battery pack</td><td class="n">≈ 105 g</td></tr>
+<tr><td>Electronics, perfboard, wires, fuse, switch</td><td class="n">150–200 g</td></tr>
+<tr><td>Wheel modules (aluminium forks, motor clamps, MDF servo housings, bearings, bolts)</td><td class="n">250–350 g</td></tr>
+<tr><td>Two 6 mm MDF decks (≈ 220 × 220 mm cut to size … full 300 × 300 mm)</td><td class="n">430–800 g</td></tr>
+<tr><td>Rear beam, risers, pivot block, standoffs</td><td class="n">100–150 g</td></tr>
+<tr><td>Camera post, bar and struts (aluminium)</td><td class="n">100–150 g</td></tr>
+<tr><td>Two phones with clamps</td><td class="n">420–580 g</td></tr>
+<tr><td><b>Whole rover</b></td><td class="n"><b>≈ 1.9–2.6 kg</b></td></tr>
+</table>
+
+<h3>What the motors have to do</h3>
+<p>Torque each wheel needs = (mass ÷ 4) × (slope factor + rolling resistance) × wheel radius (3.25 cm), using a cautious rolling-resistance factor of 0.1 (smooth indoor tiles are closer to 0.03, so real numbers on a classroom floor are lower). The BO motor is rated at 0.35 kg·cm.</p>
+<table>
+<tr><th>Rover mass</th><th>Torque per wheel on a flat floor</th><th>Share of the rated 0.35 kg·cm</th><th>Steepest ramp it can climb continuously</th></tr>
+<tr><td>1.2 kg (original estimate)</td><td>≈ 0.10 kg·cm</td><td>≈ 28 %</td><td>≈ 15°</td></tr>
+<tr><td>2.0 kg</td><td>≈ 0.16 kg·cm</td><td>≈ 46 %</td><td>≈ 7°</td></tr>
+<tr><td>2.6 kg (heavy MDF case)</td><td>≈ 0.21 kg·cm</td><td>≈ 60 %</td><td>≈ 4°</td></tr>
+</table>
+<p><b>What this means:</b> on flat indoor floors, which is where we map, the motors work comfortably at every likely weight. Door thresholds and short bumps are fine too, because the motors can briefly give 3–4× their rated torque. What extra weight takes away is <b>long ramps</b>: the heavier the rover, the gentler the slope it can climb without the motors overheating. Each motor draws only a few hundred mA, well inside the DRV8833's 1.5 A per channel.</p>
+<p><b>Servos:</b> steering needs about 0.25 kg·cm at 1.2 kg, so about 0.5 kg·cm at 2.6 kg, against the MG90S's ≈ 2 kg·cm: still 4× margin. The rover's weight rests on the pivot bolts and bearings, not on the servos.</p>
+<p><b>Battery:</b> the Tapo cameras would have taken up to about 10 W together from our 18.5 Wh battery. The phones take nothing, so the motors get more of the battery and the run time goes up.</p>
+<div class="warn"><b>Keep it light. This matters more than the phones.</b> (1) Cut each MDF deck only as big as its drawing needs, not the full 300 × 300 mm sheet; 4–6 mm plywood is lighter than MDF if the shop has it. (2) Use short phone clamps and take the phones out of their cases. (3) Keep the battery low and central and the phones as low on the post as the camera height allows. (4) <b>Weigh the finished rover</b> on a kitchen scale and aim for <b>≤ 2 kg</b>.</div>
+
+<h2>C3 · What changes now that the cameras are phones</h2>
+<table>
+<tr><th style="width:120px">Area</th><th>Change</th></tr>
+<tr><td>Buying</td><td>No Tapo cameras, no MT3608 boost modules, no camera power leads. Buy 2 rigid phone clamps with a screw mount (local mobile shop). Borrow 2 phones for the whole project, ideally the same model, without optical image stabilisation (OIS).</td></tr>
+<tr><td>Power</td><td>No camera wiring on the rover. The 5 V UBEC feeds only the ESP32 and sensors. Charge both phones fully before every session (a phone streams for roughly 1–2 hours; a small power bank can top them up between runs).</td></tr>
+<tr><td>Mounting</td><td>Both phones in <b>landscape</b>, the <b>same way round</b> (so both lenses are at the same end), side by side, level, tilted about 10° down. Lens-to-lens spacing then equals about one phone length: <b>15–17 cm</b> (allowed 10–20 cm). The camera bar must be about <b>two phone lengths + 1 cm</b> long (≈ 33–35 cm), not the 24 cm planned for the small cameras, so measure the phones first. Clamp rigidly; nothing in the view.</td></tr>
+<tr><td>After calibration</td><td>The phones stay on the bar. If a phone has to be removed, the calibration must be redone (about an hour).</td></tr>
+<tr><td>Network</td><td>Phones, laptop and ESP32 on the same 2.4 GHz Wi-Fi. A <code>192.0.0.x</code> address shown in IP Webcam is the phone's mobile-data address and can't be reached: use the Wi-Fi address. Give both phones fixed addresses (router reservation) so <code>config.yaml</code> doesn't need editing every day.</td></tr>
+<tr><td>Software</td><td>No change: the capture code already reads HTTP phone streams. Only <code>config.yaml</code> holds the two addresses (10 Dec test: left <code>100.65.131.115</code>, right <code>10.180.245.203</code>), plus the measured baseline after calibration.</td></tr>
+</table>
+
+<h2>C4 · Phone set-up checklist (both phones, identical)</h2>
+<ol class="steps">
+<li>Install <b>IP Webcam</b>, connect to the rover's Wi-Fi, take the phone out of its case.</li>
+<li>Video resolution <b>1920 × 1080</b> on both; quality ≥ 85; main (1×) rear camera only.</li>
+<li><b>Focus locked</b> (manual / infinity, not continuous autofocus).</li>
+<li><b>Exposure and white balance locked</b> after pointing at the scene; same settings on both phones.</li>
+<li><b>Video stabilisation, HDR, beauty and AI scene modes OFF.</b></li>
+<li>Battery saver OFF; keep the app in front so the stream doesn't stop when the screen turns off.</li>
+<li>Start the server, note the <code>http://…:8080</code> address, open both in START menu 4 on the laptop, and check 10 minutes of streaming without freezing.</li>
+<li>Clamp both on the bar, measure the lens-to-lens distance with a ruler, then calibrate with the chessboard.</li>
+</ol>
+
+<p class="small" style="margin-top:14px">Sources: Robu.in product pages and V3 components list (prices, specs), <code>Part_Dimensions.md</code>, <code>firmware/rover_esp32/config.h</code> (pins, limits), <code>Vishwa_Rover_Camera_Requirements.md</code>, chassis design page (torque method). Masses and torques are estimates from listed specifications; weigh and measure the built rover and update them. Prepared by Member 4 (Namit Jain).</p>
+
+</body>
+</html>

@@ -20,10 +20,10 @@ You build the physical rover: buy every part, build the frame (lower deck, upper
 
 | Decision | What it means for you |
 |---|---|
-| Budget **under ₹10,000**, cameras included, laptop excluded | V3 list totals ≈ ₹9,599. Only ~₹400 headroom. Ask before buying anything not on the list. |
+| Budget **under ₹10,000**, cameras included, laptop excluded | V3 list totals ≈ ₹9,599 with the Tapo cameras; with borrowed phones instead it is ≈ ₹6,200 + 2 phone clamps. Still ask before buying anything not on the list. |
 | **4-wheel drive + 4-wheel steering** (Option B) | 4 BO motors + 4 MG90S servos, one of each per wheel. |
 | **ESP32 only** drives the rover; all heavy processing on the laptop | No Raspberry Pi / onboard computer. |
-| **Wireless cameras only** (2 × Tapo C110 over Wi-Fi/RTSP) | No USB webcams, no ESP32-CAM. |
+| **Cameras = 2 Android phones** (IP Webcam app, video over Wi-Fi), decided 10 Dec 2026 | No Tapo cameras, no USB webcams, no ESP32-CAM. The phones run on their own batteries: no camera wiring on the rover. |
 | Body must **not be metal around the cameras/ESP32** | Metal blocks Wi-Fi. Decks and housings are MDF; aluminium only for the forks, rear beam and camera bar, all away from the ESP32 and the camera antennas. |
 
 ---
@@ -36,7 +36,7 @@ Order in this sequence so the long-lead items arrive first. Prices are from 4–
 |---|---|---|---|
 | 1 | **Robu.in** | Battery, charger, 4 × MG90S, ESP32, 5 V UBEC, 4 × BO motor, XL4015 buck, MPU6050, 4 × LM393, 2 × DRV8833, 4 × 65 mm wheels, HC-SR04, brass standoffs (#1–13) | ₹4,224 |
 | 2 | **Rajiv Electronics** | 4–5 encoder discs, resistor box, 2 × 1000 µF, 6 × 0.1 µF (#14–17) | ₹156 |
-| 3 | **Flipkart / BigBasket** | 2 × Tapo C110 (#18). **Both must be the same hardware version.** | ₹3,198 |
+| 3 | **Local mobile shop** | 2 × rigid phone clamp with a screw mount (replaces the Tapo C110 #18 and the boost parts #19–20, which are no longer bought). Phones are borrowed. | ≈ ₹400–800 |
 | 4 | **Local electronics shop** | Jumpers, 22/18 AWG wire, heat-shrink, headers, screw terminals, perfboard, fuse holder + 3 A fuses, rocker switch, zip ties, spiral wrap (#21–34) | ₹485 |
 | 5 | **Hardware / plywood shop** | 6 mm MDF sheet (decks + module parts), aluminium angle 20 × 20 × 2 (camera bar) and 25 × 25 × 3 (forks), 20 × 3 aluminium strip (rear beam), 623ZZ + 625ZZ bearings, M5 pivot set, M3 bolts/nuts/nylocks/washers, nylon standoffs, BO motor clamps (#35–47) | ≈ ₹900 |
 | 6 | **Local carpenter / hardware shop** | Cut the MDF to the 1:1 drawings (decks, 4 servo housings, 2 risers, pivot block); forks and rear beam cut from aluminium with a hacksaw. **No 3D printing** (#48–52) | ≈ ₹100–200 |
@@ -46,7 +46,7 @@ Order in this sequence so the long-lead items arrive first. Prices are from 4–
 1. **Keep every bill/screenshot** in `03_Component Selection/Receipts/` and add the real price to a "Paid" column in the V3 sheet.
 2. **Free-delivery thresholds:** combine into as few orders as possible (Robu in one go).
 3. **Check before ordering:**
-   - Tapo C110 power input (look at the adapter label in the listing photos). If it is **5 V**, power it from the 5 V UBEC. If it is **9 V**, also buy the 2 × MT3608 boost modules + leads (#19–20, ₹170).
+   - Phone clamps: try them on the actual phones (without cases) in the shop; they must grip without wobbling.
    - Brass standoffs (#13) went out of stock once; buy when available.
    - Bearings: buy locally if possible, Amazon packs otherwise.
 4. **On arrival, test immediately** (section 8, step 1) so a dead part can be returned inside the return window.
@@ -65,15 +65,15 @@ Soldering iron + solder + flux, multimeter, hacksaw + flat file, drill with 3 mm
 | Wheels | 65 mm rubber, on BO motors | Firmware `WHEEL_DIAMETER_M 0.065` |
 | Steering circle per wheel | ≈ **70 mm radius** below the deck | Nothing (wires, beam, battery) may sit inside these circles below the deck. |
 | Deck height | ≈ **135 mm** (servo stands vertically above its wheel) | Gives ≈ 95 mm belly clearance. |
-| Decks | 2 × 6 mm MDF, ≈ 300 × 300 mm, cut locally to a 1:1 drawing, edges sealed | Lower deck: battery, power, drivers. Upper deck: ESP32, IMU, camera post. |
+| Decks | 2 × 6 mm MDF (4–6 mm plywood is lighter), cut locally to a 1:1 drawing **only as big as needed** (a full 300 × 300 mm piece of 6 mm MDF weighs ≈ 0.4 kg), edges sealed | Lower deck: battery, power, drivers. Upper deck: ESP32, IMU, camera post. |
 | Deck spacing | M3 × 40 mm brass standoffs | |
 | Rear axle | Rocking beam on an **M5 × 40 bolt through 2 × 625ZZ** bearings, running fore-aft | Keeps all 4 tyres on uneven ground (≈ 15 mm). |
 | Wheel pivot | **M3 bolt + 623ZZ bearing** per module, steering axis through the tyre centre | The bolt carries the weight; the 9 g servo only turns the wheel. |
-| Camera post | 60 mm aluminium angle at the **exact centre** of the rover, 2 diagonal struts | Centre = the point the rover spins about; struts stop camera shake. |
-| Camera bar | 240 mm of 20 × 20 × 2 mm aluminium angle | |
+| Camera post | 60 mm aluminium angle at the **exact centre** of the rover, 2 diagonal struts | Centre = the point the rover spins about; struts stop phone shake. |
+| Camera bar | 20 × 20 × 2 mm aluminium angle, ≈ **two phone lengths + 1 cm** (≈ 33–35 cm; measure the phones) | Holds 2 phones in landscape, side by side, lenses 15–17 cm apart. Buy 1 m of angle instead of 0.5 m. |
 | Lens height | ≈ 235–250 mm above floor, tilted ≈ 10° down | |
 | Centre of gravity | ≈ 111 mm high | Tips only past ≈ 39°; firmware tilt-stops at 25°. Keep the battery **low and central**. |
-| Total mass target | ≈ 1.2 kg | Motors are only good to ≈ 15° slopes at this mass. Don't add weight. |
+| Total mass target | **≤ 2 kg** with the phones (original estimate 1.2 kg, before the MDF body) | Flat floors are fine at any likely weight; ramp limit ≈ 15° at 1.2 kg, ≈ 7° at 2 kg. Keep it light; weigh it. |
 
 ### One wheel module (build 4 identical)
 ```
@@ -92,8 +92,8 @@ Soldering iron + solder + flux, multimeter, hacksaw + flat file, drill with 3 mm
 
 ### Outer body (cover)
 The outer body is yours to design, within these rules:
-- **Material:** MDF, card or thin plywood for the demo shell. **No metal** around the ESP32 or cameras (Wi-Fi).
-- **Never cover:** the two camera lenses, the HC-SR04 front "eyes", the sync LED facing the cameras, or the ArUco tag on top.
+- **Material:** MDF, card or thin plywood for the demo shell. **No metal** around the ESP32 or phones (Wi-Fi).
+- **Never cover:** the two phone camera lenses, the HC-SR04 front "eyes", the sync LED facing the cameras, or the ArUco tag on top.
 - **Keep reachable without tools:** the rear power switch, the fuse, the battery (Velcro), the ESP32 USB port (for flashing).
 - **Ventilation:** leave slots over the DRV8833s and the XL4015 (they get warm).
 - **Clearance:** the cover must not reach below the deck into the 70 mm steering circles.
@@ -121,7 +121,7 @@ No 3D printing. Make **1:1 dimensioned drawings** (printed at 100 % and stuck on
         │
         ├──► XL4015 buck, SET TO 6.0 V ──► 4 × MG90S servo power (+ 1000 µF cap)
         │
-        ├──► 5 V UBEC ──► ESP32 VIN, HC-SR04 VCC, (cameras if they take 5 V)
+        ├──► 5 V UBEC ──► ESP32 VIN, HC-SR04 VCC   (phones: own batteries, not wired)
         │
         └──► 20 k ─┬─ 10 k ── GND     (battery monitor → GPIO 36)
                    └──► ESP32 GPIO 36
@@ -172,11 +172,13 @@ Every usable pin is now used. If you need another signal, ask before using anyth
 
 ## 6. Cameras (mechanical + power side)
 
-- Mount both Tapo C110s on the 240 mm bar, **level with each other, lenses pointing the same way**, tilted ≈ 10° down.
-- Bolt them **rigidly** (lock-nuts). **If either camera moves after calibration, stereo calibration must be redone** (that costs the team a day).
+The cameras are **two Android phones** running IP Webcam (decided 10 Dec 2026). No Tapo cameras.
+- Take the phones out of their cases. Clamp both on the bar in **landscape, the same way round** (both lenses at the same end), **level with each other, lenses pointing the same way**, tilted ≈ 10° down. Lens-to-lens spacing then ≈ one phone length, **15–17 cm** (allowed 10–20 cm).
+- Clamp them **rigidly** (screw-mount clamps bolted to the bar, lock-nuts). **If either phone moves or is removed after calibration, stereo calibration must be redone** (about an hour).
+- Nothing (bar, clamp jaws, cables, the rover body) may appear in either picture.
 - Measure and record the **lens-centre to lens-centre distance** (the baseline) with a ruler (section 9).
-- Power: 5 V UBEC if the camera takes 5 V; MT3608 boost set to the right voltage if it takes 9 V. Check with the multimeter before plugging in.
-- Coordinate with the camera/Wi-Fi owner for the RTSP setup in the Tapo app.
+- Power: none from the rover. Charge both phones fully before each session.
+- Phone settings (Tejal): same Wi-Fi as the laptop, 1920 × 1080, main 1× lens, focus + exposure + white balance locked, stabilisation and HDR off.
 
 ---
 
@@ -189,7 +191,7 @@ Every usable pin is now used. If you need another signal, ask before using anyth
 5. **Power board:** fuse, switch, caps, regulators. Set XL4015 to 6.0 V. Check 5 V UBEC. **No ESP32 or servos connected yet.**
 6. **Upper deck** on standoffs: ESP32 (in headers), MPU6050, battery monitor wires.
 7. **Signal wiring** per section 5, one wheel at a time, testing as you go.
-8. **Camera post, struts and bar**, then cameras.
+8. **Camera post, struts and bar**, then the two phone clamps.
 9. **Outer body/cover.**
 10. **Final bring-up** (section 8) with Member 4 present.
 
@@ -256,12 +258,12 @@ Fill this in and send it to Member 4; it goes straight into `config.h` and `conf
 
 | Risk | What to do |
 |---|---|
-| Camera price or power input differs | Check the C110 adapter label before buying; every extra rupee comes out of the ~₹400 headroom. |
-| BO motors are plastic-gear, ≈ 0.15 m/s, ≈ 15° slope limit | Fine for stop-and-shoot mapping. Metal 1:90 TT motors (₹159–399 each) are the upgrade if budget allows. |
+| A borrowed phone has to go back | Agree with the owners that the phones stay for the whole project (to 30 Dec); a swapped phone means recalibrating. |
+| BO motors are plastic-gear; ramp limit ≈ 15° at 1.2 kg, ≈ 7° at 2 kg | Fine for stop-and-shoot mapping. Metal 1:90 TT motors (₹159–399 each) are the upgrade if budget allows. |
 | Servo current peaks | Firmware already staggers steering; keep the 1000 µF cap on the 6 V rail. |
 | Frame cost | MDF + aluminium + clamps + shop cutting ≈ ₹650, replacing the ₹400 of 3D prints and the separate deck sheets in the V3 list; net change is small. |
 | Wires snagging during steering | Loose loops + spiral wrap; test ±90° on every wheel before the first drive. |
-| Cameras shifting on bumps | Short post, struts, lock-nuts. Re-check alignment after every rough test. |
+| Phones shifting on bumps | Short post, struts, rigid clamps, lock-nuts. Re-check alignment after every rough test. |
 
 ---
 
@@ -272,7 +274,7 @@ Fill this in and send it to Member 4; it goes straight into `config.h` and `conf
 - [ ] Frame and 4 steering modules built
 - [ ] Power board built and measured
 - [ ] Full wiring per section 5, labelled
-- [ ] Camera bar mounted rigidly
+- [ ] Camera bar and both phone clamps mounted rigidly
 - [ ] Outer body/cover fitted
 - [ ] Bring-up tests 1–14 passed (results written down)
 - [ ] Section 9 measurements sent to Member 4

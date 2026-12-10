@@ -32,7 +32,7 @@ ul, ol { margin: 3px 0; padding-left: 18px; }
 <body>
 
 <h1>Vishwa Rover · Progress audit and five-member execution plan (v2)</h1>
-<div class="sub">Updated 9 Dec 2026 for Group 04 (CS-F). Execution window 10–30 Dec 2026. v2 changes (updated): no 3D printing, wheel modules made locally from MDF + aluminium; all coding to Namit (M4); M1's work shared with Navneet (M2); no guide-approval step; laptop-dependent autonomy and return home allowed; Robu parts received and checked; camera choice still open (phones vs cameras).</div>
+<div class="sub">Updated 9 Dec 2026 for Group 04 (CS-F). Execution window 10–30 Dec 2026. v2 changes (updated): no 3D printing, wheel modules made locally from MDF + aluminium; all coding to Namit (M4); M1's work shared with Navneet (M2); no guide-approval step; laptop-dependent autonomy and return home allowed; Robu parts received and checked. <b>10 Dec: cameras decided = two Android phones (IP Webcam); no Tapo cameras will be bought.</b></div>
 
 <table>
 <tr><th>Member</th><th>Name</th><th>Owns</th></tr>
@@ -44,12 +44,12 @@ ul, ol { margin: 3px 0; padding-left: 18px; }
 </table>
 
 <h2>1 · Executive summary</h2>
-<p><b>The project:</b> a 4-wheel-drive, 4-wheel-steering rover (4 BO motors + 4 MG90S servos, ESP32 controller) with two Wi-Fi cameras (or two phones) streaming to the laptop. The laptop does all heavy processing: stop-and-shoot stereo, the 3D map + 2D floor-plan grid, autonomous exploring and return home, and the dashboard. For now the rover <b>depends on the laptop link</b> for map-based autonomy; the ESP32 keeps the ultrasonic safety stop and its breadcrumb return home as the fallback if the link drops.</p>
+<p><b>The project:</b> a 4-wheel-drive, 4-wheel-steering rover (4 BO motors + 4 MG90S servos, ESP32 controller) with two Android phones as the stereo cameras, streaming to the laptop over Wi-Fi. The laptop does all heavy processing: stop-and-shoot stereo, the 3D map + 2D floor-plan grid, autonomous exploring and return home, and the dashboard. For now the rover <b>depends on the laptop link</b> for map-based autonomy; the ESP32 keeps the ultrasonic safety stop and its breadcrumb return home as the fallback if the link drops.</p>
 <p><b>Where it stands on 9 Dec:</b> software written and tested in simulation; firmware compiled and running on the real ESP32; <b>Robu.in parts received and checked</b>; local and Rajiv parts not yet bought; cameras not chosen; steering-module drawings not started; no real-world map or motion test yet.</p>
-<p><b>Bottlenecks:</b> (1) choosing and getting 2 cameras/phones by 12–13 Dec, (2) making the 4 steering modules from MDF + aluminium by 15 Dec, (3) Namit's coding load (dashboard + laptop autonomy + real-data mapping in 2 weeks).</p>
-<div class="box"><b>Is 10–30 Dec realistic?</b> Yes for the demo goals: assembled rover, safety stop, real 3D map + floor plan, laptop-driven autonomous exploring, return home to a recorded point, dashboard, measured accuracy. Conditions: 2 phones (or cameras) in hand by <b>12 Dec</b>, steering-module parts cut and drilled by <b>15 Dec</b>, and the dashboard + autonomy coding started on <b>12 Dec</b> against the simulator (no hardware needed). Change detection and other extras are optional after 24 Dec.</div>
+<p><b>Bottlenecks:</b> (1) the 2 phones fixed on a rigid bar and calibrated by 13–14 Dec, (2) making the 4 steering modules from MDF + aluminium by 15 Dec, (3) Namit's coding load (dashboard + laptop autonomy + real-data mapping in 2 weeks).</p>
+<div class="box"><b>Is 10–30 Dec realistic?</b> Yes for the demo goals: assembled rover, safety stop, real 3D map + floor plan, laptop-driven autonomous exploring, return home to a recorded point, dashboard, measured accuracy. Conditions: 2 phones in hand by <b>12 Dec</b>, steering-module parts cut and drilled by <b>15 Dec</b>, and the dashboard + autonomy coding started on <b>12 Dec</b> against the simulator (no hardware needed). Change detection and other extras are optional after 24 Dec.</div>
 
-<h2>Camera question: do phones work for 3D mapping?</h2>
+<h2>Cameras: two phones (decided 10 Dec)</h2>
 <p><b>Yes. Two phones streaming straight to the laptop over Wi-Fi work for our 3D mapping</b>, with conditions. Our pipeline already reads phone streams (IP Webcam over HTTP, tested 8–9 Dec at 1080p, ~30 fps). Stereo depth needs <b>two</b> views a fixed, known distance apart, so <b>one phone is not enough</b>.</p>
 <table>
 <tr><th style="width:22%">Condition</th><th>Why it matters</th><th style="width:32%">How</th></tr>
@@ -58,10 +58,10 @@ ul, ol { margin: 3px 0; padding-left: 18px; }
 <tr><td><b>Stabilisation off</b>; avoid phones with OIS</td><td>Stabilisation shifts and crops the image</td><td>Turn off video stabilisation; prefer phones without OIS</td></tr>
 <tr><td><b>Same lens</b> every time</td><td>Phones switch between wide / main / zoom lenses</td><td>Lock the main (1×) camera</td></tr>
 <tr><td><b>Rigid side-by-side mount</b>, 10–20 cm apart</td><td>If one phone moves after calibration, the map is wrong</td><td>Clamp both to the camera bar; never remove them between calibration and mapping</td></tr>
-<tr><td><b>Same Wi-Fi</b> as the laptop, screen on</td><td>IP Webcam stops when the phone sleeps or switches app; a 100.x address = mobile data, unreachable</td><td>Phone hotspot or own router; addresses start 192.168. or 10.</td></tr>
-<tr><td>Battery for ≥ 60 min</td><td>Streaming drains the battery</td><td>Charge fully; optional USB cable from the 5 V rail</td></tr>
+<tr><td><b>Same Wi-Fi</b> as the laptop, screen on</td><td>IP Webcam stops when the phone sleeps or switches app; a 192.0.0.x address is the phone's mobile-data address and can't be reached</td><td>Use the address the laptop can open (tested 10 Dec: both phones reachable); reserve fixed addresses</td></tr>
+<tr><td>Battery for ≥ 60 min</td><td>Streaming drains the battery</td><td>Charge fully before each session; a small power bank between runs (no power from the rover)</td></tr>
 </table>
-<p><b>Phones vs buying Wi-Fi cameras:</b> phones cost ₹0 if borrowed and usually give sharper images than a ₹1,700 Tapo C100, so maps can be as good or better. Their weak points: autofocus and stabilisation must be locked, they're heavier, and they must stay on the rover for the whole project. <b>Recommendation:</b> start with 2 borrowed phones on 12–13 Dec so calibration isn't blocked; keep evaluating cameras (fixed lens, RTSP, pair + power ≤ ≈ ₹3,700) in parallel, and switch only if a camera pair is in hand and passes the requirements-file tests before 16 Dec.</p>
+<p><b>Decision (10 Dec 2026): phones only.</b> Two borrowed Android phones running IP Webcam are the rover's cameras; no Wi-Fi cameras will be bought. Both phones were tested streaming to the laptop on 10 Dec. Phones cost ₹0, give sharper images than a ₹1,600 Wi-Fi camera, need no power from the rover, and weigh about the same as the cameras the rover was designed for, so the BO motors and servos carry them comfortably on indoor floors (calculation: <code>03_Component Selection/Vishwa_Rover_Components_and_Project_Goal.pdf</code>, Part C). What must hold: focus, exposure and stabilisation locked; mounted rigidly in landscape, lenses 15–17 cm apart; the phones stay on the rover until 30 Dec.</p>
 
 <h3>The map we build (fits our parts and goals)</h3>
 <table>
@@ -78,8 +78,8 @@ ul, ol { margin: 3px 0; padding-left: 18px; }
 <tr><th style="width:12%">Category</th><th style="width:9%">Status</th><th style="width:27%">Work completed (evidence)</th><th style="width:27%">Remaining work</th><th style="width:15%">Dependencies</th><th>Priority</th></tr>
 <tr><td>Research and literature review</td><td class="done s">Completed</td><td>25-paper review matrix, research roadmap, paper explainers</td><td>Cite results in the report</td><td>–</td><td>Low</td></tr>
 <tr><td>Architecture and planning</td><td class="done s">Completed</td><td>Design docs, 4WD+4WS chassis design, mapping design note, roadmap, wiring reference; v2 decisions recorded here</td><td>Only the camera choice</td><td>–</td><td>High</td></tr>
-<tr><td>Hardware and sourcing</td><td class="prog s">In Progress</td><td><b>Robu.in order received and checked</b></td><td>Rajiv items, local electronics + hardware + acrylic, phones or cameras, MDF + aluminium for the modules and decks</td><td>Camera choice; drawings</td><td>Critical</td></tr>
-<tr><td>Cameras and wireless</td><td class="prog s">In Progress</td><td>Requirements spec; pipeline proven with one phone (IP Webcam, 1080p ~30 fps)</td><td>2 phones or 2 cameras; network; lock settings; sync test</td><td>Choice on 10 Dec</td><td>Critical</td></tr>
+<tr><td>Hardware and sourcing</td><td class="prog s">In Progress</td><td><b>Robu.in order received and checked</b></td><td>Rajiv items, local electronics + hardware, 2 phone clamps, MDF + aluminium for the modules and decks</td><td>Drawings</td><td>Critical</td></tr>
+<tr><td>Cameras and wireless</td><td class="prog s">In Progress</td><td>Requirements spec; pipeline proven with one phone (IP Webcam, 1080p ~30 fps)</td><td>Phones on the bar; fixed addresses; lock settings; sync test; calibration</td><td>Phones decided 10 Dec; both stream</td><td>Critical</td></tr>
 <tr><td>Electronics and controller</td><td class="prog s">In Progress</td><td>ESP32 + CP210x driver; firmware compiled and running (9 Dec, boot + telemetry verified); Day-1 guide; wiring reference</td><td>Bench build (power, ultrasonic, gyro, motors, drivers, servos, encoders); power board; rover harness</td><td>Local parts, discs</td><td>Critical</td></tr>
 <tr><td>Mechanical assembly</td><td class="pend s">Pending</td><td>Body guide, part dimensions, wheel and horn diagrams</td><td>Measure; cutting drawings; cut + drill MDF and aluminium parts; decks; assemble; camera bar; sensor mounts</td><td>Local carpenter / hardware shop, drill</td><td>Critical</td></tr>
 <tr><td>Software development</td><td class="done s">Completed (sim)</td><td>Firmware, control station, capture, calibration, depth, mapping (both engines), floor plan, evaluate. Tests pass; simulated room mapped 8 Dec.</td><td>Live dashboard; laptop exploring + map-based return home; replay; fixes on real data</td><td>Streams for live testing</td><td>Critical</td></tr>
@@ -93,7 +93,7 @@ ul, ol { margin: 3px 0; padding-left: 18px; }
 </table>
 <h3>Still unresolved</h3>
 <ol>
-<li><b>Phones or cameras</b>: Tejal, decide 10 Dec; 2 phones in hand by 12 Dec.</li>
+<li><b>Cameras</b>: decided 10 Dec, two phones. Tejal: both phones kept for the project, settings locked, in hand by 12 Dec.</li>
 <li><b>Default mapping engine</b> (RTAB-Map or our Open3D): Namit, by measurement on 22 Dec.</li>
 <li><b>Local parts already bought on 9 Dec?</b> Navneet records receipts on 10 Dec so nothing is bought twice.</li>
 <li><b>Processing laptop</b>: work moves to a new laptop; Namit sets it up on 10 Dec (setup prompt from 9 Dec).</li>
@@ -102,11 +102,11 @@ ul, ol { margin: 3px 0; padding-left: 18px; }
 <h2>3 · What is actually left to do</h2>
 <table>
 <tr><th style="width:14%">Area</th><th>Remaining</th></tr>
-<tr><td>Procurement</td><td>Rajiv items · local electronics + hardware + acrylic · phones (borrow) or cameras · phone clamps · MDF sheet + aluminium angle/strip + BO motor clamps · decks cut locally · tracker</td></tr>
+<tr><td>Procurement</td><td>Rajiv items · local electronics + hardware + acrylic · phones (borrow) · phone clamps · MDF sheet + aluminium angle/strip + BO motor clamps · decks cut locally · tracker</td></tr>
 <tr><td>Mechanical</td><td>Measure · 1:1 cutting drawings of the module parts · deck drawing · cut + drill (MDF, aluminium) · assemble 4 wheel modules, rear axle, decks · camera bar · sensor mounts</td></tr>
 <tr><td>Electronics</td><td>Bench build · power board · rover harness · battery monitor · sync LED · endurance test</td></tr>
 <tr><td>Coding</td><td>New-laptop setup · phone capture · live dashboard · laptop exploring · map-based return home · real-data mapping + engine choice · replay · integration + code freeze · firmware builds</td></tr>
-<tr><td>Vision testing</td><td>Phones/cameras set-up · sync test · calibration · depth accuracy · recordings</td></tr>
+<tr><td>Vision testing</td><td>Phone set-up · sync test · calibration · depth accuracy · recordings</td></tr>
 <tr><td>Rover testing</td><td>Sensors · bench safety · floor safety · motion calibration · autonomy + return-home floor tests · validation runs</td></tr>
 <tr><td>Delivery</td><td>Acceptance spec · test course · checkpoints · metrics · report · demo script · backup video · rehearsals</td></tr>
 <tr><td>Optional (after 24 Dec)</td><td>Change detection · ArUco home marker · phone view of the dashboard</td></tr>
@@ -155,7 +155,7 @@ ul, ol { margin: 3px 0; padding-left: 18px; }
 <tr><td>M2-6</td><td>Cut and drill the 2 MDF decks at the same carpenter / hardware shop as Mahesh's parts (or jigsaw + drill); seal the edges.</td><td>2 decks</td><td>Local carpenter / hardware shop, drill</td><td>M2-5, M2-2</td><td>High</td><td>14 Dec</td><td>Everything bolts on without drilling</td></tr>
 <tr><td>M2-7</td><td><b>With Mahesh.</b> Power board (perfboard: fuse in, terminals, bulk caps, ECHO + battery dividers) and rover harness: drivers, servos, ESP32 on UBEC VIN, battery monitor GPIO 36, sync LED GPIO 2, steering loops, labels.</td><td>Wired rover</td><td>Wiring reference PDF</td><td>M1-4, M2-4</td><td>Critical</td><td>18 Dec</td><td>52-wire list ticked with the continuity beep</td></tr>
 <tr><td>M2-8</td><td>Hand the mechanical parts (bolts, bearings, standoffs) to Mahesh; keep the tool kit ready.</td><td>Parts handed over</td><td>–</td><td>M2-2</td><td>High</td><td>12 Dec</td><td>Mahesh confirms</td></tr>
-<tr><td>M2-9</td><td><b>With Tejal.</b> Camera bar: 240 mm aluminium angle + post + 2 struts; rigid clamps for 2 phones (or cameras) 10–20 cm apart; one unit that sits on a stand for calibration and bolts onto the rover unchanged.</td><td>Rigid bar unit + measured baseline</td><td>Aluminium angle, drill, clamps</td><td>M2-2, M3-1</td><td>Critical</td><td>13 Dec</td><td>Pushing a phone doesn't move it; baseline in the tracker</td></tr>
+<tr><td>M2-9</td><td><b>With Tejal.</b> Camera bar: aluminium angle ≈ two phone lengths + 1 cm (≈ 33–35 cm; measure the phones) + post + 2 struts; rigid clamps for 2 phones in landscape, same way round, lenses 15–17 cm apart; one unit that sits on a stand for calibration and bolts onto the rover unchanged.</td><td>Rigid bar unit + measured baseline</td><td>Aluminium angle, drill, clamps</td><td>M2-2, M3-1</td><td>Critical</td><td>13 Dec</td><td>Pushing a phone doesn't move it; baseline in the tracker</td></tr>
 <tr><td>M2-10</td><td>Endurance test: 30 min driving + steering on the floor, logging battery and 6 V rail.</td><td>Test log</td><td>Multimeter</td><td>M2-7</td><td>High</td><td>19 Dec</td><td>No ESP32 reset; nothing hot</td></tr>
 </table>
 
@@ -163,7 +163,7 @@ ul, ol { margin: 3px 0; padding-left: 18px; }
 <p><b>Done when:</b> calibration and depth meet their numbers, every validation run is evaluated, and the report and demo script are ready.</p>
 <table>
 <tr><th style="width:5%">ID</th><th style="width:28%">Task and how</th><th style="width:19%">Output</th><th style="width:12%">Needs</th><th style="width:9%">Depends on</th><th style="width:6%">Prio</th><th style="width:7%">Deadline</th><th>Verified by</th></tr>
-<tr><td>M3-1</td><td>Phones vs cameras: borrow 2 phones (same model if possible, no OIS); compare with any camera pair against <code>Vishwa_Rover_Camera_Requirements.md</code>; decide.</td><td>Decision note; 2 phones in hand</td><td>Requirements file</td><td>–</td><td>Critical</td><td>Decide 10 Dec; phones 12 Dec</td><td>Both phones pass tests 1, 5 and 7 of the requirements file</td></tr>
+<tr><td>M3-1</td><td>Cameras = 2 phones (decided 10 Dec). Secure the 2 phones for the whole project (same model if possible, no OIS); check focus lock + stabilisation off against <code>Vishwa_Rover_Camera_Requirements.md</code>.</td><td>2 phones in hand, owners agreed</td><td>Requirements file</td><td>–</td><td>Critical</td><td>Phones 12 Dec</td><td>Both phones pass tests 1, 5 and 7 of the requirements file</td></tr>
 <tr><td>M3-2</td><td>Acceptance-test spec: each goal (3D map accuracy, exploring, return home, dashboard, safety) → test → threshold (ROADMAP 13.3) → who runs it.</td><td><code>06_Progress Documentation/Acceptance_Test_Spec.md</code></td><td>Roadmap</td><td>–</td><td>High</td><td>12 Dec</td><td>Every goal has a numbered test</td></tr>
 <tr><td>M3-3</td><td>Phone set-up: same Wi-Fi as the laptop, fixed addresses, focus + exposure locked, stabilisation off, same resolution; both streams in START menu 4.</td><td>Both streams on the laptop</td><td>IP Webcam app</td><td>M3-1</td><td>Critical</td><td>13 Dec</td><td>10 min, both streams, no freeze</td></tr>
 <tr><td>M3-4</td><td>LED sync test (menu 5).</td><td><code>camera_timing.yaml</code></td><td>ESP32 + sync LED</td><td>M3-3</td><td>High</td><td>14 Dec</td><td>Delay + sync error recorded</td></tr>
@@ -207,18 +207,18 @@ ul, ol { margin: 3px 0; padding-left: 18px; }
 </table>
 
 <h2 class="pb">6 · Component procurement (buyer: Navneet unless stated)</h2>
-<p class="small">Robu.in items received and checked. Prices are estimates; check live pages. V3 budget headroom ≈ ₹400 before cameras; borrowed phones save the camera money. MDF + aluminium modules (≈ ₹650 incl. clamps and cutting) replace the ₹400 of 3D prints and the separate deck sheets in the V3 list, so the net change is small.</p>
+<p class="small">Robu.in items received and checked. Prices are estimates; check live pages. Cameras are borrowed phones, so the ₹3,198 Tapo pair and ₹170 of boost parts are not bought: the rover comes to ≈ ₹6,200 + phone clamps. MDF + aluminium modules (≈ ₹650 incl. clamps and cutting) replace the ₹400 of 3D prints and the separate deck sheets in the V3 list, so the net change is small.</p>
 <table>
 <tr><th>Component</th><th>Spec</th><th>Why</th><th>Qty</th><th>≈ ₹</th><th>Vendors</th><th>Availability</th><th>Alternatives</th><th>Need</th></tr>
-<tr><td>Stereo pair (Tejal)</td><td>2 phones, same model if possible, no OIS, focus/exposure lockable; <i>or</i> 2 fixed-lens Wi-Fi cameras with RTSP</td><td>3D mapping</td><td>2</td><td>₹0 borrowed / ≈ 3,400–4,000 cameras</td><td>Borrow · Flipkart, Amazon.in, BigBasket</td><td>Phones now; cameras 2–4 days</td><td>Tapo C100 pair</td><td>Essential</td></tr>
-<tr><td>Phone clamps</td><td>Rigid phone clamp with a ¼" or M5 screw</td><td>Hold the phones on the bar</td><td>2</td><td>≈ 200–400</td><td>Local mobile shop, Amazon.in</td><td>Same day</td><td>Clamp made from aluminium angle + rubber pad</td><td>Essential if phones</td></tr>
+<tr><td>Stereo pair (Tejal)</td><td>2 Android phones (IP Webcam), same model if possible, no OIS, focus/exposure lockable</td><td>3D mapping</td><td>2</td><td>₹0 (borrowed)</td><td>Borrow</td><td>Now</td><td>Another borrowed phone (recalibrate)</td><td>Essential</td></tr>
+<tr><td>Phone clamps</td><td>Rigid phone clamp with a ¼" or M5 screw</td><td>Hold the phones on the bar</td><td>2</td><td>≈ 200–400</td><td>Local mobile shop, Amazon.in</td><td>Same day</td><td>Clamp made from aluminium angle + rubber pad</td><td>Essential</td></tr>
 <tr><td>Camera power (Tejal)</td><td>MT3608 + pigtails if the camera adapter is 9 V</td><td>Power from the battery</td><td>2 + 2</td><td>170</td><td>Robu.in, Electronify India, local</td><td>Same day local</td><td>5 V UBEC if 5 V cameras</td><td>Only if cameras</td></tr>
 <tr><td>Encoder discs</td><td>20-slot, 5.5 mm Double-D (Rajiv E-362)</td><td>Odometry</td><td>5</td><td>89</td><td>Rajiv Electronics, Robu.in</td><td>Local / 2–3 days</td><td>Discs from Robu.in</td><td>Essential</td></tr>
 <tr><td>Resistors, capacitors, LED</td><td>Resistor box (or 4 × 1 kΩ, 4 × 10 kΩ, 220 Ω); 1000 µF ≥ 16 V × 2; 0.1 µF × 6; bright LED × 2</td><td>Dividers, noise, sync LED</td><td>–</td><td>≈ 95</td><td>Rajiv, local</td><td>Same day</td><td>–</td><td>Essential</td></tr>
 <tr><td>Wiring + connectors</td><td>Shopping list §1: jumpers, 18/22 AWG, heat-shrink, headers, terminals, perfboard, fuse + holder, switch, battery DC jack, ties, wrap, Velcro, nylon standoffs</td><td>All wiring</td><td>see list</td><td>≈ 600</td><td>Local, Robu.in, Electronify India</td><td>Same day</td><td>–</td><td>Essential</td></tr>
 <tr><td>Breadboards</td><td>830-point</td><td>Bench build</td><td>2</td><td>200</td><td>Local / lab</td><td>Same day</td><td>Borrow</td><td>Optional</td></tr>
 <tr><td>Fasteners + bearings</td><td>M3 × 10/20/25/30, nuts, nylocks, washers, M5 × 40 set; 623ZZ × 4, 625ZZ × 2</td><td>Assembly, pivots</td><td>see list</td><td>≈ 380</td><td>Hardware / bearing shop; Amazon.in</td><td>Same day / 2–4 days</td><td>–</td><td>Essential</td></tr>
-<tr><td>Camera-bar aluminium</td><td>20 × 20 × 2 mm angle, 0.5 m</td><td>Camera bar</td><td>–</td><td>100</td><td>Hardware + acrylic shop</td><td>Same day</td><td>MDF</td><td>Essential</td></tr>
+<tr><td>Camera-bar aluminium</td><td>20 × 20 × 2 mm angle, 1 m (longer bar for 2 phones)</td><td>Camera bar</td><td>–</td><td>100</td><td>Hardware + acrylic shop</td><td>Same day</td><td>MDF</td><td>Essential</td></tr>
 <tr><td>Module materials (Navneet buys, Mahesh uses)</td><td>6 mm MDF sheet ≈ 600 × 600 mm (decks + housings + risers + pivot block); aluminium angle 25 × 25 × 3 mm, 0.5 m (forks); aluminium flat strip 20 × 3 mm, 0.5 m (rear beam); wood glue; paint/varnish for MDF edges</td><td>Steering modules, decks</td><td>1 set</td><td>≈ 450</td><td>Local hardware / plywood shop</td><td>Same day</td><td>3 mm acrylic for decks; plywood instead of MDF</td><td>Essential</td></tr><tr><td>BO motor clamps</td><td>Steel clamp for BO motor, 27 × 22.5 mm, 3 mm holes</td><td>Hold each motor in its fork</td><td>5 (1 spare)</td><td>≈ 100</td><td>Local robotics/electronics shop, Robu.in (pack of 5)</td><td>Same day local / 3–5 days</td><td>Two M3 bolts through the motor's own holes</td><td>Essential</td></tr><tr><td>Cutting service</td><td>Straight cuts + holes in MDF to the 1:1 drawings</td><td>Clean, square parts fast</td><td>–</td><td>≈ 100–200</td><td>Local carpenter / hardware shop</td><td>Same day</td><td>Jigsaw + drill ourselves</td><td>Recommended</td></tr>
 <tr><td>Calibration board (Tejal)</td><td>Menu 7 PDF at 100 %, on stiff board</td><td>Calibration</td><td>1</td><td>100</td><td>Print shop</td><td>Same day</td><td>–</td><td>Essential</td></tr>
 <tr><td>Brass standoffs</td><td>M3 × 40 mm M–F, 12</td><td>Deck spacing</td><td>1 pack</td><td>299</td><td>Robu.in (check the box first)</td><td>3–5 days</td><td>Threaded rod + nuts</td><td>Essential</td></tr>
@@ -268,7 +268,7 @@ ul, ol { margin: 3px 0; padding-left: 18px; }
 <tr><td>–</td><td>ESP32 first upload (A5)</td><td>Namit</td><td>–</td><td>9 Dec</td><td>9 Dec</td><td>–</td><td>Completed</td><td>Boot + telemetry verified</td></tr>
 <tr><td>M1-1</td><td>Measure parts</td><td>Mahesh</td><td>–</td><td>10 Dec</td><td>10 Dec</td><td>–</td><td>Not Started</td><td>Part_Dimensions.md</td></tr>
 <tr><td>M2-1</td><td>Procurement tracker</td><td>Navneet</td><td>–</td><td>10 Dec</td><td>10 Dec</td><td>–</td><td>Not Started</td><td>Tracker xlsx</td></tr>
-<tr><td>M3-1</td><td>Phones vs cameras</td><td>Tejal</td><td>–</td><td>10 Dec</td><td>12 Dec</td><td>–</td><td>In Progress</td><td>Decision + 2 phones</td></tr>
+<tr><td>M3-1</td><td>Cameras = 2 phones</td><td>Tejal</td><td>–</td><td>10 Dec</td><td>12 Dec</td><td>–</td><td>In Progress</td><td>Decided 10 Dec; 2 phones secured</td></tr>
 <tr><td>M4-1</td><td>New laptop setup</td><td>Namit</td><td>–</td><td>10 Dec</td><td>10 Dec</td><td>–</td><td>Not Started</td><td>Working laptop</td></tr>
 <tr><td>M2-2</td><td>Buy remaining parts</td><td>Navneet</td><td>–</td><td>10 Dec</td><td>11 Dec</td><td>M2-1</td><td>Not Started</td><td>Parts received</td></tr>
 <tr><td>M2-3</td><td>Bench power</td><td>Navneet</td><td>–</td><td>11 Dec</td><td>11 Dec</td><td>M2-2</td><td>Not Started</td><td>Measured rails</td></tr>
@@ -333,7 +333,7 @@ ul, ol { margin: 3px 0; padding-left: 18px; }
 <h2>11 · Risks and backups</h2>
 <table>
 <tr><th>#</th><th>Risk</th><th>Prob.</th><th>Impact</th><th>Prevention</th><th>Backup</th><th>Owner</th></tr>
-<tr><td>R1</td><td>No two matching phones, or their focus can't be locked</td><td>Medium</td><td>Critical</td><td>Check focus lock + stabilisation off on 10 Dec before choosing</td><td>Two different phones calibrated separately; or a Tapo C100 pair</td><td>Tejal</td></tr>
+<tr><td>R1</td><td>No two matching phones, or their focus can't be locked</td><td>Medium</td><td>Critical</td><td>Check focus lock + stabilisation off on 10 Dec before choosing</td><td>Two different phone models, each calibrated (depth slightly worse)</td><td>Tejal</td></tr>
 <tr><td>R2</td><td>Making the 4WS modules slips, or MDF parts are not stiff enough</td><td>Medium</td><td>Critical</td><td>Trial fork on 12 Dec; aluminium (not MDF) for the load-carrying forks; spares</td><td>Ready-made MG90S servo brackets + BO motor clamps on aluminium plates; trolley recordings meanwhile</td><td>Mahesh</td></tr>
 <tr><td>R3</td><td>Coding overload (one coder)</td><td>High</td><td>High</td><td>Simulator-first from 12 Dec; priority order: dashboard → exploring → return home → replay</td><td>Run exploring / return home from the control station if the dashboard is late</td><td>Namit</td></tr>
 <tr><td>R4</td><td>Wi-Fi drops (college network already cut downloads)</td><td>Medium</td><td>High</td><td>Own router or phone hotspot just for the rover</td><td>ESP32 breadcrumb return when the link drops; offline mapping</td><td>Tejal</td></tr>
