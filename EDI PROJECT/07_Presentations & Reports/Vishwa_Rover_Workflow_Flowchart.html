@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vishwa Rover Workflow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a clear engineering explainer a student walks a teacher through.
+   IDEA: an engineering drawing sheet - block diagram, flowchart, state machine.
+   PICTURE: the full system block diagram (input -> ESP32 / laptop -> output) on grid paper.
+   COLOUR and TYPE: white grid paper, dark ink; blue = ESP32, teal = laptop, orange = safety only. Archivo + Source Sans 3.
+   LAYOUT: title + key numbers, big system diagram, then loop, modes, mapping pipeline, components, 1-minute script. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1720);--grid:light-dark(#e9eef5,#1a2531);--ink:light-dark(#13212e,#e6edf4);--muted:light-dark(#566472,#9fb0c0);
+--line:light-dark(#c9d3de,#2d3b4a);--card:light-dark(#ffffff,#142130);
+--esp:light-dark(#1f5fbf,#6ea4ff);--espbg:light-dark(#eaf1fc,#16273f);
+--lap:light-dark(#0d7a72,#4fd1c5);--lapbg:light-dark(#e6f5f3,#11302e);
+--safe:light-dark(#d9530f,#ff8a4c);--safebg:light-dark(#fdeee6,#3a2014);
+--plan:light-dark(#8a96a3,#6b7a89)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip;
+background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:Archivo,sans-serif;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.6vw,50px);font-weight:800;max-width:20ch}
+h2{font-size:clamp(24px,2.8vw,32px);font-weight:700;margin-bottom:8px}
+h3{font-size:18px;font-weight:700}
+p{margin:.4em 0;max-width:70ch;text-wrap:pretty}
+.lede{font-size:19px;color:var(--muted);margin-top:14px}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:26px}
+.fact{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.fact b{display:block;font:700 clamp(22px,2.6vw,30px)/1.1 Archivo,sans-serif}
+.fact span{font-size:14px;color:var(--muted)}
+nav.scroll{display:flex;gap:8px;overflow-x:auto;padding:10px max(5vw,16px);background:var(--bg);border-block:1px solid var(--line);position:relative}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;padding:10px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);min-height:44px;display:inline-flex;align-items:center}
+nav a:hover,nav a:focus-visible{border-color:var(--esp);outline:none;color:var(--esp)}
+figure{margin:18px 0 0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(10px,2vw,20px)}
+.svgscroll{overflow-x:auto}
+.svgscroll svg{display:block;width:100%;height:auto}
+.wide svg{min-width:820px}.mid svg{min-width:640px}
+figcaption{font-size:15px;color:var(--muted);margin-top:10px;max-width:80ch}
+.hint{display:none;font-size:13px;color:var(--muted)}
+@media(max-width:820px){.hint{display:block}}
+svg text{font-family:"Source Sans 3",sans-serif;fill:var(--ink)}
+svg .t{font-weight:700;font-size:15px}svg .s{font-size:13px;fill:var(--muted)}svg .h{font-family:Archivo,sans-serif;font-weight:800;font-size:17px}
+svg .box{fill:var(--card);stroke:var(--line);stroke-width:1.5}
+svg .esp{fill:var(--espbg);stroke:var(--esp);stroke-width:2}svg .lap{fill:var(--lapbg);stroke:var(--lap);stroke-width:2}
+svg .safe{fill:var(--safebg);stroke:var(--safe);stroke-width:2}svg .plan{fill:var(--card);stroke:var(--plan);stroke-width:1.5;stroke-dasharray:6 5}
+svg .chip{fill:var(--card);stroke:var(--esp);stroke-width:1}svg .chipl{fill:var(--card);stroke:var(--lap);stroke-width:1}
+svg .ar{stroke:var(--ink);stroke-width:1.6;fill:none}svg .are{stroke:var(--esp);stroke-width:1.8;fill:none}svg .arl{stroke:var(--lap);stroke-width:1.8;fill:none}
+svg .ars{stroke:var(--safe);stroke-width:2;fill:none;stroke-dasharray:7 5}
+svg .flow{stroke-dasharray:6 6;animation:dash 1.2s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-12}}
+@media(prefers-reduced-motion:reduce){svg .flow{animation:none}}
+svg .ce{fill:var(--esp)}svg .cl{fill:var(--lap)}svg .cs{fill:var(--safe)}svg .ck{fill:var(--ink)}svg .cp{fill:var(--plan)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:10px;font-size:14px;color:var(--muted)}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px;border:2px solid}
+.two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:24px;align-items:start}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+ol.steps{margin:14px 0 0;padding-left:22px}ol.steps li{margin:8px 0}
+.stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:18px}
+@media(max-width:1000px){.stages{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.stages{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.stage.todo{border-style:dashed}
+.stage h3{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.stage dl{margin:0;display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:4px 8px;font-size:15px}
+.stage dt{color:var(--muted);font-weight:600}.stage dd{margin:0}
+.tag{font:600 12.5px/1 "Source Sans 3",sans-serif;padding:5px 8px;border-radius:999px;white-space:nowrap}
+.tag.done{background:var(--lapbg);color:var(--lap)}.tag.next{background:var(--safebg);color:var(--safe)}.tag.plan{background:transparent;color:var(--plan);border:1px dashed var(--plan)}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:16px;font-size:15.5px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:Archivo,sans-serif;font-size:14px;background:var(--espbg)}
+tr:last-child td{border-bottom:0}
+td:first-child{font-weight:700}
+.script{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-top:16px}
+.script p{max-width:75ch}
+.foot{font-size:14px;color:var(--muted)}
+@media print{@page{size:A4 landscape;margin:10mm}:root{color-scheme:light}body{background-image:none}nav.scroll,.hint{display:none}.wide svg,.mid svg{min-width:0}svg .flow{animation:none}figure,.stage,tr,.script{break-inside:avoid}.svgscroll{overflow:visible}#loop .svgscroll svg{max-height:165mm;width:auto;margin:0 auto}#modes .svgscroll svg{max-height:120mm;width:auto;margin:0 auto}.band{padding:14px 0}h2{break-after:avoid}}
+@media(max-width:700px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8.4em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted);font-weight:600}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band"><div class="wrap">
+  <h1>Vishwa Rover: how the whole system works</h1>
+  <p class="lede">A low-cost rover with 4-wheel drive and 4-wheel steering that drives safely, explores a room on its own, finds its way home, and builds a 3D map from two Android phones used as cameras. The ESP32 on the rover does the fast, safety-critical work; the laptop does the heavy vision and mapping.</p>
+  <div class="facts">
+    <div class="fact"><b>50×/s</b><span>ESP32 control loop (every 20 ms)</span></div>
+    <div class="fact"><b>20 cm</b><span>forward motion blocked below this</span></div>
+    <div class="fact"><b>15 s</b><span>no human input → autonomy takes over</span></div>
+    <div class="fact"><b>&lt; ₹10,000</b><span>V1 hardware budget</span></div>
+  </div>
+</div></header>
+
+<nav class="scroll" aria-label="Sections">
+  <a href="#system">Whole system</a><a href="#loop">ESP32 loop</a><a href="#modes">Who drives</a><a href="#mapping">Mapping pipeline</a><a href="#parts">Components</a><a href="#explain">1-minute explanation</a>
+</nav>
+
+<section class="band" id="system"><div class="wrap">
+  <h2>Input → process → output</h2>
+  <p>Sensors and the operator are the inputs. Two computers process them: the ESP32 for real-time control, the laptop for cameras and mapping. They talk over USB serial or Wi-Fi.</p>
+  <figure>
+    <div class="svgscroll wide">
+    <svg viewBox="0 0 1100 600" role="img" aria-label="Block diagram: sensors and operator feed the ESP32 and the laptop, which drive the motors and produce recordings and maps">
+      <defs>
+        <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ck"/></marker>
+        <marker id="ae" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ce"/></marker>
+        <marker id="al" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="cl"/></marker>
+      </defs>
+      <text x="135" y="36" class="h" text-anchor="middle">Input</text>
+      <text x="550" y="36" class="h" text-anchor="middle">Process</text>
+      <text x="965" y="36" class="h" text-anchor="middle">Output</text>
+
+      <g id="inputs"></g>
+      <g id="outputs"></g>
+
+      <rect x="330" y="56" width="440" height="268" rx="14" class="esp"/>
+      <text x="350" y="84" class="t">ESP32 DevKit — real-time control on the rover</text>
+      <text x="350" y="104" class="s">runs every 20 ms; keeps working even if Wi-Fi or laptop fails</text>
+      <g id="espchips"></g>
+
+      <rect x="330" y="360" width="440" height="204" rx="14" class="lap"/>
+      <text x="350" y="388" class="t">Laptop — Python, OpenCV, Open3D</text>
+      <text x="350" y="408" class="s">heavy work: cameras, calibration, depth, 3D map, explorer</text>
+      <g id="lapchips"></g>
+
+      <line x1="470" y1="358" x2="470" y2="326" class="are flow" marker-end="url(#ae)"/>
+      <text x="480" y="347" class="s">commands (M, T, D, E…)</text>
+      <line x1="650" y1="326" x2="650" y2="358" class="arl flow" marker-end="url(#al)"/>
+      <text x="660" y="347" class="s">telemetry 10×/s</text>
+    </svg>
+    </div>
+    <p class="hint">Swipe sideways to see the whole diagram.</p>
+    <figcaption>Blue blocks run on the ESP32, teal blocks on the laptop. The animated arrows are the only link between the two computers.</figcaption>
+  </figure>
+</div></section>
+
+<section class="band" id="loop"><div class="wrap two">
+  <div>
+    <h2>The ESP32 control loop</h2>
+    <p>Fifty times a second the rover runs the same seven steps. Safety is decided here, on the rover, so it still stops if the laptop crashes.</p>
+    <ol class="steps">
+      <li><b>Read inputs</b>: commands from the laptop; an ultrasonic ping every 60 ms, timed by an interrupt, median of the last 3 readings.</li>
+      <li><b>Safety check</b>: distance sets CLEAR, SLOW or STOP. Three missed echoes = FAULT, treated as STOP. After a stop it needs 25 cm to clear.</li>
+      <li><b>Where am I</b>: encoder pulses + gyro → x, y and heading.</li>
+      <li><b>Breadcrumb</b>: saves a point every 0.5 m; loops are cut so the way home is short.</li>
+      <li><b>Who is in control</b>: human, explorer or return-home (next section).</li>
+      <li><b>Steer and drive</b>: the 4 servos turn the wheels first (motors wait until they are in place) → speed cap 140 when autonomous → safety scales forward speed only → stuck check (no encoder pulse for 0.8 s) → gentle ramp-up → 2× DRV8833 → 4 motors. A tilt over 25° also parks autonomy.</li>
+      <li><b>Send telemetry</b>: 25 values to the laptop every 100 ms.</li>
+    </ol>
+  </div>
+  <figure>
+    <div class="svgscroll">
+    <svg viewBox="0 0 720 790" role="img" aria-label="Flowchart of the ESP32 loop: read inputs, safety check with three outcomes, update position, breadcrumb, choose controller, drive motors, send telemetry, repeat">
+      <defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ck"/></marker>
+      <marker id="bs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="cs"/></marker></defs>
+      <rect x="110" y="14" width="220" height="40" rx="20" class="esp"/><text x="220" y="40" class="t" text-anchor="middle">Every 20 ms</text>
+      <g id="loopboxes"></g>
+      <path d="M220 54V84" class="ar" marker-end="url(#b)"/>
+      <path d="M220 142V168" class="ar" marker-end="url(#b)"/>
+      <polygon points="220,170 350,224 220,278 90,224" class="safe"/>
+      <text x="220" y="220" class="t" text-anchor="middle">2. How far is</text><text x="220" y="238" class="t" text-anchor="middle">the obstacle?</text>
+      <path d="M220 278V304" class="ar" marker-end="url(#b)"/>
+      <path d="M350 224H390V176H418" class="ar" marker-end="url(#b)"/><path d="M390 224H418" class="ar" marker-end="url(#b)"/><path d="M390 224V272H418" class="ar" marker-end="url(#b)"/>
+      <rect x="420" y="152" width="270" height="48" rx="8" class="box"/><text x="434" y="173" class="t">≥ 45 cm → CLEAR</text><text x="434" y="191" class="s">full speed</text>
+      <rect x="420" y="200" width="270" height="48" rx="8" class="box" transform="translate(0,0)"/><text x="434" y="221" class="t">20–45 cm → SLOW</text><text x="434" y="239" class="s">forward speed cut to 35–100 %</text>
+      <rect x="420" y="248" width="270" height="48" rx="8" class="safe"/><text x="434" y="269" class="t">&lt; 20 cm or no echo → STOP</text><text x="434" y="287" class="s">no forward; reverse + turns still OK</text>
+      <path d="M220 362V392" class="ar" marker-end="url(#b)"/>
+      <path d="M220 450V480" class="ar" marker-end="url(#b)"/>
+      <path d="M220 538V568" class="ar" marker-end="url(#b)"/>
+      <path d="M220 626V656" class="ar" marker-end="url(#b)"/>
+      <path d="M555 296V575" class="ars" marker-end="url(#bs)"/><text x="565" y="440" class="s">limits forward</text><text x="565" y="456" class="s">speed</text>
+      <path d="M370 597H418" class="ar" marker-end="url(#b)"/>
+      <rect x="420" y="575" width="270" height="48" rx="8" class="box"/><text x="434" y="596" class="t">4 servos + 2× DRV8833 → 4 motors</text><text x="434" y="614" class="s">steer each wheel, then 20 kHz PWM drive</text>
+      <path d="M370 685H418" class="ar" marker-end="url(#b)"/>
+      <rect x="420" y="663" width="270" height="48" rx="8" class="box"/><text x="434" y="684" class="t">Laptop control station</text><text x="434" y="702" class="s">shows distance, mode, x/y, battery</text>
+      <path d="M220 714V760H40V34H108" class="ar" marker-end="url(#b)"/><text x="50" y="752" class="s">repeat</text>
+    </svg>
+    </div>
+    <figcaption>The orange path is the safety rule: it can only slow or block forward motion, never steer.</figcaption>
+  </figure>
+</div></section>
+
+<section class="band" id="modes"><div class="wrap">
+  <h2>Who drives: the 15-second rule</h2>
+  <p>Autonomy only starts if a human armed it (command <b>Y1</b>). Any human key press takes control straight back, from every mode.</p>
+  <figure>
+    <div class="svgscroll mid">
+    <svg viewBox="0 0 900 440" role="img" aria-label="State machine: manual switches to explore after 15 seconds without a human, or to return home if the laptop link is lost; explore ends in return home; return home ends parked; any human command returns to manual">
+      <defs><marker id="c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ck"/></marker>
+      <marker id="cs2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="cs"/></marker></defs>
+      <rect x="30" y="180" width="200" height="66" rx="33" class="esp"/><text x="130" y="210" class="t" text-anchor="middle">MANUAL</text><text x="130" y="229" class="s" text-anchor="middle">human drives (W/A/S/D)</text>
+      <rect x="350" y="34" width="200" height="66" rx="33" class="lap"/><text x="450" y="64" class="t" text-anchor="middle">EXPLORE</text><text x="450" y="83" class="s" text-anchor="middle">laptop explorer steers</text>
+      <rect x="350" y="316" width="200" height="66" rx="33" class="esp"/><text x="450" y="346" class="t" text-anchor="middle">RETURN HOME</text><text x="450" y="365" class="s" text-anchor="middle">follow breadcrumbs back</text>
+      <rect x="670" y="180" width="200" height="66" rx="33" class="box"/><text x="770" y="210" class="t" text-anchor="middle">PARKED</text><text x="770" y="229" class="s" text-anchor="middle">waits for a human</text>
+      <path d="M170 180L348 82" class="ar" marker-end="url(#c)"/><text x="120" y="118" class="s">armed + no human</text><text x="120" y="134" class="s">for 15 s</text>
+      <path d="M170 246L348 336" class="ar" marker-end="url(#c)"/><text x="110" y="300" class="s">armed + laptop</text><text x="110" y="316" class="s">link lost 1.5 s</text>
+      <path d="M450 100V314" class="ar" marker-end="url(#c)"/>
+      <text x="462" y="168" class="s">explorer done, 5 min up,</text><text x="462" y="184" class="s">beyond 10 m, weak Wi-Fi</text><text x="462" y="200" class="s">or link lost</text>
+      <path d="M550 336L700 244" class="ar" marker-end="url(#c)"/><text x="640" y="320" class="s">home reached, or</text><text x="640" y="336" class="s">4 detours failed (needs help)</text>
+      <path d="M770 246V420H60V250" class="ars" marker-end="url(#cs2)"/>
+      <text x="300" y="412" class="s">any human command (M, S, T) → back to MANUAL, from every mode</text>
+    </svg>
+    </div>
+    <figcaption>On the way home, if something blocks the path the rover waits 3 s (maybe a person walking past), then backs up and tries a detour. After 4 failed detours it parks and flags that it needs help.</figcaption>
+  </figure>
+</div></section>
+
+<section class="band" id="mapping"><div class="wrap">
+  <h2>Mapping pipeline: two photos → 3D map</h2>
+  <p>The two phone cameras (IP Webcam app, video over Wi-Fi) are not synchronised, so the rover maps by <b>stop-and-shoot</b>: drive 30 cm, stop, wait 0.3 s, then take the photo pair. Standing still makes the timing difference harmless.</p>
+  <div class="stages" id="stages"></div>
+  <div class="legend"><span><i style="border-color:var(--lap);background:var(--lapbg)"></i>built: code written and tested in the simulated room. Next: run every stage on the real rover once the wiring is finished.</span></div>
+</div></section>
+
+<section class="band" id="parts"><div class="wrap">
+  <h2>Every component and where it is used</h2>
+  <table class="stack">
+    <thead><tr><th>Component</th><th>Job</th><th>Input</th><th>Output</th><th>Used in</th></tr></thead>
+    <tbody id="parttable"></tbody>
+  </table>
+</div></section>
+
+<section class="band" id="explain"><div class="wrap">
+  <h2>The 1-minute explanation</h2>
+  <div class="script">
+    <p><b>Input.</b> The rover senses the world with an ultrasonic sensor for distance ahead, wheel encoders and a gyro for its own movement and tilt, and two Android phones as a stereo camera pair for vision. The operator drives it from a laptop keyboard.</p>
+    <p><b>Process.</b> Work is split between two computers. The ESP32 on the rover runs a loop 50 times a second: it reads the sensors, decides if the path ahead is clear, slow or blocked, tracks its position, decides who is in control, steers all four wheels and drives the four motors. Because safety lives on the ESP32, the rover stops even if Wi-Fi or the laptop fails. If no human drives for 15 seconds, it explores on its own and later returns home along a breadcrumb trail. The laptop does the heavy work: it reads both cameras, measures their delays with an LED blink test, calibrates them with a chessboard, and records stop-and-shoot photo pairs together with the rover's position.</p>
+    <p><b>Output.</b> The outputs are safe motion, autonomous return home, live status, recorded photo pairs with positions, and finally a 3D map and a floor plan: the laptop turns each pair into depth, then a 3D point cloud, checks each frame with our trust filter, and fuses the good ones. All of this code is written and works in a simulated room; the next step is running it on the real rover.</p>
+  </div>
+  <p class="foot" style="margin-top:18px">Built from the project's code (branch member4-phases-6-14) and design documents. Values such as 20 cm and 15 s are the current firmware settings in config.h. Updated 11 Dec 2026 for the 4WD + 4WS chassis and the phone cameras.</p>
+</div></section>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const box=(x,y,w,h,cls,t,s)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="9" class="${cls}"/><text x="${x+14}" y="${y+24}" class="t">${esc(t)}</text><text x="${x+14}" y="${y+43}" class="s">${esc(s)}</text>`;
+const ins=[[60,'HC-SR04 ultrasonic','distance straight ahead'],[128,'Wheel encoders (LM393)','pulses = distance moved'],[196,'MPU6050 gyro + accel','heading and tilt'],[264,'Battery voltage','battery level'],
+ [372,'2× Android phones','IP Webcam video over Wi-Fi'],[440,'Operator keyboard','drive and mode commands'],[508,'Printed chessboard','photos for calibration']];
+const outs=[[60,'4 servos + 4 motors','steer and drive all 4 wheels','box'],[128,'Safety stop / slow-down','forward blocked under 20 cm','safe'],[196,'Sync LED blinks','timestamps for camera timing','box'],[264,'Return home / park','breadcrumb trail back','box'],
+ [372,'Live status screen','distance, mode, x/y, battery','box'],[440,'Run recording','photo pairs + poses.csv','box'],[508,'3D map + floor plan','.ply map + top-view plan','box']];
+let g='';
+for(const [y,t,s] of ins){g+=box(20,y,230,56,'box',t,s);const cy=y+28,tx=cy<330?328:328;g+=`<path d="M250 ${cy}H${tx}" class="${cy<330?'are':'arl'}" marker-end="url(#${cy<330?'ae':'al'})"/>`}
+document.getElementById('inputs').innerHTML=g;g='';
+for(const [y,t,s,c] of outs){g+=box(850,y,230,56,c,t,s);const cy=y+28;g+=`<path d="M770 ${cy}H848" class="${cy<330?'are':'arl'}" marker-end="url(#${cy<330?'ae':'al'})"/>`}
+document.getElementById('outputs').innerHTML=g;
+const chip=(x,y,w,t,cls)=>`<rect x="${x}" y="${y}" width="${w}" height="30" rx="7" class="${cls}"/><text x="${x+10}" y="${y+20}" style="font-size:13px;font-weight:600">${esc(t)}</text>`;
+const ec=['Ultrasonic reader','Safety: clear / slow / stop','Odometry: x, y, heading','Modes + 15 s rule','Breadcrumbs + return home','4-wheel steer + drive','Commands + telemetry','Turn / drive exact cm','Sync LED, Wi-Fi, battery'];
+g='';ec.forEach((t,i)=>{g+=chip(350+(i%2)*205,122+Math.floor(i/2)*38,195,t,'chip')});document.getElementById('espchips').innerHTML=g;
+const lc=[['Control station','chipl'],['Spin-scan explorer','chipl'],['Camera reader + pairing','chipl'],['LED sync test','chipl'],['Calibration','chipl'],['Stop-and-shoot recorder','chipl'],['Depth → 3D map','chipl']];
+g='';lc.forEach(([t,c],i)=>{g+=chip(350+(i%2)*205,420+Math.floor(i/2)*36,195,t,c)});document.getElementById('lapchips').innerHTML=g;
+const L=[[84,'1. Read inputs','commands + ultrasonic ping'],[306,'3. Where am I?','encoders + gyro → x, y, heading'],[394,'4. Drop a breadcrumb','one point every 0.5 m'],[482,'5. Who is in control?','manual / explore / home / parked'],[570,'6. Steer + drive','servos → cap → safety → ramp'],[658,'7. Send telemetry','25 values, every 100 ms']];
+g='';for(const [y,t,s] of L)g+=box(70,y,300,56,y===570?'esp':'box',t,s);document.getElementById('loopboxes').innerHTML=g;
+const S=[
+ ['1. Camera timing','done','Both camera streams + ESP32 LED','LED blinks 5 times with exact time stamps; the laptop finds each blink in both videos','Delay of each camera (camera_timing.yaml)'],
+ ['2. Stop-and-shoot','done','Telemetry + both cameras','Drive 30 cm (turn 30° every 4th step), wait until stopped + 0.3 s, keep the sharpest still frames','Left/right photo pairs + poses.csv'],
+ ['3. Calibration','done','25–30 photo pairs of the chessboard','Solve each lens, then the pair; straighten images so points sit on the same row','stereo_params.yml (focal length, baseline)'],
+ ['4. Depth','done','A straightened photo pair','SGBM matcher finds how far each point shifts; distance = focal × baseline ÷ shift','Depth image (trusted to 3–4 m)'],
+ ['5. 3D points','done','Depth image + calibration','Every pixel becomes an (X, Y, Z) point with its colour; remove noise','Coloured point cloud'],
+ ['6. Where was I?','done','Wheel/gyro position + images','First guess from wheels, refined by feature matching and ICP shape fitting','Exact camera pose per photo'],
+ ['7. Trust filter','done','Each frame','Scores fit quality, wheel agreement, valid depth, sharpness and ultrasonic agreement','Keep, down-weight or reject the frame'],
+ ['8. Build the map','done','Trusted frames + poses','TSDF fusion, loop closure to fix drift; compared against RTAB-Map','3D map (.ply) + floor plan']];
+const tag={done:'<span class="tag done">built</span>',next:'<span class="tag next">next</span>',plan:'<span class="tag plan">planned</span>'};
+document.getElementById('stages').innerHTML=S.map(([t,st,i,p,o])=>`<div class="stage${st==='done'?'':' todo'}"><h3>${esc(t)} ${tag[st]}</h3><dl><dt>Input</dt><dd>${esc(i)}</dd><dt>Process</dt><dd>${esc(p)}</dd><dt>Output</dt><dd>${esc(o)}</dd></dl></div>`).join('');
+const P=[
+ ['ESP32 DevKit','Rover brain: safety, motors, position, modes','Sensors + laptop commands','Motor signals + telemetry','Every ESP32 step'],
+ ['HC-SR04 ultrasonic','Measures distance ahead','Trigger pulse','Echo → distance in cm','Safety check; stereo cross-check'],
+ ['LM393 encoders','Count wheel slots','Wheel rotation','Pulses → distance','Position, stuck check, breadcrumbs'],
+ ['MPU6050 gyro + accel','Measures turning and tilt','Rotation + tilt','Turn rate → heading; tilt angle','Position, exact turns, straight driving, tilt stop'],
+ ['2× DRV8833 drivers','Power the 4 BO motors (front pair, rear pair)','PWM from ESP32 (2 pins per motor)','Wheel motion','Drive the motors'],
+ ['4× MG90S servos','Steer each wheel (±90°)','Pulse from ESP32; 6 V from XL4015','Wheel angle','4-wheel steering, exact turns'],
+ ['2× Android phones','Stereo pair (two eyes)','Own phone battery','IP Webcam video over Wi-Fi','Timing, calibration, recording, depth'],
+ ['Sync LED','Light the cameras can see','L command','Blinks with exact times','Camera timing test'],
+ ['7.4 V 2S Li-ion + UBEC + XL4015','Power: battery → motors; 5 V (ESP32, sensors); 6 V (servos)','Charger','Regulated power','Everything'],
+ ['Laptop','Control station, vision, mapping','Video + telemetry + keyboard','Commands, recordings, maps','Explorer, capture, calibration, mapping'],
+ ['Printed chessboard','Known pattern for calibration','—','Corner positions','Calibration']];
+document.getElementById('parttable').innerHTML=P.map(r=>'<tr>'+r.map(c=>`<td>${esc(c)}</td>`).join('')+'</tr>').join('');
+}
+</script>
+</body>
+</html>
