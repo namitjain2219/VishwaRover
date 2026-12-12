@@ -2,7 +2,7 @@
 
 **Goal:** an accurate, precise, working rover that drives safely (by hand or by itself), sees with 2 Wi-Fi cameras, and builds a correct 3D map + floor plan of a room, with numbers that prove the accuracy.
 
-**Locked decisions:** ESP32 drives only · laptop does all heavy work · 2× Tapo C120 over Wi-Fi (RTSP) · budget < ₹10,000 · no onboard computer.
+**Locked decisions:** ESP32 drives only · laptop does all heavy work · cameras = 2 Android phones running IP Webcam, HTTP video over Wi-Fi (decided 10 Dec 2026; replaces the Tapo C120 plan in Phase 4.1 below) · 4WD + 4-wheel steering, 2× DRV8833 · budget < ₹10,000 · no onboard computer.
 
 **How to read this:** phases run in order, but the **3 tracks** run in parallel:
 - **Track A, rover & motion** (now): hardware, ESP32, safety, autonomy, motion calibration

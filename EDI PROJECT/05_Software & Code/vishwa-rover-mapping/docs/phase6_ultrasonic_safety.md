@@ -1,6 +1,8 @@
 # Phase 6: Ultrasonic safety stop + ESP32 rover movement
 
-Owner: Member 4. Work with Member 2 (ESP32, TB6612FNG, power) and Member 5 (level shifting, testing).
+Owner: Member 4. Work with Member 2 (ESP32, motor drivers, power) and Member 5 (level shifting, testing).
+
+> **Update (Dec 2026):** the chassis is now 4WD + 4-wheel steering with **2× DRV8833** drivers, 4 BO motors and 4 MG90S servos. The TB6612FNG pins and wiring below are the older 2WD design; the current pins are in `firmware/rover_esp32/config.h` (ultrasonic TRIG 18, ECHO 19 via 1k/2k, unchanged) and `06_Progress Documentation/Vishwa_Rover_Wiring_Reference.pdf`.
 
 ## 1. Big picture: who does what
 

@@ -203,7 +203,7 @@ class RunRecorder:
         stable = True
         if before is not None and after is not None:      # did the rover creep while we shot?
             stable = (abs(after.x - before.x) < 0.01 and abs(after.y - before.y) < 0.01
-                      and abs(after.heading_deg - before.heading_deg) < 0.5)
+                      and abs((after.heading_deg - before.heading_deg + 180.0) % 360.0 - 180.0) < 0.5)  # wraps at +-180
         level = int(self.cap.get("png_compression", 1))
         lf, rf = f"left_{self.idx:04d}.png", f"right_{self.idx:04d}.png"
         for name, frame in ((lf, pair.left), (rf, pair.right)):

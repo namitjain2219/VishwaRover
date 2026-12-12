@@ -62,7 +62,8 @@ def recordings_dir(cfg: dict) -> Path:
 
 # ---------------------------------------------------------------- cameras
 def _parse_source(value):
-    """'' -> None (use Tapo), '0' / 0 -> int webcam index, anything else -> string."""
+    """'' -> None (build an RTSP URL from secrets.yaml), '0' / 0 -> int webcam index,
+    anything else -> string (phone URL such as http://<ip>:8080/video, a video file, or 'sim')."""
     if value is None or value == "":
         return None
     if isinstance(value, int):
@@ -74,7 +75,9 @@ def _parse_source(value):
 def camera_sources(cfg: dict, stream: str = "record") -> tuple:
     """(left_source, right_source) for OpenCV.
 
-    stream: "record" (full quality) or "preview" (low quality) - only used for Tapo RTSP.
+    stream: "record" (full quality) or "preview" (low quality) - only used for RTSP cameras.
+    The project cameras are two Android phones (IP Webcam, decided 10 Dec 2026): their
+    http://<ip>:8080/video URLs go straight into cameras.left_source / right_source.
     Returns ints for webcams, strings for files / "sim" / RTSP URLs.
     """
     cams = cfg.get("cameras", {})
@@ -88,9 +91,9 @@ def camera_sources(cfg: dict, stream: str = "record") -> tuple:
             user, password = cams.get("user"), cams.get("password")
             if not (ip and user and password):
                 raise ValueError(
-                    f"No {side} camera configured. Either set cameras.{side}_source in config.yaml "
-                    f"(0 = webcam, a video file, or 'sim'), or create secrets.yaml with the Tapo "
-                    f"camera user / password / {side}_ip (copy secrets_example.yaml).")
+                    f"No {side} camera configured. Set cameras.{side}_source in config.yaml: the phone's "
+                    f"IP Webcam address (http://<phone-ip>:8080/video), 0 = webcam, a video file, or 'sim'. "
+                    f"(RTSP cameras: put user / password / {side}_ip in secrets.yaml instead.)")
             # quote() so passwords with @ : / # still work inside the URL
             src = cams.get("url_template", "rtsp://{user}:{password}@{ip}:554/{stream}").format(
                 user=quote(str(user), safe=""), password=quote(str(password), safe=""),

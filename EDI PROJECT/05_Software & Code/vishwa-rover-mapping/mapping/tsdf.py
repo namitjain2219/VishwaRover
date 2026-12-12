@@ -20,17 +20,18 @@ import open3d as o3d
 
 from common.geometry import invert, transform
 
-MAX_VOXELS = 60_000_000          # ~1 GB of memory at most; the voxel grows for very big areas
+MAX_VOXELS = 60_000_000          # 20 B/voxel (tsdf + weight + rgb float32) -> ~1.2 GB; voxel grows past it
 
 
 class Fusion:
     def __init__(self, P: np.ndarray, width: int, height: int, lo, hi, voxel_m: float = 0.02,
-                 trunc_m: float = 0.08, max_depth_m: float = 4.0, downweight_depth_m: float = 2.0):
+                 trunc_m: float = 0.08, max_depth_m: float = 4.0, downweight_depth_m: float = 2.0,
+                 max_voxels: int = MAX_VOXELS):
         self.fx, self.fy, self.cx, self.cy = P[0, 0], P[1, 1], P[0, 2], P[1, 2]
         self.w, self.h = width, height
         lo, hi = np.asarray(lo, float), np.asarray(hi, float)
         vol = float(np.prod(hi - lo))
-        self.voxel = max(voxel_m, (vol / MAX_VOXELS) ** (1 / 3))
+        self.voxel = max(voxel_m, (vol / max(1, int(max_voxels))) ** (1 / 3))
         self.trunc = max(trunc_m, 3 * self.voxel)
         self.lo = lo
         self.n = np.maximum(np.ceil((hi - lo) / self.voxel).astype(int), 2)

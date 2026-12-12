@@ -1,6 +1,6 @@
 # Vishwa Rover: software (Member 4: mapping, cameras, safety)
 
-The laptop + ESP32 software that **drives the rover safely**, **takes stereo photos with the 2 Wi-Fi cameras**, **calibrates them**, and **builds the 3D map + floor plan**.
+The laptop + ESP32 software that **drives the rover safely**, **takes stereo photos with the 2 Android phones (IP Webcam over Wi-Fi)**, **calibrates them**, and **builds the 3D map + floor plan**.
 
 ---
 
@@ -14,7 +14,8 @@ CALIBRATION        7 printable board   8 guided calibration photos   9 re-calibr
 DEPTH + 3D MAP     11 depth tuner   12 build map   13 view map   14 measure in the map
 PRACTICE           15 run all tests   16-19 simulated preview / sync test / mapping run / calibration
                    20 simulated 3D-room run (true answer known)   21 depth benchmark
-FOLDERS            22 recordings   23 docs   24 settings
+NAVIGATION         22 route home on a finished map   23 route to the nearest frontier
+FOLDERS            24 recordings   25 docs   26 settings
 ```
 Every item says what it needs: `[no hardware]`, `[ESP32]`, `[cameras]`. **Items 11–21 work right now with no hardware** (built-in simulator).
 
@@ -48,7 +49,7 @@ Big files (photos, recordings) go to **`D:\VishwaRover-data`** (C: is full), not
 | put the code on the ESP32 | Arduino IDE → open `firmware/rover_esp32/rover_esp32.ino` → board *ESP32 Dev Module* → Upload | [phase6_ultrasonic_safety.md](docs/phase6_ultrasonic_safety.md) |
 | test the ultrasonic safety stop | menu **1** | [phase6_ultrasonic_safety.md](docs/phase6_ultrasonic_safety.md) |
 | drive the rover / try autonomy | menu **2** (hold W/A/S/D, Y = arm autonomy) | [autonomy.md](docs/autonomy.md) |
-| connect the Tapo cameras | fill `secrets.yaml`, then menu **4** | [phase4_capture.md](docs/phase4_capture.md) §4 |
+| connect the two phone cameras | IP Webcam on both phones → put `http://<phone-ip>:8080/video` in `config.yaml → cameras.left_source / right_source`, then menu **4** | [phase4_capture.md](docs/phase4_capture.md) |
 | measure the camera delays | menu **5** (cameras looking at the ESP32 LED) | [phase4_capture.md](docs/phase4_capture.md) |
 | calibrate the cameras | menu **7** (print the board), then **8** | [phase5_calibration.md](docs/phase5_calibration.md) |
 | check the calibration is still good | menu **10** (before every mapping session) | [phase5_calibration.md](docs/phase5_calibration.md) |
@@ -75,11 +76,11 @@ Big files (photos, recordings) go to **`D:\VishwaRover-data`** (C: is full), not
 | Phase | What | Status |
 |---|---|---|
 | 6 | ESP32 safety stop, motors, autonomy, extras | ✅ code done + compiles · ⏳ hardware test |
-| 4 | Camera capture | ✅ code done + tested in simulator · ⏳ needs the Tapo cameras |
+| 4 | Camera capture | ✅ code done + tested in simulator · ✅ both phones stream to the laptop (10 Dec) · ⏳ sync test + recording on the rover |
 | 5 | Stereo calibration | ✅ code done + tested on synthetic photos · ⏳ needs mounted cameras |
 | 6 (depth) | Distance from the two pictures | ✅ code done + accuracy-tested in the simulated room · ⏳ real pairs |
 | 7–8 | Point clouds, poses, trust filter, TSDF map, loop closure, floor plan, RTAB-Map | ✅ code done + tested (map 5.5 cm path error vs 13.8 cm wheels, simulated room) · ⏳ real runs |
-| 9–11 | Wide obstacle view, frontiers, A* path, measuring tape, change detection | ✅ building blocks done · ⏳ wiring into live autonomy |
+| 9–11 | Wide obstacle view, frontiers, A* path → PT/PD moves (`mapping/navigator.py`), measuring tape, change detection | ✅ building blocks + route planner done (tested on synthetic grids) · ⏳ wiring into live autonomy |
 
 Full tree: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 

@@ -39,6 +39,8 @@ MENU = [
     ("PRACTICE (simulator, no hardware)", "Simulated calibration (guided capture + calibrate)", "no hardware", "calibration.capture_pairs", ["--simulate", "--target", "25"], None),
     ("PRACTICE (simulator, no hardware)", "Simulated 3D-room run with ground truth (then build its map)", "no hardware", "simworld.make_run", [], None),
     ("PRACTICE (simulator, no hardware)", "Depth recipe benchmark (raw / CLAHE / full) on the simulated room", "no hardware", "depth.benchmark", [], None),
+    ("NAVIGATION (no hardware)", "Plan a route home on a finished map (A* -> PT/PD moves)", "no hardware", "mapping.navigator", [], "results/<run> folder"),
+    ("NAVIGATION (no hardware)", "Plan a route to the nearest unexplored edge (frontier)", "no hardware", "mapping.navigator", ["--frontier"], "results/<run> folder"),
     ("FOLDERS", "Open the recordings folder (runs, calibration photos)", "-", "@recordings", [], None),
     ("FOLDERS", "Open the docs folder (all explanations)", "-", "@docs", [], None),
     ("FOLDERS", "Open settings (config.yaml)", "-", "@config", [], None),

@@ -115,8 +115,12 @@ class OccupancyGrid:
                  (1, 1, 1.414), (1, -1, 1.414), (-1, 1, 1.414), (-1, -1, 1.414)]
         openq = [(0.0, (sx, sy))]
         came, cost = {(sx, sy): None}, {(sx, sy): 0.0}
+        done: set = set()
         while openq:
             _, cur = heapq.heappop(openq)
+            if cur in done:                  # an older, longer copy of a cell already expanded
+                continue
+            done.add(cur)
             if cur == (gx, gy):
                 path = []
                 while cur is not None:
@@ -127,12 +131,24 @@ class OccupancyGrid:
                 nx_, ny_ = cur[0] + dx, cur[1] + dy
                 if not (0 <= nx_ < self.nx and 0 <= ny_ < self.ny) or not ok[nx_, ny_]:
                     continue
+                if dx and dy and not (ok[cur[0] + dx, cur[1]] and ok[cur[0], cur[1] + dy]):
+                    continue                 # diagonal would squeeze past a blocked corner
                 new = cost[cur] + c
                 if new < cost.get((nx_, ny_), 1e18):
                     cost[(nx_, ny_)] = new
                     came[(nx_, ny_)] = cur
                     heapq.heappush(openq, (new + np.hypot(gx - nx_, gy - ny_), (nx_, ny_)))
         return None
+
+    @classmethod
+    def from_saved(cls, grid: np.ndarray, origin, s: GridSettings | None = None) -> "OccupancyGrid":
+        """Rebuild a grid saved by build_map (floorplan_grid.npy + report.json grid.origin)."""
+        g = cls.__new__(cls)
+        g.s = s or GridSettings()
+        g.grid = np.asarray(grid, np.uint8).copy()
+        g.nx, g.ny = g.grid.shape
+        g.origin = np.asarray(origin, float)
+        return g
 
     # ---------------------------------------------------------------- picture
     def render(self, path_xy=None, frontiers=None, px_per_cell: int = 6) -> np.ndarray:

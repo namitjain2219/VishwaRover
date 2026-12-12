@@ -2,12 +2,12 @@
 
 ```
       ┌──────────── ROVER (ESP32, firmware/) ────────────┐          ┌──────────── LAPTOP (Python) ─────────────────────────────┐
-      │ 4 wheel modules: TT motor + MG90S servo + encoder│  USB /   │ sensors/   drive, autonomy, ultrasonic monitor           │
+      │ 4 wheel modules: BO motor + MG90S servo + encoder│  USB /   │ sensors/   drive, autonomy, ultrasonic monitor           │
       │ safety stop (HC-SR04), tilt stop (MPU6050)       │◄────────►│ capture/   2 Wi-Fi cameras, stop-and-shoot recorder      │
       │ odometry: 4 encoders + gyro -> x, y, heading     │ Wi-Fi UDP│ calibration/  checkerboard -> stereo_params.yml          │
       │ autonomy: 15 s rule, explore, return home        │          │ depth/     two pictures -> distance of every pixel       │
       └──────────────────────────────────────────────────┘          │ mapping/   frames -> poses -> trust -> 3D map + floor plan│
-      2x Tapo C120 ── RTSP over Wi-Fi ─────────────────────────────►│ simworld/  fake 3D room + fake runs with the true answer │
+      2x Android phone (IP Webcam) ── HTTP video over Wi-Fi ───────►│ simworld/  fake 3D room + fake runs with the true answer │
                                                                     └──────────────────────────────────────────────────────────┘
 ```
 
@@ -80,6 +80,7 @@ vishwa-rover-mapping/
 │   ├── tsdf.py                     TSDF fusion -> surface (NumPy)
 │   ├── loop_closure.py             keyframes, revisits, pose graph
 │   ├── floorplan.py                occupancy grid, frontiers, A*
+│   ├── navigator.py                A* path -> corners -> ESP32 PT/PD moves (home / frontier)
 │   ├── build_map.py                ONE command: run -> all outputs
 │   ├── rtabmap_export.py · rtabmap_run.py   Path R: RTAB-Map engine
 │   ├── evaluate.py                 accuracy numbers, engine comparison

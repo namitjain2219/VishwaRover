@@ -14,6 +14,7 @@ float driveDirRad = 0;            // direction of travel in the body frame (0 = 
 uint32_t driveStartMs = 0;
 
 void driveStartDir(float deg, float cm, uint32_t nowMs) {
+  turnFailed = false;              // a new move: an older TURN failure must not be reported for it
   if (!positionKnown()) { driveActive = false; driveFailed = true; return; }
   if (cm < 0) { cm = -cm; deg += 180; }
   driveTargetM = cm / 100.0f;

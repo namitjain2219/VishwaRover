@@ -14,7 +14,7 @@ Status: **code written + tested on synthetic photos with known answers (11 tests
 
 ## 1. Why calibrate (plain words)
 Depth = focal length × camera gap ÷ jump. Every one of those numbers must be exact:
-- **Lens bend:** the Tapo lens curves straight lines near the edges. If we don't undo that, distances are wrong at the edges.
+- **Lens bend:** the camera lens (phone or Tapo) curves straight lines near the edges. If we don't undo that, distances are wrong at the edges.
 - **Focal length + centre:** how "zoomed" each camera is, and where it really points.
 - **The pair:** how far apart the cameras are (baseline) and how they're turned relative to each other.
 

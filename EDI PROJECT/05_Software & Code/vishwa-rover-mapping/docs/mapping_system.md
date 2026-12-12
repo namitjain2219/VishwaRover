@@ -38,7 +38,7 @@ There are **two speeds** of mapping:
 Hold a finger in front of your face. Close your left eye, then your right eye. The finger **jumps sideways**. A near finger jumps a lot; a far wall hardly jumps. Your brain uses this jump to judge distance. Our two cameras do exactly the same. The jump is called **disparity**.
 
 ### The problem with Wi-Fi cameras
-Our Tapo C120s send video over Wi-Fi (RTSP). That causes three problems:
+Our two Android phones (IP Webcam; earlier plan: Tapo C120s over RTSP) send video over Wi-Fi. That causes three problems:
 
 | Problem | What it means | Our fix |
 |---|---|---|

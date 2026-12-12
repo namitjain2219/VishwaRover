@@ -1,6 +1,8 @@
 # Phase 4: Camera capture: logic, algorithms, how to use
 
-Status: **code written + tested in simulation (14 automated tests pass)**. Hardware tests run when the Tapo cameras arrive.
+Status: **code written + tested in simulation (14 automated tests pass)**.
+
+> **Update (10 Dec 2026):** the cameras are two **Android phones running IP Webcam**, not Tapo C120s. Both phones stream to the laptop; `cameras.left_source / right_source` in `config.yaml` hold their `http://<ip>:8080/video` addresses (no secrets.yaml needed). The Tapo set-up steps below are kept for reference only. Phone set-up checklist: `03_Component Selection/Vishwa_Rover_Components_and_Project_Goal.pdf`, Part C4.
 
 | File | Roadmap task | Job |
 |---|---|---|

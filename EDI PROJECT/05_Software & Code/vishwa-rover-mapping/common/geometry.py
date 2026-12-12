@@ -72,7 +72,8 @@ class CameraMount:
         # camera axes written in rover axes: x(right) = -left, y(down) = -up, z(forward) = forward
         R = np.array([[0.0, 0.0, 1.0], [-1.0, 0.0, 0.0], [0.0, -1.0, 0.0]])
         p = np.radians(self.pitch_deg)       # tilt down = rotate about the camera x axis
-        tilt = np.array([[1, 0, 0], [0, np.cos(p), -np.sin(p)], [0, np.sin(p), np.cos(p)]])
+        # sign checked: with p > 0 the optical axis (camera z) gets a NEGATIVE rover z component
+        tilt = np.array([[1, 0, 0], [0, np.cos(p), np.sin(p)], [0, -np.sin(p), np.cos(p)]])
         T = np.eye(4)
         T[:3, :3] = R @ tilt
         T[:3, 3] = [self.forward_m, self.left_m, self.height_m]

@@ -1,0 +1,156 @@
+{
+ "depth": {
+  "valid": 0.5521180555555556,
+  "ms": 200.94819995574653,
+  "median_m": 1.807909607887268,
+  "baseline_cm": 12.0,
+  "focal_px": 500.0
+ },
+ "cloud": {
+  "points": 68751
+ },
+ "routes": {
+  "home": {
+   "from": [
+    2.09,
+    0.06,
+    150
+   ],
+   "commands": [
+    "PT 32",
+    "PD 42",
+    "PD 42",
+    "PD 42",
+    "PD 42",
+    "PD 42"
+   ],
+   "length_m": 2.09
+  },
+  "frontier": {
+   "goal": [
+    3.55,
+    -0.02
+   ],
+   "commands": [
+    "PT -153",
+    "PD 49",
+    "PD 49",
+    "PD 49"
+   ],
+   "length_m": 1.46
+  },
+  "grid": {
+   "nx": 128,
+   "ny": 109,
+   "cell_m": 0.05
+  }
+ },
+ "report": {
+  "run": "simrun",
+  "engine": "open3d",
+  "folder": "C:\\Users\\saf\\AppData\\Local\\Temp\\claude\\s\\692775878378\\scratchpad\\simresult",
+  "frames": 27,
+  "accepted": 21,
+  "downweighted": 6,
+  "rejected": 0,
+  "loop_closures": 1,
+  "seconds": 48.5,
+  "ms_per_frame": 463.0,
+  "fused_frames": 27,
+  "points": 68751,
+  "triangles": 312788,
+  "floor": {
+   "free_m2": 12.35,
+   "blocked_m2": 1.3,
+   "known_m2": 13.64
+  },
+  "frontiers": [
+   {
+    "xy": [
+     3.5505634809726496,
+     -0.019759597828377995
+    ],
+    "cells": 122
+   },
+   {
+    "xy": [
+     1.9584528252349442,
+     -1.6628265377190883
+    ],
+    "cells": 72
+   },
+   {
+    "xy": [
+     -0.17279717476505585,
+     0.9859959260490281
+    ],
+    "cells": 46
+   },
+   {
+    "xy": [
+     2.0255361585682774,
+     -1.3224098710524217
+    ],
+    "cells": 15
+   },
+   {
+    "xy": [
+     2.455536158568277,
+     1.5142567956142448
+    ],
+    "cells": 15
+   },
+   {
+    "xy": [
+     1.8855361585682777,
+     -1.1690765377190884
+    ],
+    "cells": 6
+   },
+   {
+    "xy": [
+     2.202202825234944,
+     -1.535743204385755
+    ],
+    "cells": 6
+   },
+   {
+    "xy": [
+     3.002202825234944,
+     -1.8690765377190883
+    ],
+    "cells": 6
+   }
+  ],
+  "grid": {
+   "origin": [
+    -1.622797174765056,
+    -2.660743204385755
+   ],
+   "cell_m": 0.05
+  },
+  "trajectory_error": {
+   "map": {
+    "mean_cm": 5.5,
+    "max_cm": 11.7,
+    "end_cm": 0.0,
+    "mean_deg": 0.86,
+    "max_deg": 4.62
+   },
+   "before_loop_closure": {
+    "mean_cm": 4.6,
+    "max_cm": 12.2,
+    "end_cm": 12.2,
+    "mean_deg": 1.26,
+    "max_deg": 5.99
+   },
+   "wheels_only": {
+    "mean_cm": 13.8,
+    "max_cm": 30.0,
+    "end_cm": 30.0,
+    "mean_deg": 5.51,
+    "max_deg": 14.71
+   }
+  }
+ }
+}

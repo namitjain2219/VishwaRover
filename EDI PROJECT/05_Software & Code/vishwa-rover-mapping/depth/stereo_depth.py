@@ -14,7 +14,7 @@ Settings live in config.yaml -> depth: (tune them with depth/tune_sgbm.py).
 from __future__ import annotations
 
 import time
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, fields, replace
 
 import cv2
 import numpy as np
@@ -32,8 +32,8 @@ class DepthSettings:
     clahe_tile: int = 8
     lr_check: bool = True            # match L->R and R->L, keep pixels where both agree
     lr_max_diff: float = 1.0         # px
-    min_texture: float = 3.0
-    auto_range: bool = True          # widen num_disparities so min_depth_m can really be measured         # local contrast (grey levels) below this = blank surface -> unknown
+    min_texture: float = 3.0         # local contrast (grey levels) below this = blank surface -> unknown
+    auto_range: bool = True          # widen num_disparities so min_depth_m can really be measured
     wls: bool = True                 # edge-keeping smoothing (needs opencv-contrib)
     wls_lambda: float = 8000.0
     wls_sigma: float = 1.5
@@ -67,7 +67,9 @@ class DepthResult:
 class StereoDepth:
     def __init__(self, calib, settings: DepthSettings | None = None):
         self.calib = calib
-        self.s = settings or DepthSettings()
+        # own copy: the range fix below must not leak into the caller's settings object
+        # (one DepthSettings shared by two calibrations would otherwise keep growing)
+        self.s = replace(settings) if settings is not None else DepthSettings()
         s = self.s
         # The search range MUST reach the nearest distance we keep: something nearer than
         # f*B/num_disparities can't be found, and SGBM then "finds" a wrong, farther match
@@ -84,7 +86,15 @@ class StereoDepth:
             speckleWindowSize=s.speckle_window, speckleRange=s.speckle_range,
             mode=cv2.STEREO_SGBM_MODE_SGBM_3WAY)
         self.need_right = s.lr_check or s.wls
+        if self.need_right and not hasattr(cv2, "ximgproc"):
+            raise ImportError("depth lr_check / wls need cv2.ximgproc: pip uninstall opencv-python, "
+                              "then pip install opencv-contrib-python (see requirements-lock.txt)")
         self.right_matcher = cv2.ximgproc.createRightMatcher(self.left_matcher) if self.need_right else None
+        self.wls = None                                    # built once, reused for every frame
+        if s.wls:
+            self.wls = cv2.ximgproc.createDisparityWLSFilter(self.left_matcher)
+            self.wls.setLambda(s.wls_lambda)
+            self.wls.setSigmaColor(s.wls_sigma)
         self.clahe = cv2.createCLAHE(clipLimit=s.clahe_clip, tileGridSize=(s.clahe_tile, s.clahe_tile))
 
     @property
@@ -107,11 +117,8 @@ class StereoDepth:
             raw_r = self.right_matcher.compute(gr, gl)
             if self.s.lr_check:
                 valid &= self._lr_consistent(disp, raw_r.astype(np.float32) / 16.0)
-            if self.s.wls:
-                wls = cv2.ximgproc.createDisparityWLSFilter(self.left_matcher)
-                wls.setLambda(self.s.wls_lambda)
-                wls.setSigmaColor(self.s.wls_sigma)
-                smooth = wls.filter(raw_l, gl, disparity_map_right=raw_r).astype(np.float32) / 16.0
+            if self.wls is not None:
+                smooth = self.wls.filter(raw_l, gl, disparity_map_right=raw_r).astype(np.float32) / 16.0
                 # take the smoothed value only where it stays close to the real match:
                 # near object edges WLS can drag a pixel onto the wrong surface
                 disp = np.where(valid & (np.abs(smooth - disp) <= 1.0), smooth, disp)
@@ -132,7 +139,7 @@ class StereoDepth:
         """Pixel x in the left image with disparity d must land on x-d in the right image,
         whose own (negative) disparity must point back to x."""
         h, w = disp_l.shape
-        xs = np.arange(w)[None, :].repeat(h, 0)
+        xs = np.arange(w)[None, :]                    # broadcasts over rows, no h x w copy
         xr = np.clip(np.round(xs - disp_l).astype(int), 0, w - 1)
         back = -disp_r[np.arange(h)[:, None], xr]
         return np.abs(disp_l - back) <= self.s.lr_max_diff

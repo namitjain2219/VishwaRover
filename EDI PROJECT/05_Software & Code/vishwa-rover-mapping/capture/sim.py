@@ -1,4 +1,4 @@
-"""Simulator: fake Tapo cameras + a fake rover, so all of Phase 4 runs with NO hardware.
+"""Simulator: fake Wi-Fi cameras (phones / IP cameras) + a fake rover, so all of Phase 4 runs with NO hardware.
 
 Use it by setting   left_source: "sim"   right_source: "sim"   in config.yaml,
 or the --simulate flag of sync_test.py / record_run.py / preview.py.

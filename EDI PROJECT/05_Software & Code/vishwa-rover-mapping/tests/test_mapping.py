@@ -154,3 +154,13 @@ def test_tuner_writes_config_and_keeps_comments(tmp_path):
     text = cfg.read_text(encoding="utf-8")
     assert "  block_size: 7              # matching window" in text and "  wls: false" in text
     assert load_config(cfg)["depth"]["block_size"] == 7
+
+
+def test_camera_pitch_positive_tilts_the_lens_down():
+    from common.geometry import CameraMount
+    T = CameraMount(pitch_deg=10.0).rover_to_camera()
+    axis = T[:3, :3] @ np.array([0.0, 0.0, 1.0])          # optical axis in rover axes
+    assert axis[0] > 0.98                                 # still looking forward
+    assert abs(axis[2] + np.sin(np.radians(10.0))) < 1e-9  # and 10 deg DOWN (negative z)
+    T0 = CameraMount(pitch_deg=0.0).rover_to_camera()
+    assert np.allclose(T0[:3, :3] @ [0, 0, 1], [1, 0, 0])  # zero pitch unchanged

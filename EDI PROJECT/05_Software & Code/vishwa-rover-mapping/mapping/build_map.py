@@ -181,14 +181,17 @@ class MapBuilder:
         fusion = Fusion(self.calib.P1, self.calib.width, self.calib.height,
                         world.min(0) - 0.2, world.max(0) + 0.2, voxel_m=self.voxel,
                         trunc_m=4 * self.voxel, max_depth_m=self.depth.s.max_depth_m,
-                        downweight_depth_m=float(self.m.get("downweight_depth_m", 2.0)))
+                        downweight_depth_m=float(self.m.get("downweight_depth_m", 2.0)),
+                        max_voxels=int(self.m.get("tsdf_max_voxels", 60_000_000)))
         trust_pc = o3d.geometry.PointCloud()
         for r in rows:
             if r["decision"] == "reject":
                 continue
             left, right = self.run.images(r["frame"])
-            d = self.depth.compute(left, right)
-            fusion.add(d.left_rect, d.depth, r["T"], r["decision"])
+            left_rect, _ = self.calib.rectify(left, right)   # cheap remap; depth reused from pass 1
+            if left_rect.ndim == 2:
+                left_rect = cv2.cvtColor(left_rect, cv2.COLOR_GRAY2BGR)
+            fusion.add(left_rect, r["depth"], r["T"], r["decision"])
             pc = clouds.to_world(o3d.geometry.PointCloud(r["cloud"]), r["T"])
             pc.paint_uniform_color(TRUST_COLOURS[r["decision"]])
             trust_pc += pc
@@ -203,7 +206,9 @@ class MapBuilder:
         o3d.io.write_point_cloud(str(out / "map_cloud.ply"), cloud)
         o3d.io.write_point_cloud(str(out / "trust_cloud.ply"), trust_pc.voxel_down_sample(self.voxel))
         # floor plan from the fused cloud + where the rover drove
-        path = np.array([planar(r["T"] @ invert(self.T_rover_cam))[:2] for r in rows])
+        # only poses we trust may clear cells to "free" (a wrong pose could erase a real obstacle)
+        good = [r for r in rows if r.get("placed", True) and r["decision"] != "reject"] or rows[:1]
+        path = np.array([planar(r["T"] @ invert(self.T_rover_cam))[:2] for r in good])
         pts = np.asarray(cloud.points)
         if len(pts) == 0:
             return {"fused_frames": fusion.frames, "points": 0}

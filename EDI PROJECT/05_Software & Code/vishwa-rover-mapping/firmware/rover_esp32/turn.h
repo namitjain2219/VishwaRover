@@ -12,11 +12,13 @@ float turnRadiusM = 0;
 
 bool turnActive = false;
 bool turnFailed = false;          // last turn timed out (stuck?) or heading unknown
+extern bool driveFailed;          // straight.h - telemetry reports driveFailed || turnFailed
 float turnTarget = 0;             // radians
 uint32_t turnStartMs = 0;
 int turnGoodTicks = 0;
 
 void turnStart(float deg, uint32_t nowMs) {
+  driveFailed = false;              // a new move: an older DRIVE failure must not be reported for it
   if (!headingKnown()) { turnActive = false; turnFailed = true; return; }
   turnTarget = wrapPi(heading + deg * DEG_TO_RAD);
   turnActive = true;
