@@ -1,4 +1,4 @@
-// ===== Extras: camera sync LED, Wi-Fi signal strength, battery voltage =====
+// ===== Extras: one LED (connection status + camera sync), Wi-Fi signal strength, battery voltage =====
 #pragma once
 
 // ---------- Camera sync LED ----------
@@ -8,28 +8,38 @@
 int syncBlinksLeft = 0;
 bool syncOn = false;
 uint32_t syncNextMs = 0;
+uint32_t syncDarkUntilMs = 0;    // status light stays off until then (the laptop needs a mostly dark LED)
 
 void syncStart(int blinks, uint32_t nowMs) {
   syncBlinksLeft = constrain(blinks, 1, 50);
   syncOn = false;
-  syncNextMs = nowMs;
+  digitalWrite(PIN_LED, LOW);              // the LED may be ON as status light: go dark first
+  syncNextMs = nowMs + SYNC_OFF_MS;
 }
 
 void syncUpdate(uint32_t nowMs) {
   if (syncBlinksLeft <= 0 || (int32_t)(nowMs - syncNextMs) < 0) return;
   if (!syncOn) {
-    digitalWrite(PIN_SYNC_LED, HIGH);
+    digitalWrite(PIN_LED, HIGH);
     syncOn = true;
     char msg[24];
     snprintf(msg, sizeof(msg), "B,%lu", (unsigned long)nowMs);
     sendLine(msg);
     syncNextMs = nowMs + SYNC_ON_MS;
   } else {
-    digitalWrite(PIN_SYNC_LED, LOW);
+    digitalWrite(PIN_LED, LOW);
     syncOn = false;
     syncBlinksLeft--;
+    syncDarkUntilMs = nowMs + SYNC_DARK_MS;
     syncNextMs = nowMs + SYNC_OFF_MS;
   }
+}
+
+// ---------- Connection status LED ----------
+// Steady ON while the laptop is talking to us, blinking when it is not. Waits during a sync test.
+void statusLedUpdate(uint32_t nowMs, bool connected) {
+  if (syncBlinksLeft > 0 || (int32_t)(syncDarkUntilMs - nowMs) > 0) return;
+  digitalWrite(PIN_LED, connected || (nowMs / STATUS_BLINK_MS) % 2 == 0 ? HIGH : LOW);
 }
 
 // ---------- Wi-Fi signal strength ----------
@@ -73,8 +83,8 @@ void batteryUpdate(uint32_t nowMs) {
 }
 
 void extrasSetup() {
-  pinMode(PIN_SYNC_LED, OUTPUT);
-  digitalWrite(PIN_SYNC_LED, LOW);
+  pinMode(PIN_LED, OUTPUT);
+  digitalWrite(PIN_LED, LOW);
 }
 
 void extrasUpdate(uint32_t nowMs) {

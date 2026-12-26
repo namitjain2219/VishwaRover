@@ -1,5 +1,7 @@
 # 4-wheel drive + 4-wheel steering (chassis V2)
 
+> **Hardware changed (26 Dec 2026).** Pins, motors, servos, wheel sensor and tilt sensor below are out of date where they differ from [wiring_dec2026.md](wiring_dec2026.md).
+
 The rover now has **four identical wheel modules** at the corners of a 180 x 180 mm square.
 Each module = 1 dual-shaft 100 RPM BO motor (3-12 V, plastic gears, via a DRV8833) + 1 MG90S steering servo + 1 LM393 slot encoder.
 Expect about 0.15 m/s top speed on 65 mm wheels and slopes up to about 15 deg (the plastic motors are rated 0.35 kg-cm).

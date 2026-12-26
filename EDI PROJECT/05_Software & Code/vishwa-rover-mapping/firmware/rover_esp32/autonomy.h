@@ -79,7 +79,7 @@ void setMode(Mode m, uint32_t nowMs) {
 }
 
 void startReturnHome(uint32_t nowMs) {
-  if (!positionKnown()) { setMode(PARKED, nowMs); needHelp = true; return; }  // can't find home without encoders
+  if (!positionKnown()) { setMode(PARKED, nowMs); needHelp = true; return; }  // can't find home without the wheel sensor
   setMode(RETURN_HOME, nowMs);
 }
 

@@ -24,9 +24,11 @@
 //                           e.g. "V 0 100 0" = crab left. Repeat like M (watchdog).
 //    C <deg> <cm>       crab exactly <cm> towards <deg> without turning (0 fwd, 90 left, -90 right)
 //    A <radius_cm> <deg> drive forwards on an arc, turning <deg> (+ left)    e.g. "A 30 90"
-//    O <radius_cm> <deg> orbit a point <radius> ahead, cameras facing it      e.g. "O 50 90"
+//    O <radius_cm> <deg> orbit: NOT possible on this rover (motors wired in 2 pairs) -> "move failed"
 //    K <deg>            hold all 4 wheels at <deg> (trim check), "K" alone = back to normal
+//    K <deg> <1-4>      same for one servo only: 1 = FL, 2 = FR, 3 = RL, 4 = RR   e.g. "K 20 1"
 //    L <n>              blink the sync LED n times (replies "B,<ms>" at each ON)
+//    W1 / W0            record the magnet sensor: prints "h,<ms>,<% high>" whenever it changes / off
 //    Q <id>             time sync: replies "q,<id>,<esp_ms>" at once (laptop measures delay + clock offset)
 #pragma once
 
@@ -83,14 +85,19 @@ void handleCommand(char* line, uint32_t nowMs) {
       }
       break;
     }
-    case 'A':
-    case 'O': {
+    case 'O':                                 // impossible: front + rear motors share one signal
+      humanTakeover(nowMs);
+      humanL = humanR = humanSide = 0;
+      turnActive = driveActive = false;
+      turnFailed = true;                      // laptop shows "last move failed"
+      break;
+    case 'A': {
       float radiusCm, deg;
       if (sscanf(line + 1, "%f %f", &radiusCm, &deg) == 2) {
         humanTakeover(nowMs);
         humanL = humanR = humanSide = 0;
         driveActive = false;
-        turnStartShaped(deg, c == 'A' ? ARC : ORBIT, radiusCm, nowMs);
+        turnStartShaped(deg, ARC, radiusCm, nowMs);
       }
       break;
     }
@@ -99,7 +106,10 @@ void handleCommand(char* line, uint32_t nowMs) {
       humanTakeover(nowMs);
       humanL = humanR = humanSide = 0;
       turnActive = driveActive = false;
-      servoTestDeg = (sscanf(line + 1, "%f", &deg) == 1) ? constrain(deg, -STEER_MAX_DEG, STEER_MAX_DEG) : NAN;
+      int wheel = 0;
+      int got = sscanf(line + 1, "%f %d", &deg, &wheel);
+      servoTestWheel = (got == 2 && wheel >= 1 && wheel <= NUM_WHEELS) ? wheel - 1 : -1;
+      servoTestDeg = (got >= 1) ? constrain(deg, -STEER_MAX_DEG, STEER_MAX_DEG) : NAN;
       break;
     }
     case 'S':
@@ -135,6 +145,7 @@ void handleCommand(char* line, uint32_t nowMs) {
       syncStart(n, nowMs);                    // does not change who is in control
       break;
     }
+    case 'W': hallLogOn = (c2 == '1'); hallLogLast = -1; break;   // does not change who is in control
     case 'Q': {
       unsigned long id = 0;
       sscanf(line + 1, "%lu", &id);
@@ -193,7 +204,7 @@ bool wifiAnnounced = false;
 
 void wifiSetup() {
   WiFi.mode(WIFI_STA);
-  WiFi.setSleep(false);               // modem sleep glitches GPIO 36/39 (RL encoder = 39 -> fake pulses) + adds UDP delay
+  WiFi.setSleep(false);               // modem sleep adds UDP delay
   WiFi.begin(WIFI_SSID, WIFI_PASS);   // does not wait; rover works over USB meanwhile
   udp.begin(UDP_PORT);
 }
@@ -218,23 +229,26 @@ void readUdp(uint32_t nowMs) {
 
 // ---------- Telemetry, 10x per second ----------
 // T,ms,dist,state,outL,outR,estop,mode,x,y,headingDeg,homeDist,armed,autoIn_s,turning,stuck,crumbs,
-//   gyroOk,needHelp,homeStep,rssi,battV,battLow,driving,moveFailed,
-//   rollDeg,pitchDeg,tiltAlarm,steerFL,steerFR,steerRL,steerRR,steerBusy
-// outL / outR = the stronger wheel on each side (both 0 = not moving).
+//   accelOk,needHelp,homeStep,rssi,battV,battLow,driving,moveFailed,
+//   rollDeg,pitchDeg,tiltAlarm,steerFL,steerFR,steerRL,steerRR,steerBusy,
+//   hallCount,accelErrors,loopMaxMs   (health: magnet passes, failed sensor reads, longest loop since last line)
+// outL / outR = left / right motor pair (both 0 = not moving).
 uint32_t lastTelemetryMs = 0;
+uint32_t loopMaxMs = 0;
 void sendTelemetry(uint32_t nowMs) {
   if (nowMs - lastTelemetryMs < TELEMETRY_MS) return;
   lastTelemetryMs = nowMs;
   char msg[300];
   snprintf(msg, sizeof(msg),
            "T,%lu,%.1f,%s,%d,%d,%d,%s,%.2f,%.2f,%.1f,%.2f,%d,%.1f,%d,%d,%d,%d,%d,%s,%d,%.2f,%d,%d,%d,"
-           "%.1f,%.1f,%d,%.0f,%.0f,%.0f,%.0f,%d",
+           "%.1f,%.1f,%d,%.0f,%.0f,%.0f,%.0f,%d,%lu,%lu,%lu",
            (unsigned long)nowMs, distanceCm, safetyName[safety], outLeft, outRight, estop ? 1 : 0,
            modeName[mode], poseX, poseY, heading * RAD_TO_DEG, homeDistance(),
            armed ? 1 : 0, autoCountdown(nowMs), turnActive ? 1 : 0, isStalled(nowMs) ? 1 : 0,
-           crumbCount, gyroOk ? 1 : 0, needHelp ? 1 : 0, homeStateName[homeState],
+           crumbCount, accelOk ? 1 : 0, needHelp ? 1 : 0, homeStateName[homeState],
            rssiDbm, batteryV, battLow ? 1 : 0, driveActive ? 1 : 0, (driveFailed || turnFailed) ? 1 : 0,
            rollDeg, pitchDeg, tiltAlarm ? 1 : 0, steerCmd[FL], steerCmd[FR], steerCmd[RL], steerCmd[RR],
-           steerBusy ? 1 : 0);
+           steerBusy ? 1 : 0, (unsigned long)hallCount, (unsigned long)accelErrors, (unsigned long)loopMaxMs);
+  loopMaxMs = 0;
   sendLine(msg);
 }

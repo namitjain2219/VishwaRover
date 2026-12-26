@@ -60,7 +60,7 @@ def draw(t: Telemetry | None, you: str, speed: int, explorer_status: str) -> np.
     put(img, f"{t.state}  {t.distance_cm:.0f} cm", 145, col, 0.9, thick=2)
     put(img, f"motors L {t.out_left:4d}  R {t.out_right:4d}", 145, (200, 200, 200), 0.55, x=330)
     put(img, f"pos x {t.x:5.2f}  y {t.y:5.2f} m   heading {t.heading_deg:6.1f}   home {t.home_dist:4.1f} m", 180)
-    put(img, f"trail {t.crumbs} crumbs   gyro {'OK' if t.gyro_ok else 'MISSING'}   home-step {t.home_step}", 205)
+    put(img, f"trail {t.crumbs} crumbs   tilt sensor {'OK' if t.gyro_ok else 'MISSING'}   home-step {t.home_step}", 205)
     batt = f"{t.battery_v:.2f} V" if t.battery_v >= 0 else "n/a"
     wifi = f"{t.rssi} dBm" if t.rssi else "USB"
     put(img, f"battery {batt}   wifi {wifi}", 225, (60, 60, 255) if t.battery_low else (200, 200, 200), 0.5)

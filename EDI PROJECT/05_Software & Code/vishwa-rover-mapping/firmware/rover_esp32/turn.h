@@ -1,4 +1,4 @@
-// ===== Turn by X degrees, uses gyro / encoder heading =====
+// ===== Turn by X degrees, uses the heading ESTIMATED from the wheels (no gyro: check with a protractor) =====
 // + degrees = turn LEFT, - degrees = turn RIGHT. Three shapes (4-wheel steering):
 //   SPIN   turn on the spot about the rover centre (every wheel at 45 deg)   "T 90"
 //   ARC    drive forwards on a circle of a given radius                       "A 30 90"

@@ -1,0 +1,59 @@
+# Wiring and firmware for the PCB (26 Dec 2026)
+
+Source: the team's circuit diagram and pin list. The firmware follows this table (`firmware/rover_esp32/config.h`).
+Status: loaded on the rover on 27 Dec 2026. Tested with the wheels in the air, then in short drives on the floor (USB cable on).
+
+| Tested on the rover, 27 Dec 2026 | Result |
+|---|---|
+| ESP32 start, ultrasonic readings | works |
+| Motion sensor (ID 0x74) and gyro | works; gravity 0.99 g. left/right sign checked in the floor turn |
+| 4 servos | order (FL, RL, RR, FR) and direction corrected in config.h and confirmed by eye |
+| 4 motors | all spin. Front left started late; a 0.2 s starting kick (KICK_PWM) fixed it, confirmed by eye |
+| Motor noise freezing the ESP32 for 1 s (built-in I2C driver) | fixed with soft_i2c.h; longest delay 1 ms in the last run |
+| Magnet count | one per turn: every 1.9-1.7 s at power 150, every 1.3 s at power 200 |
+| Obstacle stop | works, wheels in the air: 9 of 9 hand passes closer than 20 cm stopped the motors, and they restarted after |
+| Floor drive, "D 30" | first run went backwards, INVERT settings changed; second run went forwards, turned 0.8 deg, but only about 18 cm (tape and front sensor agree) while the rover estimated 28 cm. EST_FULL_MPS lowered to 0.13 |
+| Floor drive, "D 100" (after that change) | forwards, turned 0.6 deg, stopped by itself after 12 s. Tape: about 100 cm; rover estimate 98 cm; front sensor changed by only about 90 cm (difference not explained yet) |
+| Floor turn, 90 deg left (18 deg test spin + "T 72") | turned left, about a quarter turn by eye; gyro said 87 deg. GYRO_SIGN 1 is right |
+| Floor drive, "D -30" | backwards, turned 1.6 deg; front sensor changed by about 31 cm, rover estimate 28 cm |
+| Floor obstacle test, driving at a box | did NOT reach the 20 cm stop: slowed so much that it stood still 27 cm away with the motors humming. MIN_MOVE_PWM 110 added |
+| Floor obstacle test again | works: stopped by itself, 18.5 cm from the box by its own sensor (1 run). The sensor sometimes jumped to a far reading for a moment (71 cm when really about 36): filter added (FAR_JUMP_CM), not tested on the rover yet |
+| Turning right, display, LED, Wi-Fi | not tested |
+
+| Part | ESP32 pins |
+|---|---|
+| Motors M1, M2 (left pair: forwards, backwards) | 16, 4 |
+| Motors M3, M4 (right pair: forwards, backwards) | 2, 15 |
+| Servos 1-4 (MG995): front left, rear left, rear right, front right | 19, 18, 5, 17 |
+| HC-SR04 trigger, echo | 12, 13 |
+| Hall sensor (1 magnet, on the rear left wheel) | 35 |
+| Motion sensor SDA, SCL ("ADXL" on the PCB; the fitted chip has ID 0x74 = MPU6515, with a gyro) | 21, 22 |
+| Display RS, E, D4, D5, D6, D7 | 32, 33, 25, 26, 27, 14 |
+| LED: connection + camera sync (not on the PCB, add 220 ohm) | 23 |
+
+| Move | High pins |
+|---|---|
+| Forward | M1, M3 |
+| Backward | M2, M4 |
+| Left | M2, M3 |
+| Right | M1, M4 |
+
+## Electrical warning
+HC-SR04 echo, and the Hall output if its board pulls it up to 5 V, put 5 V on ESP32 inputs. The ESP32 datasheet
+limits a pin to about 3.6 V. It may seem to work and fail later. A 1k/2k divider on each fixes it; no code change needed.
+
+## What this hardware cannot do
+- **Heading** comes from the gyro and drifts slowly. If the gyro is missing it is only estimated from the wheels, and
+  a rover with one side 10 % slower turned about 45 degrees unnoticed over 3 m in simulation.
+- **Return home** is not tested yet. Stay next to the rover when testing it.
+- **Distance** is estimated between magnet pulses (one per 20 cm), so single short moves can be a few cm off.
+- **Stuck detection** covers one wheel only and needs about 2-3 missed turns.
+- **Orbit (`O`)** is refused: it needs different front and rear motor speeds.
+
+## First tests, wheels off the ground
+1. Upload, open Serial Monitor at 115200: expect `tilt sensor: MPU60xx/65xx OK` and `gyro: OK`.
+2. `K 20 1`, `K 20 2`, `K 20 3`, `K 20 4`: servos FL, FR, RL, RR move one at a time. Wrong wheel: swap PIN_SERVO_xx.
+   Wrong way (+ must turn the wheel's front LEFT): change SERVO_DIR_xx. Then try `K 45`, `K 90` and stop if a servo hums.
+3. `M 100 100` (repeat it, it stops after 0.5 s): all wheels forwards. Wrong side: INVERT_LEFT / INVERT_RIGHT.
+4. On the floor: `D 30` five times, then measure one. Drive 2 m straight and set LEFT_POWER / RIGHT_POWER.
+5. `T 90`: measure the real turn.

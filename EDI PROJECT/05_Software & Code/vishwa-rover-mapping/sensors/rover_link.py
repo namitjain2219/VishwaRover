@@ -29,7 +29,7 @@ class Telemetry:
     turning: bool = False     # a turn-by-X command is running
     stuck: bool = False       # wheels pushed but not turning
     crumbs: int = 0           # breadcrumbs on the trail home
-    gyro_ok: bool = False
+    gyro_ok: bool = False     # now: ADXL345 tilt sensor found (this rover has no gyro)
     need_help: bool = False   # parked because it could not get home
     home_step: str = ""       # return-home sub-step (FOLLOW / WAIT / BACK / DTURN / DFWD)
     rssi: int = 0             # Wi-Fi signal in dBm (0 = no Wi-Fi). -50 great, -70 ok, -80 weak

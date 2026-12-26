@@ -17,6 +17,15 @@ float distanceCm = -1;       // filtered distance (-1 = unknown)
 uint32_t lastPingMs = 0;
 bool  pingSent = false;
 
+// Echoes can bounce twice and look too FAR for a moment (71 cm when really about 36, floor, 27 Dec).
+// Nearer is believed at once; a sudden jump away only after FAR_JUMP_PINGS pings in a row say so.
+int farPings = 0;
+float trustNearFirst(float now, float next) {
+  if (now >= 0 && next > now + FAR_JUMP_CM && ++farPings < FAR_JUMP_PINGS) return now;
+  farPings = 0;
+  return next;
+}
+
 float median3(float a, float b, float c) {
   if (a > b) { float t = a; a = b; b = t; }
   if (b > c) { float t = b; b = c; c = t; }
@@ -51,7 +60,7 @@ void ultrasonicUpdate(uint32_t nowMs) {
       rawIndex = (rawIndex + 1) % 3;
       if (rawCount < 3) rawCount++;
       missCount = 0;
-      distanceCm = (rawCount < 3) ? cm : median3(lastRaw[0], lastRaw[1], lastRaw[2]);
+      distanceCm = trustNearFirst(distanceCm, (rawCount < 3) ? cm : median3(lastRaw[0], lastRaw[1], lastRaw[2]));
     }
   }
 

@@ -1,5 +1,7 @@
 # Vishwa Rover: complete task-wise roadmap
 
+> **Hardware changed (26 Dec 2026).** Pins, motors, servos, wheel sensor and tilt sensor below are out of date where they differ from [wiring_dec2026.md](wiring_dec2026.md).
+
 **Goal:** an accurate, precise, working rover that drives safely (by hand or by itself), sees with 2 Wi-Fi cameras, and builds a correct 3D map + floor plan of a room, with numbers that prove the accuracy.
 
 **Locked decisions:** ESP32 drives only · laptop does all heavy work · cameras = 2 Android phones running IP Webcam, HTTP video over Wi-Fi (decided 10 Dec 2026; replaces the Tapo C120 plan in Phase 4.1 below) · 4WD + 4-wheel steering, 2× DRV8833 · budget < ₹10,000 · no onboard computer.

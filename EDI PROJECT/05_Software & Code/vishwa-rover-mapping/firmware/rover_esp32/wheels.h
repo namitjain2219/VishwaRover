@@ -14,10 +14,9 @@ const float WHEEL_Y[NUM_WHEELS] = { TRACK_WIDTH_M / 2, -TRACK_WIDTH_M / 2, TRACK
 // Distance from the centre to each wheel (all equal on a symmetric chassis)
 const float WHEEL_R = sqrtf((WHEELBASE_M / 2) * (WHEELBASE_M / 2) + (TRACK_WIDTH_M / 2) * (TRACK_WIDTH_M / 2));
 
-int   wheelOut[NUM_WHEELS]   = {0, 0, 0, 0};   // drive command each motor gets (-255..255, + = rolls towards where the wheel points)
 float steerTarget[NUM_WHEELS] = {0, 0, 0, 0};  // wanted steering angle (deg, + = wheel front turned left)
 float steerCmd[NUM_WHEELS]    = {0, 0, 0, 0};  // angle sent to the servo now (slew-limited towards the target)
 
-// Old two-sided view for telemetry + the laptop: the stronger wheel on each side (signed).
+// Drive command of the left / right motor pair (-255..255, + = roll towards where the wheels point).
 // Both 0 = the rover is not moving (record_run.py uses this).
 int outLeft = 0, outRight = 0;

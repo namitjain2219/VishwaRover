@@ -1,5 +1,7 @@
 # Vishwa Rover: software architecture
 
+> **Hardware changed (26 Dec 2026).** Pins, motors, servos, wheel sensor and tilt sensor below are out of date where they differ from [wiring_dec2026.md](wiring_dec2026.md).
+
 ```
       ┌──────────── ROVER (ESP32, firmware/) ────────────┐          ┌──────────── LAPTOP (Python) ─────────────────────────────┐
       │ 4 wheel modules: BO motor + MG90S servo + encoder│  USB /   │ sensors/   drive, autonomy, ultrasonic monitor           │

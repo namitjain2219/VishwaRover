@@ -1,5 +1,7 @@
 # Autonomy: the 15-second rule, explore, return home
 
+> **Hardware changed (26 Dec 2026).** Pins, motors, servos, wheel sensor and tilt sensor below are out of date where they differ from [wiring_dec2026.md](wiring_dec2026.md).
+
 **Rule decided by the team:** if no human command arrives for **15 s**, the rover acts on its own. It **explores within 10 m** of its start, or **returns to the start**. Whenever a human sends a command again, the rover **follows the human immediately**.
 
 ## 1. Who controls the rover (priority, top wins)

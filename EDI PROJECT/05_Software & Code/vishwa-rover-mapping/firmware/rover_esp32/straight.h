@@ -1,4 +1,4 @@
-// ===== Drive straight by an exact distance (uses encoders, gyro keeps the heading) =====
+// ===== Drive straight by an exact distance (uses the wheel sensor + estimated heading) =====
 // "D 30" = forward 30 cm, "D -20" = back 20 cm. Used for stop-and-shoot mapping:
 // move 20-30 cm -> stop -> cameras take a still, sharp, in-sync pair -> repeat.
 // "C -90 30" = crab 30 cm to the RIGHT without turning (4-wheel steering): the body keeps

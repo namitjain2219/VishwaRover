@@ -134,7 +134,7 @@ class Explorer:
                 return
             if self.turn_sent is not None:              # a turn just finished: let the sensor settle
                 self.turn_sent = None
-                self.settle_until = now + 0.3
+                self.settle_until = now + 0.7   # firmware needs ~0.5 s to believe a jump away (FAR_JUMP_PINGS)
             if now < self.settle_until:
                 self.link.heartbeat()
                 return
@@ -156,7 +156,7 @@ class Explorer:
         self.scan = []
         self.scan_left = int(360 / self.step_deg) - 1
         self.turn_sent = None
-        self.settle_until = now + 0.3
+        self.settle_until = now + 0.7   # firmware needs ~0.5 s to believe a jump away (FAR_JUMP_PINGS)
         self.link.planner_drive(0, 0)
         self._go("SCAN", now)
 
