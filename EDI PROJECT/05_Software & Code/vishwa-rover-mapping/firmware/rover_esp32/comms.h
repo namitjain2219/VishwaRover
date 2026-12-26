@@ -201,6 +201,7 @@ void readSerial(uint32_t nowMs) {
 
 #if HAVE_WIFI
 bool wifiAnnounced = false;
+uint32_t wifiTryMs = 0;
 
 void wifiSetup() {
   WiFi.mode(WIFI_STA);
@@ -219,6 +220,15 @@ void readUdp(uint32_t nowMs) {
     char* nl = strpbrk(buf, "\r\n"); if (nl) *nl = 0;
     handleCommand(buf, nowMs);
     size = udp.parsePacket();
+  }
+  // Hotspot not there yet, or lost: try again every WIFI_RETRY_MS
+  if (WiFi.status() == WL_CONNECTED) wifiTryMs = nowMs;
+  else if (nowMs - wifiTryMs > WIFI_RETRY_MS) {
+    wifiTryMs = nowMs;
+    wifiAnnounced = false;
+    Serial.printf("# WiFi not connected (status %d), trying again\n", (int)WiFi.status());
+    WiFi.disconnect();
+    WiFi.begin(WIFI_SSID, WIFI_PASS);
   }
   if (!wifiAnnounced && WiFi.status() == WL_CONNECTED) {
     Serial.print("# WiFi connected, IP = "); Serial.println(WiFi.localIP());

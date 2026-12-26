@@ -54,6 +54,7 @@ void setup() {
   wifiSetup();
 #endif
   Serial.println("# Vishwa Rover ESP32 ready");
+  Serial.printf("# start reason: %d (1 = power on / EN button, 9 = voltage dropped too low)\n", (int)esp_reset_reason());
   Serial.print("# tilt sensor: ");  Serial.println(!accelOk ? "NOT FOUND (no tilt safety)" : isMpu ? "MPU60xx/65xx OK" : "ADXL345 OK");
   Serial.print("# gyro: ");         Serial.println(gyroOk ? "OK" : "NONE (heading estimated from the wheels)");
   Serial.print("# wheel sensor: "); Serial.println(ENCODERS_ENABLED ? "ON (1 magnet)" : "OFF (no position / return home)");

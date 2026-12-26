@@ -30,6 +30,15 @@ void wheelRoll(int outS, int outO, uint32_t pulses, float dt, float &dS, float &
     }
   }
 
+  // Stopped after a full turn's worth of driving without a pulse (battery off, wheel blocked): the
+  // magnet position is unknown now. Start fresh, or the next move would not be counted until the
+  // first pulse and go too far (27 Dec: "D 30" went on for 6.4 s instead of 4).
+  if (outS == 0 && fabsf(rollSensed) > 0.99f * M_PER_PULSE) {
+    pulseAnchored = false;
+    rollReversed = false;
+    rollSensed = rollOther = 0;
+  }
+
   // ---- estimate from the motor power, limited to one turn since the last pulse ----
   dS = EST_FULL_MPS * speedScale * outS / 255.0f * dt;
   dO = EST_FULL_MPS * speedScale * outO / 255.0f * dt;

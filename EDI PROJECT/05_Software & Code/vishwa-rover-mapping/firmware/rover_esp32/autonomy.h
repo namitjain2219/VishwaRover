@@ -157,6 +157,12 @@ void autonomyStep(uint32_t nowMs, int &L, int &R, int &side, bool &autoLimit) {
 
   switch (mode) {
     case MANUAL:
+      // Laptop gone in the middle of a measured move: nobody can press stop any more, so stop here.
+      // (The laptop programs send "H" at least once a second while a move runs.)
+      if (!link && (turnActive || driveActive)) {
+        if (turnActive) turnFailed = true; else driveFailed = true;
+        turnActive = driveActive = false;
+      }
       if (turnActive) turnToWheels(turnStep(nowMs), L, R, side);
       else if (driveActive) driveStep(nowMs, L, R, side);
       else if (nowMs - lastHumanDriveMs < CMD_TIMEOUT_MS) { L = humanL; R = humanR; side = humanSide; }

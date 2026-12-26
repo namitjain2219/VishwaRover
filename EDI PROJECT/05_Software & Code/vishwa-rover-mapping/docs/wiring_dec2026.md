@@ -17,8 +17,11 @@ Status: loaded on the rover on 27 Dec 2026. Tested with the wheels in the air, t
 | Floor turn, 90 deg left (18 deg test spin + "T 72") | turned left, about a quarter turn by eye; gyro said 87 deg. GYRO_SIGN 1 is right |
 | Floor drive, "D -30" | backwards, turned 1.6 deg; front sensor changed by about 31 cm, rover estimate 28 cm |
 | Floor obstacle test, driving at a box | did NOT reach the 20 cm stop: slowed so much that it stood still 27 cm away with the motors humming. MIN_MOVE_PWM 110 added |
-| Floor obstacle test again | works: stopped by itself, 18.5 cm from the box by its own sensor (1 run). The sensor sometimes jumped to a far reading for a moment (71 cm when really about 36): filter added (FAR_JUMP_CM), not tested on the rover yet |
-| Turning right, display, LED, Wi-Fi | not tested |
+| Floor obstacle test again | works: stopped by itself, 18.5 cm from the box by its own sensor (1 run). The sensor sometimes jumped to a far reading for a moment (71 cm when really about 36): filter added (FAR_JUMP_CM). Then 3 of 3 runs stopped at 19-20 cm with no false jumps |
+| Wi-Fi (2.4 GHz phone hotspot, USB still plugged in) | works: about 10 messages/s, longest gap 133-344 ms. Laptop goes silent (wheels in the air): motors stop after 0.5 s in normal driving, 1.6 s in a measured move |
+| Running without USB (battery only) | FAILED 27 Dec: ESP32 light on, but the rover never appeared on Wi-Fi, also after EN. With USB plugged in it had been running for only 20 s and Wi-Fi worked at once. Suspect: too little voltage at the ESP32 (7805 needs about 7 V in). Not measured yet |
+| No laptop cable: ESP32 on a USB power bank, motors on the battery, commands over Wi-Fi | drives; longest gap while driving 171 ms, no restart. "D 30" went too far because the run before it (battery off by mistake) had used up the distance estimate; fixed in wheel_sensor.h (checked by calculation only). Next "D 30" after a fresh start: 4.0 s, turned 0.7 deg, about 25 cm by tape, rover estimate 28 cm |
+| Turning right, display, LED | not tested |
 
 | Part | ESP32 pins |
 |---|---|

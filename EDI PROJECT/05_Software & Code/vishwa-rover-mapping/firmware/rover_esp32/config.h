@@ -143,6 +143,7 @@
 
 // ---------- Communication ----------
 #define SERIAL_BAUD   115200
+#define WIFI_RETRY_MS  15000   // not connected this long = start the Wi-Fi connection again
 #define UDP_PORT        4210
 #define CMD_TIMEOUT_MS   500  // drive command older than this -> motors stop (watchdog)
 #define TELEMETRY_MS     100  // send status to laptop 10x per second
