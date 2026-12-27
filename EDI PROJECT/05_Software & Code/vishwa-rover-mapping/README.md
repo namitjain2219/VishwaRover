@@ -16,8 +16,9 @@ PRACTICE           15 run all tests   16-19 simulated preview / sync test / mapp
                    20 simulated 3D-room run (true answer known)   21 depth benchmark
 NAVIGATION         22 route home on a finished map   23 route to the nearest frontier
 FOLDERS            24 recordings   25 docs   26 settings
+DASHBOARD          27 live dashboard (real rover)   28 live dashboard, SIMULATOR
 ```
-Every item says what it needs: `[no hardware]`, `[ESP32]`, `[cameras]`. **Items 11–21 work right now with no hardware** (built-in simulator).
+Every item says what it needs: `[no hardware]`, `[ESP32]`, `[cameras]`. **Items 11–21 and 28 work right now with no hardware** (built-in simulator).
 
 ---
 
@@ -34,6 +35,7 @@ vishwa-rover-mapping/
 ├── calibration/           ← board PDF, guided photos, calibration, health check, stereo_params.yml
 ├── depth/                 ← distance of every pixel from the two pictures (+ tuner, benchmark)
 ├── mapping/               ← the 3D map: our pipeline + RTAB-Map, floor plan, viewer, change detection
+├── dashboard/             ← one web page: drive, both cameras, map, record, replay (+ simulator)
 ├── simworld/              ← fake 3D room + fake runs WITH the true answer (accuracy tests)
 ├── common/                ← shared helpers (config.yaml, pose maths)
 ├── tests/                 ← automated tests (python -m pytest)
@@ -49,6 +51,7 @@ Big files (photos, recordings) go to **`D:\VishwaRover-data`** (C: is full), not
 | put the code on the ESP32 | Arduino IDE → open `firmware/rover_esp32/rover_esp32.ino` → board *ESP32 Dev Module* → Upload | [phase6_ultrasonic_safety.md](docs/phase6_ultrasonic_safety.md) |
 | test the ultrasonic safety stop | menu **1** | [phase6_ultrasonic_safety.md](docs/phase6_ultrasonic_safety.md) |
 | drive the rover / try autonomy | menu **2** (hold W/A/S/D, Y = arm autonomy) | [autonomy.md](docs/autonomy.md) |
+| do all of it on one page | menu **27** (practise first: menu **28**) | [dashboard.md](docs/dashboard.md) |
 | connect the two phone cameras | IP Webcam on both phones → put `http://<phone-ip>:8080/video` in `config.yaml → cameras.left_source / right_source`, then menu **4** | [phase4_capture.md](docs/phase4_capture.md) |
 | measure the camera delays | menu **5** (cameras looking at the ESP32 LED) | [phase4_capture.md](docs/phase4_capture.md) |
 | calibrate the cameras | menu **7** (print the board), then **8** | [phase5_calibration.md](docs/phase5_calibration.md) |
@@ -69,6 +72,7 @@ Big files (photos, recordings) go to **`D:\VishwaRover-data`** (C: is full), not
 4. [autonomy.md](docs/autonomy.md): the 15-second rule, explore, return home
 5. [phase4_capture.md](docs/phase4_capture.md): cameras, timing, stop-and-shoot recording
 6. [phase5_calibration.md](docs/phase5_calibration.md): calibration step by step
+7. [dashboard.md](docs/dashboard.md): the live page, its safety rules, first test with the real rover
 
 ---
 

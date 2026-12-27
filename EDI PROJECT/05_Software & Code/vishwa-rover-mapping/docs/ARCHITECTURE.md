@@ -49,6 +49,13 @@ vishwa-rover-mapping/
 │   ├── comms.h · net.h             commands in, telemetry out (USB + Wi-Fi UDP)
 │   ├── extras.h                    LED sync, clock sync, battery, PID tuning
 │   └── secrets_example.h           copy to secrets.h for Wi-Fi
+├── dashboard/                      the live web page (docs/dashboard.md)
+│   ├── server.py                   the program: page, live connection, saved maps (127.0.0.1 only)
+│   ├── hub.py                      the one owner of the rover link: STOP, dead-man hold, autonomy, shared link
+│   ├── video.py · jobs.py          newest-only pictures, depth · record + build
+│   ├── library.py                  saved runs, floor plans, 3D maps, replay
+│   ├── simulator.py                simulated rover (same rules as the firmware) + fast room pictures
+│   └── static/                     the page itself: HTML, CSS, JavaScript, no internet needed
 ├── sensors/
 │   ├── rover_link.py               the laptop side of the ESP32 protocol
 │   ├── drive_keyboard.py           control station (WASD, crab, orbit, autonomy)

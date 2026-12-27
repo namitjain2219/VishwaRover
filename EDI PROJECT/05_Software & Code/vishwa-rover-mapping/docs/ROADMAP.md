@@ -180,9 +180,9 @@ Who: M4 + M5. ⏱ 2–3 days. Output: final numbers committed in `config.h`, plu
 ---
 
 ## Phase 10: Dashboard + black box (Track C)
-**10.1 Live dashboard.** What: camera view + depth view + growing map + telemetry (battery, Wi-Fi, mode) in one window. ⏱ 1 day.
-**10.2 Black box.** What: every run auto-saved (already in 4.5) plus a replay tool that plays it back. ⏱ 4 h.
-**10.3 Phone view (nice-to-have).** What: the laptop serves a web page; the judges open it on their phones over Wi-Fi. ⏱ 1 day.
+**10.1 Live dashboard.** 🟡 Built, works in the simulator, readings, STOP and one phone checked with the real rover (27 Dec), driving from the page not yet. One page on the laptop (menu 27, simulator 28): both cameras, depth, drive + STOP, autonomy, live position, record, build, 2D/3D map with trust colours, measuring. How it works + first hardware test: [dashboard.md](dashboard.md).
+**10.2 Black box.** 🟡 Every recorded run is saved (4.5) and can be replayed on the same page: both pictures, position, events. Only recorded runs; free driving is not recorded.
+Laptop and projector only (decided Dec 2026): no phone view for the judges.
 
 ---
 

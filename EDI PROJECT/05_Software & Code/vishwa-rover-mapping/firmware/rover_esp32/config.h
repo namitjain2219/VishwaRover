@@ -83,6 +83,10 @@
 #define TILT_STOP_DEG    25.0f   // rover tilted more than this -> autonomy parks, human speed limited
 #define TILT_CLEAR_DEG   20.0f   // back under this -> tilt alarm clears
 #define TILT_HUMAN_MAX_PWM 100   // a human may still drive slowly (e.g. back down the slope)
+// The sensor's X points to the rover's RIGHT and its Y to the FRONT (checked by hand 27 Dec 2026:
+// left wheels up and front up were swapped before)
+#define ACCEL_FORWARD    (ay)
+#define ACCEL_LEFT       (-ax)
 #define ACCEL_Z_SIGN       1     // -1 if the sensor is mounted upside down
 
 // ---------- Safety zones (cm) ----------
@@ -143,6 +147,10 @@
 
 // ---------- Communication ----------
 #define SERIAL_BAUD   115200
+// Power saving: on the battery alone the ESP32 did not get going (27 Dec, 5 V supply suspected).
+#define WIFI_TX_QUARTER_DBM 34  // Wi-Fi sending power in 0.25 dBm steps: 34 = 8.5 dBm (full = 78). Less range, much smaller current peaks
+#define CPU_MHZ           160   // 240 = full speed
+#define WIFI_START_MS  12000   // longest time the low-voltage reset may stay off while Wi-Fi starts (motors stopped)
 #define WIFI_RETRY_MS  15000   // not connected this long = start the Wi-Fi connection again
 #define UDP_PORT        4210
 #define CMD_TIMEOUT_MS   500  // drive command older than this -> motors stop (watchdog)

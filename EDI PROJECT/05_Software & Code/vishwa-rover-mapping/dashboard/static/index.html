@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vishwa Rover, live dashboard</title>
+<meta name="description" content="Drive the Vishwa Rover, watch both cameras and see its map, on this laptop.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230d2a30'/%3E%3Cpath d='M4 13V5l4-3 4 3v8l-4-2z' fill='%23f4f1e4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body class="booting">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="ok" viewBox="0 0 16 16"><path d="M8 0a8 8 0 1 0 0 16A8 8 0 0 0 8 0zM7 11.6 3.4 8l1.4-1.4L7 8.800l4.200-4.200L12.600 6z"/></symbol>
+  <symbol id="warn" viewBox="0 0 16 16"><path d="M8 .8 16 15H0zM7.100 6v4.600h1.800V6zm0 5.800v1.700h1.800v-1.700z"/></symbol>
+  <symbol id="danger" viewBox="0 0 16 16"><path d="M4.700 0h6.600L16 4.700v6.600L11.300 16H4.700L0 11.300V4.700zM5.600 4.200 4.200 5.600 6.600 8l-2.400 2.400 1.400 1.400L8 9.400l2.400 2.400 1.400-1.400L9.400 8l2.400-2.400-1.400-1.400L8 6.600z"/></symbol>
+  <symbol id="info" viewBox="0 0 16 16"><path d="M2 7h12v2H2z"/></symbol>
+  <symbol id="wait" viewBox="0 0 16 16"><path d="M3 1h10v3L9.500 8l3.500 4v3H3v-3l3.500-4L3 4z"/></symbol>
+  <symbol id="a-up" viewBox="0 0 20 20"><path d="M10 2l7 8h-4v8H7v-8H3z"/></symbol>
+  <symbol id="a-down" viewBox="0 0 20 20"><path d="M10 18l7-8h-4V2H7v8H3z"/></symbol>
+  <symbol id="a-left" viewBox="0 0 20 20"><path d="M2 10l8-7v4h8v6h-8v4z"/></symbol>
+  <symbol id="a-right" viewBox="0 0 20 20"><path d="M18 10l-8-7v4H2v6h8v4z"/></symbol>
+  <symbol id="t-left" viewBox="0 0 20 20"><path d="M11 3a7.500 7.500 0 1 1-7.300 9.200l2.700-.6A4.700 4.700 0 1 0 11 5.800V9L4.500 4.500 11 0z"/></symbol>
+  <symbol id="t-right" viewBox="0 0 20 20"><path d="M9 3a7.500 7.500 0 1 0 7.300 9.200l-2.700-.6A4.700 4.700 0 1 1 9 5.800V9l6.500-4.500L9 0z"/></symbol>
+</defs></svg>
+
+<canvas id="terrain" aria-hidden="true"></canvas>
+
+<div id="app">
+  <header id="top">
+    <div class="brand"><h1>Vishwa Rover</h1></div>
+    <button type="button" class="sim" id="simplate" aria-expanded="false" aria-controls="bench" hidden>SIMULATOR<small>Not the real rover</small></button>
+    <dl class="fields">
+      <div class="field" id="f-contact"><dt>Rover link</dt><dd>Connecting</dd></div>
+      <div class="field" id="f-wifi"><dt>Wi-Fi signal</dt><dd>No data</dd></div>
+      <div class="field big" id="f-mode"><dt>Mode</dt><dd>No data</dd></div>
+      <div class="field big" id="f-path"><dt>Path ahead</dt><dd>No data</dd></div>
+      <div class="field" id="f-auto"><dt>Autonomy</dt><dd>No data</dd></div>
+    </dl>
+    <button type="button" id="stop" aria-label="Emergency stop, also the Space key"><span>STOP</span><small>or press Space</small></button>
+    <div id="bench" hidden>
+      <h2>Break something on purpose</h2>
+      <p>Only in the simulator: see how the page reacts.</p>
+      <label><input type="checkbox" name="left_off">Left phone switched off</label>
+      <label><input type="checkbox" name="right_off">Right phone switched off</label>
+      <label><input type="checkbox" name="left_frozen">Left picture freezes</label>
+      <label><input type="checkbox" name="link_cut">Rover out of Wi-Fi range</label>
+      <label><input type="checkbox" name="obstacle">Hand in front of the sensor</label>
+      <label><input type="checkbox" name="stuck">Wheels stuck</label>
+      <label><input type="checkbox" name="tilt">Rover on a steep slope</label>
+    </div>
+  </header>
+
+  <main id="main">
+    <section id="map" aria-label="Map">
+      <canvas id="flat"></canvas>
+      <canvas id="solid" hidden></canvas>
+      <div class="bar">
+        <div class="tabs" role="tablist" aria-label="Map view">
+          <button type="button" role="tab" data-view="live" aria-selected="true">Live position</button>
+          <button type="button" role="tab" data-view="plan" aria-selected="false">Floor plan</button>
+          <button type="button" role="tab" data-view="solid" aria-selected="false">3D</button>
+          <button type="button" role="tab" data-view="trust" aria-selected="false">Trust</button>
+        </div>
+        <p class="which" id="which"></p>
+        <button type="button" id="paint" aria-pressed="false" hidden>Trust colours</button>
+        <button type="button" id="measure" aria-pressed="false" hidden>Measure</button>
+        <button type="button" id="fit">Fit</button>
+      </div>
+      <div class="alert stop" id="al-stop" role="alert" hidden><div><strong>Stopped</strong><p></p></div><button type="button" id="release">Release</button></div>
+      <div class="alert lost" id="al-lost" role="alert" hidden><div><strong></strong><p></p></div></div>
+      <div class="alert gone" id="al-gone" role="alert" hidden><div><strong>The dashboard program is not answering</strong><p>STOP can not be sent. The rover stops by itself within about 2 seconds, unless autonomy was armed. If it moves, switch it off by hand.</p></div></div>
+      <div class="alert auto" id="al-auto" role="status" hidden><div><strong></strong><p></p></div></div>
+      <div class="alert auto" id="al-ctrl" role="status" hidden><div><strong>View only</strong><p>Another browser tab has control. STOP works here too.</p></div><button type="button" id="take">Take control</button></div>
+      <div class="empty" id="empty" hidden></div>
+      <div class="legend" id="legend"></div>
+      <label class="cut" id="cut" hidden>Cut off above <input type="range" min="0.2" max="2.6" step="0.05" value="1.2"><output>1.2 m</output></label>
+      <aside class="trust" id="trust" aria-label="Trust of each photo" hidden><dl class="counts"></dl><ol></ol></aside>
+      <div class="zoom" id="zoom" hidden><canvas></canvas><header><h2></h2><button type="button">Back to the map</button></header></div>
+      <div id="replaybar" hidden>
+        <button type="button" id="r-play">Play</button>
+        <select id="r-speed" aria-label="Replay speed"><option value="1">1x</option><option value="4" selected>4x</option><option value="12">12x</option></select>
+        <input type="range" id="r-pos" min="0" max="1000" value="0" aria-label="Position in the recording">
+        <output id="r-time"></output>
+        <button type="button" id="r-close">Close replay</button>
+        <p id="r-text"></p>
+      </div>
+    </section>
+
+    <section id="side" aria-label="Cameras and numbers">
+      <div class="cam" data-ch="0"><header><h2>Left camera</h2><span class="fps"></span><b></b></header><button type="button" class="eye" aria-label="Enlarge the left camera"><canvas width="640" height="360"></canvas><div class="plate"><strong>Connecting</strong></div></button></div>
+      <div class="cam" data-ch="1"><header><h2>Right camera</h2><span class="fps"></span><b></b></header><button type="button" class="eye" aria-label="Enlarge the right camera"><canvas width="640" height="360"></canvas><div class="plate"><strong>Connecting</strong></div></button></div>
+      <p class="gap" id="gap"></p>
+      <div class="cam depth" data-ch="2"><header><h2>Depth</h2><span class="scale">near<i></i>far</span></header><div class="eye"><canvas width="640" height="360"></canvas><div class="plate"><strong>Waiting</strong></div></div><p id="depthnote"></p></div>
+      <div class="nums">
+        <div>
+          <h2>Distance ahead</h2>
+          <div class="ahead"><output id="n-ahead" class="text">No data</output><span></span></div>
+          <div class="gauge" aria-hidden="true"><i></i><u style="left:10%"></u><u style="left:22.500%"></u></div>
+          <p class="marks">Slows at 45 cm, stops at 20 cm</p>
+        </div>
+        <dl>
+          <dt>Heading</dt><dd id="n-heading"></dd>
+          <dt>Position, estimate</dt><dd id="n-pos"></dd>
+          <dt>From home</dt><dd id="n-home"></dd>
+          <dt>Tilt</dt><dd id="n-tilt"></dd>
+          <dt>Battery</dt><dd id="n-batt"></dd>
+        </dl>
+      </div>
+      <ul class="checks" id="checks" aria-label="Rover warnings"></ul>
+    </section>
+  </main>
+
+  <footer id="dock">
+    <p id="refusal" role="alert" hidden></p>
+    <section aria-label="Drive">
+      <header><h2>Hold to drive</h2><span>letting go stops</span></header>
+      <div class="pad">
+        <button type="button" data-dir="left"><svg><use href="#t-left"/></svg>Turn left<kbd>A</kbd></button>
+        <button type="button" data-dir="forward"><svg><use href="#a-up"/></svg>Forward<kbd>W</kbd></button>
+        <button type="button" data-dir="right"><svg><use href="#t-right"/></svg>Turn right<kbd>D</kbd></button>
+        <button type="button" data-dir="slide_left" class="blind"><svg><use href="#a-left"/></svg>Slide left<kbd>J</kbd></button>
+        <button type="button" data-dir="back" class="blind"><svg><use href="#a-down"/></svg>Back<kbd>S</kbd></button>
+        <button type="button" data-dir="slide_right" class="blind"><svg><use href="#a-right"/></svg>Slide right<kbd>K</kbd></button>
+      </div>
+      <p class="blindnote"><svg class="i"><use href="#warn"/></svg>No sensor looks sideways, back or for stairs</p>
+      <label class="speed">Speed<input type="range" id="speed" min="100" max="255" step="5" value="150"><output></output></label>
+    </section>
+    <section aria-label="Measured moves">
+      <header><h2>Exact move</h2></header>
+      <div class="moves" id="moves">
+        <label class="num"><input type="number" name="distance" min="1" max="150" value="30" aria-label="Distance in centimetres">cm</label><button type="button" data-kind="distance" data-sign="-1">Back</button><button type="button" data-kind="distance" data-sign="1">Forward</button>
+        <label class="num"><input type="number" name="turn" min="1" max="180" value="90" aria-label="Turn in degrees">°</label><button type="button" data-kind="turn" data-sign="1">Left</button><button type="button" data-kind="turn" data-sign="-1">Right</button>
+        <label class="num"><input type="number" name="slide" min="1" max="50" value="20" aria-label="Slide in centimetres">cm</label><button type="button" data-kind="slide" data-sign="1">Slide left</button><button type="button" data-kind="slide" data-sign="-1">Slide right</button>
+      </div>
+    </section>
+    <section id="auto" aria-label="Autonomy">
+      <header><h2>Autonomy</h2><span></span></header>
+      <button type="button" class="arm" id="arm">Arm autonomy</button>
+      <div class="two"><button type="button" id="explore">Explore now</button><button type="button" id="home">Return home</button></div>
+      <button type="button" id="sethome">Set home here</button>
+      <p></p>
+    </section>
+    <section class="runs" aria-label="Record and map">
+      <header><h2>Record and map</h2><span id="jobcount"></span></header>
+      <div class="row"><input type="text" id="place" maxlength="30" placeholder="Room name" aria-label="Room name" autocomplete="off" spellcheck="false"><label class="num"><input type="number" id="steps" min="1" max="60" value="12" aria-label="Number of moves">moves</label><button type="button" id="record">Record run</button></div>
+      <div class="row"><select id="run" aria-label="Saved run"></select><button type="button" id="build">Build map</button><button type="button" id="replay">Replay</button></div>
+      <div class="progress" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+      <p class="jobtext" id="jobtext" aria-live="polite"></p>
+    </section>
+    <section class="events" aria-label="Events"><header><h2>Events</h2></header><ol id="events"></ol></section>
+  </footer>
+</div>
+
+<div id="boot">
+  <h2>Vishwa Rover</h2>
+  <div class="panel">
+    <ul id="bootlist"></ul>
+    <button type="button" id="enter">Open the dashboard</button>
+  </div>
+</div>
+<noscript>This dashboard needs JavaScript.</noscript>
+<script type="module" src="/static/main.js"></script>
+</body>
+</html>

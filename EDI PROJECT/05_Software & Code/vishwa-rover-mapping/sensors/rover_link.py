@@ -84,6 +84,7 @@ class RoverLink:
         elif self.transport == "udp":
             self._addr = (rover_cfg["udp_host"], int(rover_cfg["udp_port"]))
             self._sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            self._sock.bind(("", 0))     # Windows refuses to listen on a socket that has neither sent nor been bound
             self._sock.setblocking(False)
         else:
             raise ValueError(f"Unknown transport: {self.transport!r} (use serial or udp)")

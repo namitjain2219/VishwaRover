@@ -111,6 +111,23 @@ mapping:                   # Phase 8 - two engines, the more accurate one wins (
     cell_m: 0.05
     rover_radius_m: 0.17     # 4WS chassis: half the footprint diagonal, for safe paths
 
+dashboard:                 # Phase 10 - the live web page (python -m dashboard.server), this laptop only
+  port: 8420                 # http://127.0.0.1:8420
+  open_browser: true
+  live_background: true      # moving terrain behind the page; false = still picture (slow laptop)
+  record_steps: 12           # moves in a recording when you press Record run
+  hold_timeout_s: 0.35       # held drive button: no message from the page this long -> stop
+  page_delay_max_s: 0.8      # a drive message may be based on a status at most this old
+  page_lost_s: 2.0           # page in control silent this long -> stop, disarm, cancel the recording
+  link_lost_s: 1.0           # no status from the rover this long -> "No contact"
+  camera_stale_s: 1.0        # no new picture this long -> not LIVE any more
+  camera_offline_s: 5.0      # ... this long -> OFFLINE
+  video_fps: 15              # pictures per second sent to the page (recording always uses full quality)
+  video_width: 640           # picture width sent to the page
+  video_width_large: 1280    # ... for an enlarged camera
+  video_quality: 78          # JPEG quality 1-100
+  depth_hz: 2                # depth pictures per second
+
 paths:
   data_dir: data
   recordings_dir: "D:/VishwaRover-data"   # big stills go here (C: is nearly full); falls back to data_dir if D: is missing

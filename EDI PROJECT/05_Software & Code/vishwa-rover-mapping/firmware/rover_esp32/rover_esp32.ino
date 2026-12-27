@@ -10,6 +10,7 @@
 //
 //  Files (all in this folder, read them in this order):
 //    config.h      all pins + numbers to tune
+//    bootlog.h     start-up diary (why did it start, how far did it get)
 //    ultrasonic.h  HC-SR04 distance
 //    safety.h      CLEAR / SLOW / STOP / FAULT
 //    wheels.h      where the 4 wheel modules are + what they are doing
@@ -28,6 +29,7 @@
 //  Board: "ESP32 Dev Module" (compiled with ESP32 Arduino core 2.0.17).
 // =====================================================================
 #include "config.h"
+#include "bootlog.h"
 #include "wheels.h"
 #include "ultrasonic.h"
 #include "safety.h"
@@ -43,13 +45,16 @@
 #include "comms.h"
 
 void setup() {
+  setCpuFrequencyMhz(CPU_MHZ);
   Serial.setTxBufferSize(2048);  // messages wait here instead of holding up the loop
   Serial.begin(SERIAL_BAUD);
   motorsSetup();             // motors braked + wheels straight first, before anything else
+  bootLogStart();
   extrasSetup();
   ultrasonicSetup();
   odometrySetup();
   lcdSetup();
+  bootMark(2);
 #if HAVE_WIFI
   wifiSetup();
 #endif

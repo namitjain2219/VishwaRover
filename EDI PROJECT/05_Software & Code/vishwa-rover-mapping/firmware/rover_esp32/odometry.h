@@ -195,8 +195,9 @@ void odometryUpdate(uint32_t nowMs) {
       if (parked) gyroBias = 0.995f * gyroBias + 0.005f * gz;   // keep re-learning the zero
       dTheta = parked ? 0 : (gz - gyroBias) * DEG_TO_RAD * dt;
     }
-    float roll  = atan2f(ay, az) * RAD_TO_DEG;
-    float pitch = atan2f(-ax, sqrtf(ay * ay + az * az)) * RAD_TO_DEG;
+    float fwd = ACCEL_FORWARD, left = ACCEL_LEFT;            // how the sensor is turned on the PCB: config.h
+    float roll  = atan2f(left, az) * RAD_TO_DEG;
+    float pitch = atan2f(fwd, sqrtf(left * left + az * az)) * RAD_TO_DEG;
     rollDeg  = 0.9f * rollDeg  + 0.1f * roll;            // smooth out bumps and vibration
     pitchDeg = 0.9f * pitchDeg + 0.1f * pitch;
     float n = sqrtf(ax * ax + ay * ay + az * az);

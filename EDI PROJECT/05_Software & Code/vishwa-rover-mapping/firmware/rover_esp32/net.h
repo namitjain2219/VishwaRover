@@ -2,6 +2,9 @@
 #pragma once
 #include <WiFi.h>
 #include <WiFiUdp.h>
+#include <esp_wifi.h>
+#include <soc/soc.h>
+#include <soc/rtc_cntl_reg.h>
 
 #if __has_include("secrets.h")
   #include "secrets.h"

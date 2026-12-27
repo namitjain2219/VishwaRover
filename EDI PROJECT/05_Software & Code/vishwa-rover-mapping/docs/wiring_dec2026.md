@@ -15,11 +15,21 @@ Status: loaded on the rover on 27 Dec 2026. Tested with the wheels in the air, t
 | Floor drive, "D 30" | first run went backwards, INVERT settings changed; second run went forwards, turned 0.8 deg, but only about 18 cm (tape and front sensor agree) while the rover estimated 28 cm. EST_FULL_MPS lowered to 0.13 |
 | Floor drive, "D 100" (after that change) | forwards, turned 0.6 deg, stopped by itself after 12 s. Tape: about 100 cm; rover estimate 98 cm; front sensor changed by only about 90 cm (difference not explained yet) |
 | Floor turn, 90 deg left (18 deg test spin + "T 72") | turned left, about a quarter turn by eye; gyro said 87 deg. GYRO_SIGN 1 is right |
+| Battery only, after a full charge | ran 5 min and spun the wheels in the air without a restart, then fell back into low-voltage restarts (13 of 15 starts in the diary). U1 still needs a 5 V, 2 A buck converter |
+| USB + battery, wheels in the air, over Wi-Fi | forward, backward, forward: all four wheels spun, no restart |
+| Rear left servo | stopped obeying commands (still jerked at power-on); worked again after its cable was reconnected. All four steer 40 deg on command |
+| Dashboard with the real rover (USB) | live readings, STOP and Release confirmed by the rover. Stop on key release / closed tab and the phone cameras not checked yet |
+| Dashboard over Wi-Fi (USB only as power) | 10 messages/s, STOP and Release confirmed by the rover. Needed a fix in rover_link.py (Windows error 10022) |
+| Battery only again, cable pulled | restarts: 5 messages at 8.5 s after its start, then silent for the rest of a 45 s watch. Battery charge at that moment not known |
+| Hand tests, motors off | front sensor steady at 53.7 cm with a box 50 cm from the rover front (sensor sits further back); SLOW below 45 cm and STOP below 20 cm, 3 of 3; tilt alarm on at 25.7 deg |
+| Tilt directions | sideways and front-back were swapped; fixed with ACCEL_FORWARD / ACCEL_LEFT. Both directions checked on the rover after the fix (left side up = sideways 34 deg, front-back 3) |
+| Heading, quarter turn left by hand on a table | gyro +91.5 deg, then no drift for 18 s |
+| Wheel counter by hand | one count per turn, none doubled (6 counts while about 5 turns were made) |
 | Floor drive, "D -30" | backwards, turned 1.6 deg; front sensor changed by about 31 cm, rover estimate 28 cm |
 | Floor obstacle test, driving at a box | did NOT reach the 20 cm stop: slowed so much that it stood still 27 cm away with the motors humming. MIN_MOVE_PWM 110 added |
 | Floor obstacle test again | works: stopped by itself, 18.5 cm from the box by its own sensor (1 run). The sensor sometimes jumped to a far reading for a moment (71 cm when really about 36): filter added (FAR_JUMP_CM). Then 3 of 3 runs stopped at 19-20 cm with no false jumps |
 | Wi-Fi (2.4 GHz phone hotspot, USB still plugged in) | works: about 10 messages/s, longest gap 133-344 ms. Laptop goes silent (wheels in the air): motors stop after 0.5 s in normal driving, 1.6 s in a measured move |
-| Running without USB (battery only) | FAILED 27 Dec: ESP32 light on, but the rover never appeared on Wi-Fi, also after EN. With USB plugged in it had been running for only 20 s and Wi-Fi worked at once. Suspect: too little voltage at the ESP32 (7805 needs about 7 V in). Not measured yet |
+| Running without USB (battery only) | FAILED 27 Dec: ESP32 light on, but the rover never appeared on Wi-Fi, also after EN. With USB plugged in it had been running for only 20 s and Wi-Fi worked at once. Cause found with the start-up diary (bootlog.h): 14 starts in a row ended in a low-voltage reset at the moment Wi-Fi was switched on. The 5 V from U1 (7805, C2 100 uF) dips. Lower Wi-Fi power and keeping that reset off during Wi-Fi start got it connected, but it restarted about 7.5 s after every start, when the reset came back on: the supply stays too low. Next: full charge, check U1 and the VIN jumper solder, then a 5 V 2 A buck converter. Voltage itself not measured |
 | No laptop cable: ESP32 on a USB power bank, motors on the battery, commands over Wi-Fi | drives; longest gap while driving 171 ms, no restart. "D 30" went too far because the run before it (battery off by mistake) had used up the distance estimate; fixed in wheel_sensor.h (checked by calculation only). Next "D 30" after a fresh start: 4.0 s, turned 0.7 deg, about 25 cm by tape, rover estimate 28 cm |
 | Turning right, display, LED | not tested |
 

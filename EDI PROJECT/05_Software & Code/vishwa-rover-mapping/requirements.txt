@@ -5,4 +5,7 @@ open3d
 pyserial
 pyyaml
 matplotlib
+starlette       # dashboard: web server
+uvicorn         # dashboard
+websockets      # dashboard
 pytest          # tests only

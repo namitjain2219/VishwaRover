@@ -44,6 +44,9 @@ MENU = [
     ("FOLDERS", "Open the recordings folder (runs, calibration photos)", "-", "@recordings", [], None),
     ("FOLDERS", "Open the docs folder (all explanations)", "-", "@docs", [], None),
     ("FOLDERS", "Open settings (config.yaml)", "-", "@config", [], None),
+    # new items go at the end: the numbers above are used as "python start.py 7"
+    ("DASHBOARD (one page: drive, both cameras, map)", "Live dashboard with the real rover", "ESP32 + cameras", "dashboard.server", [], None),
+    ("DASHBOARD (one page: drive, both cameras, map)", "Live dashboard, SIMULATOR (no rover, no phones)", "no hardware", "dashboard.server", ["--simulate"], None),
 ]
 
 

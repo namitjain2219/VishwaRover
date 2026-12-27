@@ -1,0 +1,67 @@
+/* Hallmark · shape: app screen · theme: custom · idea: "the lit floor: unknown ground is dark dune terrain, floor the rover has sensed is lit like paper" · vibe: "orbital survey, DIN lettering, one red key" · ground: teal basalt, from HiRISE dune pictures · ink: bone · accent: survey blue, only for the rover itself · faces: Bahnschrift (DIN 1451, ships with Windows 11) · axes: dark/grotesk-sans/cool */
+/* Hallmark · pre-emit critique: P5 H4 E4 S5 R4 V5 · weakest: H, five status fields compete; path state and mode set larger than the rest */
+@font-face {
+  font-family: "Rover DIN";
+  src: local("Bahnschrift"), local("DIN Alternate"), local("Segoe UI Variable Text"), local("Segoe UI");
+  font-weight: 300 700;
+  font-stretch: 75% 100%;
+}
+
+:root {
+  color-scheme: dark;
+  --font-body: "Rover DIN", "Segoe UI", sans-serif;
+
+  /* ground: basalt teal, lit crest, the light table */
+  --ground: #0a2227;
+  --slab: #0d2a30;
+  --glass: rgb(13 42 48 / 0.86);
+  --slab-raised: #143a42;
+  --key: #1b4a53;
+  --key-hover: #25606b;
+  --rule: #2c5a62;
+  --bone: #f4f1e4;
+  --bone-dim: #d9d8c8;
+  --muted: #adc4c1;
+  --ink: #07191d;
+  --ink-soft: #35494c;
+
+  /* the rover itself */
+  --rover: #1c49e0;
+  --rover-lift: #8fb0ff;
+
+  /* states: always with a shape and a word */
+  --good: #5fd494;
+  --good-deep: #137a49;
+  --caution: #ffc431;
+  --caution-deep: #8a5b00;
+  --stop: #e0241b;
+  --stop-deep: #8f110b;
+  --stop-ink: #ffffff;
+  --danger-text: #ff9d94;
+
+  --terrain-shade: #06191d;
+  --terrain-body: #1d4b51;
+  --terrain-crest: #c4b184;
+  --veil: rgb(7 25 29 / 0.78);
+  --veil-light: rgb(7 25 29 / 0.55);
+  --hatch: rgb(244 241 228 / 0.09);
+  --gridline: rgb(244 241 228 / 0.16);
+  --gridline-ink: rgb(7 25 29 / 0.16);
+  --beam: rgb(143 176 255 / 0.34);
+  --depth-scale: linear-gradient(90deg, #7a0403, #e4460a, #faba39, #a4fc3c, #1ae4b6, #4777ef, #30123b);
+
+  --t-xs: 0.8125rem;
+  --t-s: 0.9375rem;
+  --t-m: 1.0625rem;
+  --t-l: 1.375rem;
+  --t-xl: 1.875rem;
+  --t-huge: 3.5rem;
+  --r: 3px;
+  --gap: 10px;
+  --quick: 120ms;
+  --top: 64px;
+}
+
+@media (min-width: 1600px) and (min-height: 850px) {
+  :root { --t-xs: 0.9375rem; --t-s: 1.0625rem; --t-m: 1.1875rem; --t-l: 1.625rem; --t-xl: 2.25rem; --t-huge: 5rem; --gap: 14px; --top: 80px; }
+}

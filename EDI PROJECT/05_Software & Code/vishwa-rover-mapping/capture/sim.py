@@ -12,6 +12,7 @@ What is simulated (on purpose, to test our code against real-world problems):
   * optional: a wall in front (drive fails -> recorder must recover), a stream that drops once
 
 Spec string options:  "sim"  "sim:left"  "sim:right?latency=0.2&fps=10&drop_after=50"
+                      "sim:left?scene=room"  = inside the simulated 3D room (used by the dashboard)
 """
 from __future__ import annotations
 
@@ -120,6 +121,9 @@ class SimCapture:
         head, _, query = spec.partition("?")
         side = head.split(":", 1)[1] if ":" in head else ("right" if "right" in name else "left")
         q = {k: v[0] for k, v in parse_qs(query).items()}
+        if q.get("scene") == "room":             # the dashboard's simulator: the 3D room of simworld/room.py
+            from dashboard.simulator import RoomCapture
+            cls = RoomCapture
         return cls(side=side, name=name,
                    fps=float(q.get("fps", 15)),
                    latency=float(q["latency"]) if "latency" in q else None,

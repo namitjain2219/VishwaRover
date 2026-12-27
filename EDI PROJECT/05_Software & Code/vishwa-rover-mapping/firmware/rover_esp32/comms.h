@@ -203,8 +203,36 @@ void readSerial(uint32_t nowMs) {
 bool wifiAnnounced = false;
 uint32_t wifiTryMs = 0;
 
+// Switching Wi-Fi on takes a short, big gulp of current. On the battery the 5 V supply dips and the
+// low-voltage reset (brown-out) restarted the ESP32 every time, for ever (diary: 9/2 9/2 9/2 ...).
+// So that reset is off ONLY while Wi-Fi starts, with the motors stopped. It is back on before the
+// rover drives. This rides over a short dip; it can not repair a weak supply.
+uint32_t brownOutSaved = 0;
+bool brownOutOff = false;
+
+void wifiStartGuard(uint32_t nowMs) {
+  if (!brownOutOff) return;
+  static uint32_t upSinceMs = 0;
+  if (WiFi.status() != WL_CONNECTED) upSinceMs = 0;
+  else if (upSinceMs == 0) upSinceMs = nowMs;
+  bool settled = upSinceMs != 0 && nowMs - upSinceMs > 1000;
+  if (!settled && nowMs < WIFI_START_MS && outLeft == 0 && outRight == 0) return;
+  WRITE_PERI_REG(RTC_CNTL_BROWN_OUT_REG, brownOutSaved);
+  brownOutOff = false;
+  setCpuFrequencyMhz(CPU_MHZ);
+  bootMark(3);
+  if (settled) bootMark(4);
+  Serial.println("# low-voltage reset is on again");
+}
+
 void wifiSetup() {
+  setCpuFrequencyMhz(80);             // slowest speed Wi-Fi allows: leaves more current for the radio
+  brownOutSaved = READ_PERI_REG(RTC_CNTL_BROWN_OUT_REG);
+  WRITE_PERI_REG(RTC_CNTL_BROWN_OUT_REG, 0);
+  brownOutOff = true;
+  WiFi.persistent(false);             // no flash writes for the Wi-Fi settings
   WiFi.mode(WIFI_STA);
+  if (esp_wifi_set_max_tx_power(WIFI_TX_QUARTER_DBM) != ESP_OK) Serial.println("# WiFi: low power setting NOT accepted");
   WiFi.setSleep(false);               // modem sleep adds UDP delay
   WiFi.begin(WIFI_SSID, WIFI_PASS);   // does not wait; rover works over USB meanwhile
   udp.begin(UDP_PORT);
@@ -221,6 +249,7 @@ void readUdp(uint32_t nowMs) {
     handleCommand(buf, nowMs);
     size = udp.parsePacket();
   }
+  wifiStartGuard(nowMs);
   // Hotspot not there yet, or lost: try again every WIFI_RETRY_MS
   if (WiFi.status() == WL_CONNECTED) wifiTryMs = nowMs;
   else if (nowMs - wifiTryMs > WIFI_RETRY_MS) {
@@ -232,6 +261,7 @@ void readUdp(uint32_t nowMs) {
   }
   if (!wifiAnnounced && WiFi.status() == WL_CONNECTED) {
     Serial.print("# WiFi connected, IP = "); Serial.println(WiFi.localIP());
+    if (!brownOutOff) bootMark(4);
     wifiAnnounced = true;
   }
 }
