@@ -163,7 +163,7 @@ function onStatus(m) {
   if (r?.need_help) { text($('#al-auto strong'), 'The rover needs help'); text($('#al-auto p'), 'It parked because it could not go on by itself. Drive it by hand.'); }
   else if (self) { text($('#al-auto strong'), r.mode === 'EXPLORE' ? 'The rover is exploring by itself' : 'The rover is driving itself home'); text($('#al-auto p'), r.mode === 'EXPLORE' ? `${r.explorer || 'starting'}. Any drive button takes over.` : 'Any drive button takes over.'); }
   else if (soon) { text($('#al-auto strong'), `The rover starts by itself in ${count} s`); text($('#al-auto p'), 'Drive, or disarm, to stay in control.'); }
-  flag($('#al-ctrl'), link.control !== 'mine' && !stopped && !lost);
+  flag($('#al-ctrl'), link.control !== 'mine' && !lost);   // also while stopped: Release needs control
   text($('#al-ctrl p'), link.control === 'other' ? 'Another browser tab has control. STOP works here too.' : 'This page paused, so the rover was stopped and disarmed. Take control to go on.');
 
   numbers(r);

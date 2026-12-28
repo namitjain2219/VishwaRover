@@ -229,6 +229,22 @@ def test_when_the_program_ends_nothing_looks_live(edge):
     ctx.close()
 
 
+def test_watching_tab_can_take_control_and_release_while_stopped(dash, page):
+    """29 Dec 2026: Take control was hidden while stopped, so a second tab could never press Release."""
+    other = page.context.new_page()
+    try:
+        other.goto(URL)
+        other.click("#enter")
+        other.keyboard.press("Space")
+        other.wait_for_selector("#al-stop", state="visible")
+        assert other.is_disabled("#release")
+        other.click("#take")
+        other.click("#release")                      # waits until it is enabled
+        other.wait_for_selector("#al-stop", state="hidden")
+    finally:
+        other.close()
+
+
 def test_second_tab_can_only_watch_and_stop(dash, page):
     other = page.context.new_page()
     other.goto(URL)

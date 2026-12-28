@@ -182,7 +182,8 @@ void driveMotors(int L, int R, int side, bool autoLimit, uint32_t nowMs) {
   if (maxSpeed > 255) for (int s = 0; s < 2; s++) speed[s] *= 255.0f / maxSpeed;
 
   if (!isnan(servoTestDeg)) {                  // "K" trim check: wheels held at one angle, no driving
-    for (int i = 0; i < NUM_WHEELS; i++) steerTarget[i] = (servoTestWheel < 0 || servoTestWheel == i) ? servoTestDeg : 0;
+    for (int i = 0; i < NUM_WHEELS; i++)       // one wheel: the others stay where they are ("K 0" = all straight)
+      if (servoTestWheel < 0 || servoTestWheel == i) steerTarget[i] = servoTestDeg;
     speed[0] = speed[1] = 0;
   }
 

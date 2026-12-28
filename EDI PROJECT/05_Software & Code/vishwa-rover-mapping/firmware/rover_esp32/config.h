@@ -49,10 +49,10 @@
 #define SERVO_MIN_US    500   // pulse for -90 deg. MG995 copies differ: test K 20, K 45, then K 90. If a servo
 #define SERVO_MAX_US   2500   // hums or hits its end stop, bring both numbers closer to 1500
 // Trim (deg) so each wheel points EXACTLY straight at "0". Find with the "K" command.
-#define TRIM_FL         0.0f
-#define TRIM_FR         0.0f
-#define TRIM_RL         0.0f
-#define TRIM_RR         0.0f
+#define TRIM_FL          5.0f  // 29 Dec: checked by eye
+#define TRIM_FR          8.0f  // 29 Dec: set by eye with "K 8 2"
+#define TRIM_RL         -15.0f  // 29 Dec: set by eye with "K -15 3"
+#define TRIM_RR          8.0f  // 29 Dec: set by eye with "K 8 4"
 // +1 / -1: flip if a wheel steers the wrong way ("+" must turn the wheel's front to the LEFT)
 #define SERVO_DIR_FL      -1
 #define SERVO_DIR_FR      -1
@@ -148,9 +148,10 @@
 // ---------- Communication ----------
 #define SERIAL_BAUD   115200
 // Power saving: on the battery alone the ESP32 did not get going (27 Dec, 5 V supply suspected).
-#define WIFI_TX_QUARTER_DBM 34  // Wi-Fi sending power in 0.25 dBm steps: 34 = 8.5 dBm (full = 78). Less range, much smaller current peaks
-#define CPU_MHZ           160   // 240 = full speed
+#define WIFI_TX_QUARTER_DBM 34  // Wi-Fi sending power in 0.25 dBm steps: 34 = 8.5 dBm (5 dBm tried 29 Dec: no gain seen) (full = 78). Less range, much smaller current peaks
+#define CPU_MHZ            80   // 29 Dec, was 160: less current on the weak 5 V supply. 240 = full speed, 80 = slowest with Wi-Fi
 #define WIFI_START_MS  12000   // longest time the low-voltage reset may stay off while Wi-Fi starts (motors stopped)
+#define WIFI_AGAIN_MS   1000   // attempt refused by the hotspot = try again after this long
 #define WIFI_RETRY_MS  15000   // not connected this long = start the Wi-Fi connection again
 #define UDP_PORT        4210
 #define CMD_TIMEOUT_MS   500  // drive command older than this -> motors stop (watchdog)

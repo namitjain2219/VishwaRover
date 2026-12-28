@@ -225,7 +225,22 @@ void wifiStartGuard(uint32_t nowMs) {
   Serial.println("# low-voltage reset is on again");
 }
 
+// The first attempt after a restart is often refused (29 Dec: 4 of 4 starts). Do not wait WIFI_RETRY_MS then: try again at once.
+volatile uint8_t wifiRefused = 0;     // reason code of the last refused / lost connection, 0 = none
+
+// The first two tries look only on the channel that worked last time (quick); after that, search every channel.
+uint8_t wifiTries = 0;
+void wifiBegin() {
+  int channel = wifiTries < 2 ? diary.getUChar("channel", 0) : 0;   // 0 = search all
+  if (wifiTries < 255) wifiTries++;
+  WiFi.begin(WIFI_SSID, WIFI_PASS, channel);
+}
+
 void wifiSetup() {
+  WiFi.onEvent([](WiFiEvent_t, WiFiEventInfo_t info) {
+    uint8_t why = info.wifi_sta_disconnected.reason;
+    if (why != WIFI_REASON_ASSOC_LEAVE) wifiRefused = why;      // ASSOC_LEAVE = our own disconnect()
+  }, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
   setCpuFrequencyMhz(80);             // slowest speed Wi-Fi allows: leaves more current for the radio
   brownOutSaved = READ_PERI_REG(RTC_CNTL_BROWN_OUT_REG);
   WRITE_PERI_REG(RTC_CNTL_BROWN_OUT_REG, 0);
@@ -234,7 +249,7 @@ void wifiSetup() {
   WiFi.mode(WIFI_STA);
   if (esp_wifi_set_max_tx_power(WIFI_TX_QUARTER_DBM) != ESP_OK) Serial.println("# WiFi: low power setting NOT accepted");
   WiFi.setSleep(false);               // modem sleep adds UDP delay
-  WiFi.begin(WIFI_SSID, WIFI_PASS);   // does not wait; rover works over USB meanwhile
+  wifiBegin();                        // does not wait; rover works over USB meanwhile
   udp.begin(UDP_PORT);
 }
 
@@ -251,18 +266,21 @@ void readUdp(uint32_t nowMs) {
   }
   wifiStartGuard(nowMs);
   // Hotspot not there yet, or lost: try again every WIFI_RETRY_MS
-  if (WiFi.status() == WL_CONNECTED) wifiTryMs = nowMs;
-  else if (nowMs - wifiTryMs > WIFI_RETRY_MS) {
+  if (WiFi.status() == WL_CONNECTED) { wifiTryMs = nowMs; wifiRefused = 0; wifiTries = 0; }
+  else if (nowMs - wifiTryMs > (wifiRefused ? WIFI_AGAIN_MS : WIFI_RETRY_MS)) {
+    if (wifiRefused) Serial.printf("# WiFi attempt refused (reason %d)\n", (int)wifiRefused);
+    wifiRefused = 0;
     wifiTryMs = nowMs;
     wifiAnnounced = false;
     Serial.printf("# WiFi not connected (status %d), trying again\n", (int)WiFi.status());
     WiFi.disconnect();
-    WiFi.begin(WIFI_SSID, WIFI_PASS);
+    wifiBegin();
   }
   if (!wifiAnnounced && WiFi.status() == WL_CONNECTED) {
     Serial.print("# WiFi connected, IP = "); Serial.println(WiFi.localIP());
     if (!brownOutOff) bootMark(4);
     wifiAnnounced = true;
+    if (WiFi.channel() != diary.getUChar("channel", 0)) diary.putUChar("channel", WiFi.channel());   // written only when it changed
   }
 }
 #endif
