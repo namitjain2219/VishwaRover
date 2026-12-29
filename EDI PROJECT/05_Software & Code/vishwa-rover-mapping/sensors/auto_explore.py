@@ -64,12 +64,24 @@ class Explorer:
     def _send_turn(self, deg: float, now: float) -> None:
         self.link.planner_turn(deg)
         self.turn_sent, self.turn_seen = now, False
+        self.turn_deg, self.turn_from, self.turn_tries = deg, None, 1
 
     def _turn_done(self, t: Telemetry, now: float) -> bool:
         if t.turning:
             self.turn_seen = True
-            return now - self.turn_sent > 8.0          # safety timeout
-        return self.turn_seen or now - self.turn_sent > 0.6
+            return now - self.turn_sent > 9.5          # safety timeout (the rover itself gives up after 9 s)
+        if self.turn_from is None:
+            self.turn_from = t.heading_deg
+        moved = abs((t.heading_deg - self.turn_from + 180) % 360 - 180)
+        if self.turn_seen or moved > 3:
+            return True
+        if now - self.turn_sent > 0.6:
+            if self.turn_tries >= 4:
+                return True                            # give up on this turn, look from where we stand
+            self.turn_tries += 1                       # the command got lost on the Wi-Fi: send it again
+            self.turn_sent = now
+            self.link.planner_turn(self.turn_deg)
+        return False
 
     # ---------- choosing a direction ----------
     def score(self, x: float, y: float, heading: float, dist_cm: float) -> tuple[float, float]:

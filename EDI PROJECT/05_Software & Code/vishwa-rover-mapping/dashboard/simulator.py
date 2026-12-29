@@ -433,8 +433,11 @@ class SimRover(FakeRover):
                     self._set_mode("PARKED")
                 return 0, 0, 0
             err = _wrap(math.degrees(math.atan2(ty - self.y, tx - self.x)) - self.heading)
+            if self.action:                                    # finish the measured turn first, as autonomy.h does
+                return self._step_action()
             if abs(err) > 25:
-                return (-120, 120, 0) if err > 0 else (120, -120, 0)
+                self._start_turn(err)
+                return 0, 0, 0
             if blocked:
                 self.home_step, self.t_step = "WAIT", now
                 return 0, 0, 0

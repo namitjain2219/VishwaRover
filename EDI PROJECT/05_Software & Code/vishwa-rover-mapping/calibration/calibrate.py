@@ -32,7 +32,7 @@ import cv2
 import numpy as np
 
 from calibration.boards import Board, Detection, common_points
-from calibration.stereo_model import StereoCalibration
+from calibration.stereo_model import StereoCalibration, straighten
 from common.config import ROOT, load_config, recordings_dir
 
 CRITERIA = (cv2.TERM_CRITERIA_COUNT | cv2.TERM_CRITERIA_EPS, 100, 1e-7)
@@ -159,10 +159,11 @@ def calibrate_stereo(images: list[tuple[np.ndarray, np.ndarray]], board: Board, 
 
     # 5. straighten
     log("5/6 rectifying ...")
-    R1, R2, P1, P2, Q, _, _ = cv2.stereoRectify(K1, D1, K2, D2, size, R, T, flags=cv2.CALIB_ZERO_DISPARITY, alpha=0)
+    R1, R2, P1, P2, Q, out = straighten(K1, D1, K2, D2, size, R, T)
     calib = StereoCalibration(K1, D1, K2, D2, R, T, E, F, R1, R2, P1, P2, Q, size[0], size[1],
                               rms_stereo=float(rms_s), rms_left=float(rms_l), rms_right=float(rms_r),
-                              board=board.describe(), created=dt.datetime.now().isoformat(timespec="seconds"))
+                              board=board.describe(), created=dt.datetime.now().isoformat(timespec="seconds"),
+                              out_width=out[0], out_height=out[1])
 
     # 6. self-checks
     log("6/6 checking ...")
@@ -179,6 +180,7 @@ def calibrate_stereo(images: list[tuple[np.ndarray, np.ndarray]], board: Board, 
         "rms_left_px": round(rms_l, 4), "rms_right_px": round(rms_r, 4), "rms_stereo_px": round(float(rms_s), 4),
         "row_error_px": round(calib.row_error_px, 4), "row_error_max_px": round(float(np.abs(dy).max()), 3),
         "baseline_mm": round(calib.baseline_m * 1000, 2),
+        "right_higher_mm": round(calib.right_higher_m * 1000, 1),
         "focal_rectified_px": round(calib.focal_px, 2),
         "left": {"fx": round(K1[0, 0], 2), "fy": round(K1[1, 1], 2), "cx": round(K1[0, 2], 2), "cy": round(K1[1, 2], 2),
                  "dist": [round(float(x), 5) for x in D1.ravel()]},
@@ -196,7 +198,9 @@ def verdict(report: dict, max_rms: float = 0.5, max_row: float = 0.5) -> list[tu
     """List of (check, passed, explanation)."""
     checks = [
         ("reprojection error", report["rms_stereo_px"] <= max_rms,
-         f"{report['rms_stereo_px']:.3f} px (good <= {max_rms})"),
+         f"{report['rms_stereo_px']:.3f} px (good <= {max_rms})"
+         + (". Far too big: is one picture upside down? See left_rotate / right_rotate in config.yaml"
+            if report["rms_stereo_px"] > 5 else "")),
         ("rows lined up", report["row_error_px"] <= max_row,
          f"{report['row_error_px']:.3f} px (good <= {max_row})"),
         ("enough pairs", report["pairs_used_stereo"] >= 15,
@@ -252,6 +256,8 @@ def main() -> None:
         all_ok &= ok
         print(f"  [{'OK ' if ok else 'BAD'}] {name:<22} {text}")
     print(f"  baseline {report['baseline_mm']:.1f} mm, focal (straightened) {report['focal_rectified_px']:.1f} px")
+    up = report["right_higher_mm"]
+    print(f"  right lens {abs(up):.0f} mm {'higher' if up >= 0 else 'lower'} than the left one (allowed, the code corrects it)")
     if args.no_save or args.simulate:
         print("(not saved)" if args.no_save else "(simulation: stereo_params.yml NOT changed)")
         return

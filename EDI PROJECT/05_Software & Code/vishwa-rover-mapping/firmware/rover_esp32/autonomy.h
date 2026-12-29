@@ -96,11 +96,16 @@ void homeStep(uint32_t nowMs, int &L, int &R) {
         else setMode(PARKED, nowMs);                         // reached HOME
         return;
       }
+      if (turnActive) {
+        int sd;
+        turnToWheels(turnStep(nowMs), L, R, sd);
+        if (turnFailed && ++detours > MAX_DETOURS) { setMode(PARKED, nowMs); needHelp = true; }   // can not turn: ask for help
+        return;
+      }
       float errDeg = wrapPi(atan2f(ty - poseY, tx - poseX) - heading) * RAD_TO_DEG;
       if (fabsf(errDeg) > 25) {                              // facing the wrong way -> spin first
-        int s = (int)constrain(fabsf(errDeg) * TURN_KP, (float)TURN_MIN_PWM, (float)TURN_MAX_PWM);
-        spinToWheels(errDeg > 0 ? s : -s, L, R);
-        return;
+        turnStart(errDeg, nowMs);                            // a full measured turn, with the climbing push (turn.h).
+        return;                                              // 29 Dec: a plain spin stood still at 24 deg, for ever
       }
       if (forwardBlocked() || isStalled(nowMs)) {            // something in the way
         homeState = WAIT_BLOCKED; homeStateMs = nowMs;

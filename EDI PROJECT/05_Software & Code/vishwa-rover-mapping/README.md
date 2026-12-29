@@ -66,6 +66,8 @@ Big files (photos, recordings) go to **`D:\VishwaRover-data`** (C: is full), not
 ---
 
 ## 📚 Docs: suggested reading order
+**Start here:** [docs/Vishwa_Rover_Explained.pdf](docs/Vishwa_Rover_Explained.pdf): the whole project in one book, with pictures, how to use each part, and its code explained in plain words.
+
 1. [mapping_system.md](docs/mapping_system.md): the big picture, how the 3D map works, what "training" means
 2. [ROADMAP.md](docs/ROADMAP.md): every task, phase by phase, who does what
 3. [phase6_ultrasonic_safety.md](docs/phase6_ultrasonic_safety.md): safety stop, wiring, ESP32 logic

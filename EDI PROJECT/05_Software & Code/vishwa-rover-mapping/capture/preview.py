@@ -5,7 +5,7 @@ Run:   python -m capture.preview              (low-quality stream2, smooth)
        python -m capture.preview --simulate   (no hardware)
 
 Shows per camera: FPS, frame age, reconnects, sharpness, and the left-right time gap.
-Keys:  G  horizontal guide lines on/off (both cameras level? same height?)
+Keys:  G  horizontal guide lines on/off (both phones level? a height difference is fine)
        S  save the current pair as PNG (to the recordings folder)
        Q  quit
 """

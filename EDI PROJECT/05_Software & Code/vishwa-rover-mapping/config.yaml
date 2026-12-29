@@ -5,8 +5,8 @@ rover:
   # How the laptop talks to the ESP32:
   #   serial -> USB cable (use this for bench testing now)
   #   udp    -> Wi-Fi (use this when the rover drives on its own)
-  transport: serial
-  serial_port: COM5        # Windows: see Device Manager > Ports. Pi/Linux: /dev/ttyUSB0
+  transport: udp
+  serial_port: COM10       # Windows: see Device Manager > Ports. Pi/Linux: /dev/ttyUSB0
   baud: 115200
   udp_host: 192.168.1.50   # ESP32's IP (it prints it on the Serial Monitor at boot)
   udp_port: 4210
@@ -33,8 +33,10 @@ cameras:                   # Phase 4 - camera capture
   #   0, 1, ...     -> a laptop webcam (same number on both sides = one webcam used as both, testing only)
   #   "D:/x.mp4"    -> a video file (plays in real time, loops)
   #   "sim"         -> built-in simulator: no hardware at all (fake scene, blinking LED, set delays)
-  left_source: ""
-  right_source: ""
+  left_source: ""   # left phone (IP Webcam) - update if its Wi-Fi address changes
+  right_source: ""  # right phone (IP Webcam) - update if its Wi-Fi address changes
+  left_rotate: 180           # turn this phone's picture: 180 = phone is mounted upside down, 90 / 270 = on its side
+  right_rotate: 0            # (both pictures must be upright in the preview; after a change: new calibration photos)
   url_template: "rtsp://{user}:{password}@{ip}:554/{stream}"
   record_stream: stream1     # Tapo: stream1 = full quality (used for mapping stills)
   preview_stream: stream2    #       stream2 = low quality (live view, LED sync test)
@@ -63,7 +65,7 @@ calibration:               # Phase 5 - stereo calibration (calibration/*.py)
   aruco_dict: DICT_4X4_50    # charuco only
   target_pairs: 30           # guided capture stops suggesting new poses after this many
   model: standard            # standard (5 lens-bend numbers) or rational (8, for very wide lenses)
-  measured_baseline_mm: null # lens-centre to lens-centre distance measured with a ruler (sanity check)
+  measured_baseline_mm: null # lens-centre to lens-centre, ruler held straight from lens to lens (slanted if heights differ)
   max_rms_px: 0.5            # calibration is "good" below this reprojection error
   max_row_error_px: 0.5      # after straightening, the same point must be on the same row within this
 
@@ -87,8 +89,8 @@ mapping:                   # Phase 8 - two engines, the more accurate one wins (
   rtabmap_params: {}         # extra RTAB-Map settings, e.g. {"Vis/MinInliers": 15}
   camera_mount:              # LEFT camera lens position - MEASURE on the rover (tape), then re-map old runs
     forward_m: 0.10          # ahead of the rover centre (the point it spins about)
-    left_m: 0.06             # left of the centre line (= half the baseline if the bar is centred)
-    height_m: 0.25           # above the floor
+    left_m: 0.06             # left of the centre line (= half the sideways lens distance if the bar is centred)
+    height_m: 0.25           # LEFT lens above the floor (the right one may be higher or lower: calibration measures that)
     pitch_deg: 0.0           # + = tilted down towards the floor
   ultrasonic:                # HC-SR04 position, for the stereo vs ultrasonic cross-check
     forward_m: 0.12

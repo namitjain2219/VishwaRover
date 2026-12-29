@@ -254,6 +254,80 @@ def test_a_failing_link_is_opened_again():
     hub.close()
 
 
+def lose_messages(rover, how_many):
+    """The next `how_many` one-time commands never reach the rover (as on weak Wi-Fi). Returns what did arrive."""
+    real, left, arrived = rover.send, [how_many], []
+
+    def send(text):
+        if text.split()[0] in ("T", "D", "X", "G", "Z", "S"):
+            if left[0] > 0:
+                left[0] -= 1
+                return
+            arrived.append(text)
+        real(text)
+    rover.send = send
+    return arrived
+
+
+def test_a_lost_command_is_sent_again_but_done_only_once(rig):
+    hub, rovers, page = rig
+    arrived = lose_messages(rovers[-1], 2)
+    assert hub.move(page.tab, "turn", 90) == ""
+    assert until(lambda: hub.t.turning, 2.5)
+    assert until(lambda: not hub.t.turning, 5)
+    time.sleep(1.0)
+    assert arrived == ["T 90"] and 80 < hub.t.heading_deg < 100
+    arrived = lose_messages(rovers[-1], 1)
+    hub.explore(page.tab)
+    assert until(lambda: hub.t.mode == "EXPLORE", 2)
+    lose_messages(rovers[-1], 2)
+    hub.halt(page.tab)                                       # a lost ordinary stop is repeated too
+    assert until(lambda: hub.t.mode == "MANUAL" and not moving(rovers), 2)
+
+
+def test_a_command_never_starts_late(rig):
+    hub, rovers, page = rig
+    arrived = lose_messages(rovers[-1], 999)
+    hub.move(page.tab, "distance", 30)
+    assert until(lambda: "The rover did not start" in texts(hub), 5)
+    rovers[-1].__dict__.pop("send")                          # messages get through again: nothing may happen now
+    time.sleep(0.8)
+    assert not moving(rovers) and not hub.t.driving
+    lose_messages(rovers[-1], 1)
+    hub.move(page.tab, "turn", 90)
+    hub.emergency_stop()
+    hub.release_stop(page.tab)
+    time.sleep(1.0)
+    assert not hub.t.turning and abs(hub.t.heading_deg) < 3 and arrived == []
+
+
+def test_drive_home_turns_round_and_arrives(rig):
+    hub, rovers, page = rig
+    assert hub.move(page.tab, "distance", 60) == ""
+    assert until(lambda: hub.t.driving, 2) and until(lambda: not hub.t.driving, 6)
+    assert hub.t.home_dist > 0.4
+    assert hub.go_home(page.tab) == ""
+    assert until(lambda: hub.t.mode == "HOME" and hub.t.turning, 3)      # home is behind it: a measured turn, not a plain spin
+    assert until(lambda: hub.t.mode == "PARKED", 15)
+    assert hub.t.home_dist < 0.3 and not hub.t.need_help
+
+
+def test_the_explorer_repeats_a_lost_turn_but_not_a_done_one():
+    from types import SimpleNamespace
+    from sensors.auto_explore import Explorer
+    sent = []
+    ex = Explorer(SimpleNamespace(planner_turn=sent.append, heartbeat=lambda: None), {})
+    t = SimpleNamespace(turning=False, heading_deg=179.0)
+    ex._send_turn(30, 0.0)
+    assert not ex._turn_done(t, 0.1) and not ex._turn_done(t, 0.7) and sent == [30, 30]      # nothing happened: again
+    t.turning = True
+    assert not ex._turn_done(t, 1.0)
+    t.turning, t.heading_deg = False, -151.0
+    assert ex._turn_done(t, 4.0) and sent == [30, 30]
+    ex._send_turn(30, 10.0)                                                                  # never answered: at most 4 times
+    assert any(ex._turn_done(t, 10.0 + i * 0.1) for i in range(1, 40)) and len(sent) == 6
+
+
 def test_programs_can_never_lift_a_stop_or_arm(rig):
     hub, rovers, page = rig
     link = SharedLink(hub, "test")
@@ -423,6 +497,8 @@ def test_record_from_the_page_and_stop_it(served):
 def test_build_errors_are_readable():
     assert "not calibrated" in plain_build_error(["Traceback", "FileNotFoundError: C:/x/stereo_params.yml not found - run"])
     assert "memory" in plain_build_error(["numpy.core._exceptions._ArrayMemoryError: Unable", "MemoryError: x"])
+    from calibration.stereo_model import DAMAGED
+    assert plain_build_error(["Traceback", f"ValueError: {DAMAGED}"]) == DAMAGED
     assert plain_build_error([])
 
 

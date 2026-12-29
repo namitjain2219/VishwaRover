@@ -11,6 +11,7 @@ import csv
 import json
 import time
 
+import cv2
 import numpy as np
 import pytest
 
@@ -196,3 +197,22 @@ def test_record_run_survives_a_wall(tmp_path):
     rows = list(csv.DictReader(open(out / "poses.csv", encoding="utf-8")))
     assert any(r["move_ok"] == "0" for r in rows)
     assert any(r["step"] == "turn" for r in rows)
+
+
+def test_a_phone_mounted_upside_down_is_turned_back(tmp_path):
+    path = str(tmp_path / "phone.avi")
+    out = cv2.VideoWriter(path, cv2.VideoWriter_fourcc(*"MJPG"), 15, (160, 90))
+    img = np.zeros((90, 160, 3), np.uint8)
+    img[:30, :40] = 255                                     # white corner: top left
+    for _ in range(10):
+        out.write(img)
+    out.release()
+    for rotate, shape, corner in ((0, (90, 160), (0, 0)), (180, (90, 160), (-1, -1)), (90, (160, 90), (0, -1))):
+        with CameraStream("right", path, rotate=rotate) as cam:
+            f = cam.wait_for_frame(timeout=5)
+        assert f.image.shape[:2] == shape and f.image[corner].min() > 200
+    cfg = {"cameras": {"left_source": path, "right_source": path, "right_rotate": 180}}
+    pair = StereoCamera.from_config(cfg)
+    assert pair.left.turn is None and pair.right.turn == cv2.ROTATE_180
+    with pytest.raises(ValueError, match="rotate must be"):
+        CameraStream("left", path, rotate=45)

@@ -16,6 +16,9 @@ extern bool driveFailed;          // straight.h - telemetry reports driveFailed 
 float turnTarget = 0;             // radians
 uint32_t turnStartMs = 0;
 int turnGoodTicks = 0;
+float turnBoost = 0;              // extra power while the rover is pushed but does not turn
+float turnLastHeading = 0;        // heading at the last real progress
+uint32_t turnProgressMs = 0;
 
 void turnStart(float deg, uint32_t nowMs) {
   driveFailed = false;              // a new move: an older DRIVE failure must not be reported for it
@@ -25,6 +28,9 @@ void turnStart(float deg, uint32_t nowMs) {
   turnFailed = false;
   turnStartMs = nowMs;
   turnGoodTicks = 0;
+  turnBoost = 0;
+  turnLastHeading = heading;
+  turnProgressMs = nowMs;
   turnShape = SPIN;
 }
 
@@ -46,6 +52,14 @@ int turnStep(uint32_t nowMs) {
   if (nowMs - turnStartMs > limit) { turnActive = false; turnFailed = true; return 0; }
   if (turnShape == ARC && forwardBlocked()) { turnActive = false; turnFailed = true; return 0; }
   int p = (int)constrain(fabsf(errDeg) * TURN_KP, (float)TURN_MIN_PWM, (float)TURN_MAX_PWM);
+  if (turnShape == SPIN) {                           // stands still although pushed (friction): push harder, slowly
+    if (steerBusy || fabsf(wrapPi(heading - turnLastHeading)) * RAD_TO_DEG > 1.0f) {
+      if (nowMs - turnProgressMs < 60) turnBoost = max(0.0f, turnBoost - 2.0f);   // over ~17 deg/s: less push is enough
+      turnLastHeading = heading;
+      turnProgressMs = nowMs;
+    } else if (nowMs - turnProgressMs > TURN_WAIT_MS) turnBoost = min(turnBoost + 1.0f, (float)(TURN_BOOST_PWM - TURN_MIN_PWM));
+    p = min(p + (int)turnBoost, TURN_BOOST_PWM);
+  }
   return errDeg > 0 ? p : -p;
 }
 

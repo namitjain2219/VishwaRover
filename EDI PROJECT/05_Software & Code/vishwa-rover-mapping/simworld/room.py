@@ -114,6 +114,7 @@ class StereoRig:
     baseline: float = 0.12
     cam_height: float = 0.25
     cam_forward: float = 0.10          # cameras sit 10 cm ahead of the rover centre
+    right_higher: float = 0.0          # right lens this much above the left one (two phones: up to a few cm)
 
     @property
     def K(self) -> np.ndarray:
@@ -126,21 +127,24 @@ class StereoRig:
         R = np.column_stack([-left, -up, fwd])                # columns: cam x (right), y (down), z (forward)
         lateral = self.baseline / 2 if side == "left" else -self.baseline / 2
         t = np.array([x, y, 0]) + fwd * self.cam_forward + left * lateral + up * self.cam_height
+        if side == "right":
+            t = t + up * self.right_higher
         T = np.eye(4)
         T[:3, :3], T[:3, 3] = R, t
         return T
 
     def calibration(self):
         """A StereoCalibration for this perfect (no lens bend) rig."""
-        from calibration.stereo_model import StereoCalibration
+        from calibration.stereo_model import StereoCalibration, straighten
         K, D = self.K, np.zeros(5)
-        R, T = np.eye(3), np.array([[-self.baseline], [0.0], [0.0]])
+        R, T = np.eye(3), np.array([[-self.baseline], [self.right_higher], [0.0]])
         size = (self.width, self.height)
-        R1, R2, P1, P2, Q, _, _ = cv2.stereoRectify(K, D, K, D, size, R, T, flags=cv2.CALIB_ZERO_DISPARITY, alpha=0)
+        R1, R2, P1, P2, Q, out = straighten(K, D, K, D, size, R, T)
         E = np.array([[0, -T[2, 0], T[1, 0]], [T[2, 0], 0, -T[0, 0]], [-T[1, 0], T[0, 0], 0]]) @ R
         F = np.linalg.inv(K).T @ E @ np.linalg.inv(K)
         return StereoCalibration(K, D.reshape(1, 5), K.copy(), D.reshape(1, 5), R, T, E, F, R1, R2, P1, P2, Q,
-                                 self.width, self.height, board="simulated rig", created="sim")
+                                 self.width, self.height, board="simulated rig", created="sim",
+                                 out_width=out[0], out_height=out[1])
 
 
 def render(room: Room, rig: StereoRig, x, y, heading_deg, side="left", noise=2.0, seed=None):

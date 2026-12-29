@@ -394,6 +394,7 @@ def test_a_failed_build_says_why_in_plain_words(dash, page):
     with open(os.path.join(folder, "poses.csv"), "w") as f:
         f.write("idx,t_stop,command,x_m,y_m,heading_deg,distance_cm,state,done_ok,still,gap_ms,left_file,right_file\n")
         f.write("0,1000.0,,0,0,0,100,CLEAR,1,1,5,left/0000.png,right/0000.png\n")
+        f.write("1,1005.0,D 30,0.3,0,0,100,CLEAR,1,1,5,left/0001.png,right/0001.png\n")   # a build needs 2 pairs
     with open(os.path.join(folder, "stereo_params.yml"), "w") as f:
         f.write("damaged file")
     page.reload()
@@ -402,9 +403,10 @@ def test_a_failed_build_says_why_in_plain_words(dash, page):
     page.select_option("#run", name)
     page.wait_for_function("() => !document.querySelector('#build').disabled")
     page.click("#build")
-    page.wait_for_selector("#jobtext.failed", timeout=40000)
+    page.wait_for_selector("#jobtext.failed", timeout=120000)    # a busy laptop needs over 40 s to start the builder
     why = page.inner_text("#jobtext")
     print("\nshown:", why)
     shot(page, "build_failed")
     assert len(why) > 15 and "Traceback" not in why and "Error:" not in why
+    assert "calibration file is damaged" in why
     assert not page.locator("#build").is_disabled() and page.locator(".cam .live").count() == 2

@@ -107,6 +107,22 @@ def test_save_load_and_rectify(calibrated, sim, tmp_path):
     assert back.depth_from_disparity(100.0) == pytest.approx(back.focal_px * back.baseline_m / 100.0)
     with pytest.raises(ValueError, match="calibration was made at"):
         back.rectify(left[:100], right)
+    good = path.read_text()
+    without_k1 = good[:good.index("K1:")] + good[good.index("D1:"):]
+    for broken in ("damaged file", "", good[:len(good) // 2], without_k1, good.replace("width: 1280", "width: 0", 1)):
+        path.write_text(broken)
+        with pytest.raises(ValueError, match="calibration file is damaged"):
+            StereoCalibration.load(path)
+
+
+def test_calibration_measures_a_height_difference(board):
+    """Two phones side by side: the right lens sits 50 mm higher than the left one."""
+    truth = dict(TRUTH, T=np.array([[-0.150], [0.050], [0.0010]]))
+    calib, report = calibrate_stereo(SyntheticStereo(board, truth, seed=21).pairs(18), board, **QUIET)
+    assert abs(report["right_higher_mm"] - 50) < 2.5
+    assert abs(report["baseline_mm"] - np.linalg.norm([150, 50])) < 1.5        # lens to lens, straight line
+    assert report["row_error_px"] < 0.3 and calib.tilted
+    assert abs(calib.focal_px / 900 - 1) < 0.03                                # no zoom
 
 
 # ------------------------------------------------------------------ health check

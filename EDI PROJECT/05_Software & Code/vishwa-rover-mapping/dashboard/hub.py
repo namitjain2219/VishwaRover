@@ -134,6 +134,7 @@ class RoverHub:
         self._t_resend = 0.0
         self._t_send = 0.0
         self._stop_again_at = 0.0
+        self._asked: dict | None = None              # one-time command that the rover has not confirmed yet
 
         self.recording: SharedLink | None = None
         self.explorer = Explorer(SharedLink(self, "explorer", with_reading=False), cfg.get("autonomy", {}) or {})
@@ -194,6 +195,27 @@ class RoverHub:
             if self.stop_latched and text.split()[0].upper() in MOVES:
                 return False
             return self._raw(text)
+
+    def _ask(self, text: str, done, what: str = "") -> None:
+        """Send a one-time command and repeat it until the rover's own status shows `done(status)`.
+        Wi-Fi loses messages (29 Dec: 6 to 70 % of pings), and a lost "T 90" looked like a rover that ignores you."""
+        now = time.monotonic()
+        self._asked = {"text": text, "done": done, "what": what, "sent": now, "until": now + 3.0}
+        self._send(text)
+
+    def _repeat_asked(self, now: float) -> None:
+        a = self._asked
+        if a is None or self.t is None:
+            return
+        if self.t_rx > a["sent"] and a["done"](self.t):
+            self._asked = None
+        elif now > a["until"]:
+            self._asked = None
+            if a["what"]:
+                self.events.add(f"The rover did not start: {a['what']}. Try again", "warn")
+        elif self.contact == "OK" and self.t_rx - a["sent"] > 0.4:     # it had time to answer, and still shows nothing
+            a["sent"] = now
+            self._send(a["text"])
 
     def send_from_program(self, text: str) -> None:
         """Commands from the recorder / explorer. They may never lift a stop."""
@@ -273,6 +295,7 @@ class RoverHub:
             fresh = self.hold is None or self.hold["id"] != hold_id or self.hold["dir"] != direction
             if self.hold and self.hold["id"] != hold_id:
                 self._dead_holds.append(self.hold["id"])
+            self._asked = None
             self.hold = {"id": hold_id, "dir": direction, "speed": max(0, min(255, int(speed))), "t": now}
             self._stop_again_at = 0.0
             if fresh:
@@ -313,7 +336,8 @@ class RoverHub:
             self._stop_again_at = 0.0
             text = {"distance": f"D {value:.0f}", "turn": f"T {value:.0f}",
                     "slide": f"C {90 if value > 0 else -90} {abs(value):.0f}"}[kind]
-            self._send(text)
+            failed = self.t.move_failed
+            self._ask(text, lambda t: t.turning or t.driving or (t.move_failed and not failed), "turn" if kind == "turn" else "move")
             way = {"distance": ("forwards", "backwards"), "turn": ("left", "right"), "slide": ("to the left", "to the right")}
             unit = "°" if kind == "turn" else " cm"
             self.events.add(f"{'Turn' if kind == 'turn' else 'Move'} {abs(value):.0f}{unit} {way[kind][value < 0]}")
@@ -323,7 +347,7 @@ class RoverHub:
         """Ordinary stop (not latched)."""
         with self.lock:
             self._end_hold("")
-            self._send("S")
+            self._ask("S", lambda t: not (t.turning or t.driving or t.out_left or t.out_right or t.mode in ("EXPLORE", "HOME")))
             return ""
 
     def emergency_stop(self) -> None:
@@ -331,6 +355,7 @@ class RoverHub:
         with self.lock:
             again = self.stop_latched
             self.stop_latched, self.release_until = True, 0.0
+            self._asked = None
             if self.hold:
                 self._dead_holds.append(self.hold["id"])
                 self.hold = None
@@ -360,6 +385,7 @@ class RoverHub:
         with self.lock:
             if not on:                               # disarming is always allowed
                 self.disarm_wanted = True
+                self._asked = None
                 self._raw("Y0")
                 self._t_resend = time.monotonic()
                 self.events.add("Autonomy disarmed")
@@ -368,7 +394,7 @@ class RoverHub:
             if why:
                 return why
             self.disarm_wanted = False
-            self._send("Y1")
+            self._ask("Y1", lambda t: t.armed, "arming")
             self.events.add("Autonomy armed. The rover starts by itself 15 s after the last command", "warn")
             return ""
 
@@ -381,7 +407,7 @@ class RoverHub:
                 return why
             self._end_hold("")
             self._stop_again_at = 0.0
-            self._send("X")
+            self._ask("X", lambda t: t.mode == "EXPLORE", "exploring")
             return ""
 
     def go_home(self, tab: str) -> str:
@@ -391,7 +417,7 @@ class RoverHub:
                 return why
             self._end_hold("")
             self._stop_again_at = 0.0
-            self._send("G")
+            self._ask("G", lambda t: t.mode in ("HOME", "PARKED"), "driving home")
             return ""
 
     def set_home(self, tab: str) -> str:
@@ -401,7 +427,7 @@ class RoverHub:
                 return why
             if self.t.out_left or self.t.out_right:
                 return "Stop the rover first, then set home."
-            self._send("Z")
+            self._ask("Z", lambda t: abs(t.x) < 0.03 and abs(t.y) < 0.03 and abs(t.heading_deg) < 3, "setting home")
             self._new_epoch()
             self.events.add("Home set here. Position and path start again from zero", "ok")
             return ""
@@ -432,6 +458,7 @@ class RoverHub:
     def cancel_recording(self, why: str = "cancelled from the page") -> None:
         with self.lock:
             self._cancel_recording(why)
+            self._asked = None
             self._send("S")
 
     # ================================================================ the loop
@@ -453,6 +480,7 @@ class RoverHub:
             if self.hold and now - self.hold["t"] > self.hold_timeout_s:
                 self._end_hold("the page stopped sending")
             self._repeat_until_confirmed(now)
+            self._repeat_asked(now)
             if self._stop_again_at and now >= self._stop_again_at:
                 self._stop_again_at = 0.0
                 self._send("S")
@@ -499,6 +527,7 @@ class RoverHub:
             self.contact, self.lost_since = "OK", None
         elif not fresh and self.contact == "OK":
             self.contact, self.lost_since = "LOST", now
+            self._asked = None                       # never start an old move when the rover comes back
             self.events.add("Contact with the rover LOST", "danger")
             self._end_hold("contact lost")
         if self.contact == "LOST" and self.recording and now - self.lost_since > 2.0:
@@ -510,6 +539,7 @@ class RoverHub:
             self._end_hold("the page stopped answering")
             self.events.add("The page in control closed or froze", "warn")
         if self.owner is None:                       # rule 3: nobody can press STOP
+            self._asked = None
             busy = self.t and (self.t.mode in ("EXPLORE", "HOME") or self.t.driving or self.t.turning)
             if self.recording:
                 self._cancel_recording("the page was closed")
@@ -555,6 +585,7 @@ class RoverHub:
         self._rx_times.append(now)
         if old and t.ms < old.ms - 500:
             self._new_epoch()
+            self._asked = None
             self.disarm_wanted, self._disarmed_once = True, False
             self.events.add("The rover restarted. Position and path start again from zero", "danger")
         lx, ly = self.path[-1]

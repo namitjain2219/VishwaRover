@@ -91,3 +91,31 @@ def test_blocked_directions_finds_the_open_side():
     ahead = [s for s in sectors if abs(s["angle_deg"]) < 3][0]
     assert ahead["nearest_m"] == pytest.approx(0.6, abs=0.05)
     assert best_heading(sectors, clear_m=1.0) > 10      # turn LEFT, away from the box
+
+
+# ------------------------------------------------------------------ two phones at different heights
+@pytest.mark.parametrize("higher", [0.05, -0.05])
+def test_lenses_at_different_heights_still_give_depth_in_the_right_place(higher):
+    room, rig, pose = Room(), StereoRig(right_higher=higher), (1.0, 0.0, 20.0)
+    left, _ = render(room, rig, *pose, "left", seed=1)
+    right, _ = render(room, rig, *pose, "right", seed=2)
+    calib = rig.calibration()
+    sd = StereoDepth(calib, DepthSettings())
+    r = sd.compute(left, right)
+    assert calib.right_higher_m == pytest.approx(higher)
+    assert r.valid_fraction > 0.25                 # the normal crop left only about 2 %
+    assert not (r.valid & ~calib.seen("left")).any()                      # nothing measured in empty corners
+    mount = CameraMount(rig.cam_forward, rig.baseline / 2, rig.cam_height)
+    world = transform(camera_world_pose(*pose, mount, calib.R1), sd.points(r, step=3)[0])
+    assert np.median(room.distance_to_surface(world)) < 0.025
+    shown = calib.upright(r.left_rect, rig.width)                         # turned back = the camera's own picture
+    assert shown.shape == left.shape
+    both = shown.any(axis=2)
+    assert both.mean() > 0.9 and np.abs(shown[both].astype(float) - left[both]).mean() < 15
+
+
+def test_impossible_phone_positions_are_refused_with_a_reason():
+    with pytest.raises(ValueError, match="above each other"):
+        StereoRig(right_higher=0.15).calibration()
+    with pytest.raises(ValueError, match="swapped"):
+        StereoRig(baseline=-0.12).calibration()

@@ -162,15 +162,21 @@ def _signature(img: np.ndarray) -> bytes:
 
 
 # ----------------------------------------------------------------- the reader
+ROTATE = {0: None, 90: cv2.ROTATE_90_CLOCKWISE, 180: cv2.ROTATE_180, 270: cv2.ROTATE_90_COUNTERCLOCKWISE}
+
+
 class CameraStream:
     """Reads one camera in a background thread. Use start() / stop(), or `with CameraStream(...)`."""
 
     def __init__(self, name: str, source, buffer_frames: int = 8, stale_s: float = 3.0,
                  open_timeout_s: float = 8.0, transport: str = "tcp",
                  latency_s: float = 0.0, arrival_latency_s: float = 0.0,
-                 reconnect_max_s: float = 10.0):
+                 reconnect_max_s: float = 10.0, rotate: int = 0):
         self.name = name
         self.source = source
+        if int(rotate or 0) not in ROTATE:
+            raise ValueError(f"{name} camera: rotate must be 0, 90, 180 or 270, not {rotate}")
+        self.turn = ROTATE[int(rotate or 0)]      # phone mounted upside down or on its side
         self.stale_s = float(stale_s)
         self.open_timeout_s = float(open_timeout_s)
         self.transport = transport
@@ -357,6 +363,9 @@ class CameraStream:
                         continue
                 else:
                     last_sig, same_since = sig, t_arr
+
+            if self.turn is not None:
+                img = cv2.rotate(img, self.turn)
 
             # --- 4. timestamp + store ---
             pts = self._cap.get(cv2.CAP_PROP_POS_MSEC)

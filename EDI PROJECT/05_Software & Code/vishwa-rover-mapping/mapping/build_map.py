@@ -140,7 +140,9 @@ class MapBuilder:
             row["decision"] = row["trust"].decision
             # loop closure
             i = len(rows)
-            if row["decision"] != "reject" and kf_sel(row["T"]):
+            # the last photo is always checked: runs usually end at the start, and a last turn of 29.9
+            # instead of 30 degrees must not decide whether that is noticed
+            if row["decision"] != "reject" and (kf_sel(row["T"]) or f is self.run.frames[-1]):
                 poses = [r["T"] for r in rows] + [row["T"]]
                 for j in candidates(i, poses, keyframes, self.loop):
                     if len(self.vo.match(rows[j]["features"], feat)) < self.loop.min_matches:
@@ -178,7 +180,7 @@ class MapBuilder:
     def fuse(self, rows, out: Path) -> dict:
         kept = [r for r in rows if r["decision"] != "reject"] or rows
         world = np.vstack([clouds.points_of(r["cloud"], r["T"]) for r in kept])
-        fusion = Fusion(self.calib.P1, self.calib.width, self.calib.height,
+        fusion = Fusion(self.calib.P1, *self.calib.out_size,
                         world.min(0) - 0.2, world.max(0) + 0.2, voxel_m=self.voxel,
                         trunc_m=4 * self.voxel, max_depth_m=self.depth.s.max_depth_m,
                         downweight_depth_m=float(self.m.get("downweight_depth_m", 2.0)),

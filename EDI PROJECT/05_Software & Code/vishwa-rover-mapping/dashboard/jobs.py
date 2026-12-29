@@ -185,7 +185,7 @@ class Jobs:
 
 def plain_build_error(tail: list[str]) -> str:
     last = next((x for x in reversed(tail) if re.match(r"^[\w.]*(Error|Exception|Interrupt)\b", x)), tail[-1] if tail else "")
-    if "stereo_params.yml" in last:
+    if "stereo_params.yml not found" in last:
         return "the cameras are not calibrated yet. Run the calibration photos first (start.py menu)."
     if "missing image" in last:
         return "a photo file is missing from the run folder."

@@ -203,9 +203,11 @@ class DepthWorker:
         from calibration.stereo_model import StereoCalibration
         from depth.stereo_depth import DepthSettings, StereoDepth
         c = self._given or StereoCalibration.load(self._path)
+        w, h = c.out_size
         k = min(1.0, self.WIDTH / c.width)
         scale = np.diag([k, k, 1.0])
-        small = replace(c, P1=scale @ c.P1, P2=scale @ c.P2, width=round(c.width * k), height=round(c.height * k), _maps={})
+        small = replace(c, P1=scale @ c.P1, P2=scale @ c.P2, out_width=round(w * k), out_height=round(h * k), _maps={})
+        self._small = small
         self._calib, self._sd, self._made_from = c, StereoDepth(small, DepthSettings.from_config(self.cfg)), mark
         self.max_m = self._sd.s.max_depth_m
 
@@ -224,10 +226,13 @@ class DepthWorker:
                     self._prepare()
                     pair = self.video.stereo.latest_pair()
                     left, right = self._calib.rectify(pair.left.image, pair.right.image)
-                    r = self._sd.compute(shrink(left, self.WIDTH), shrink(right, self.WIDTH), rectified=True)
+                    r = self._sd.compute(shrink(left, self._small.out_size[0]), shrink(right, self._small.out_size[0]), rectified=True)
+                    shown = colour_depth(r.depth, self.max_m)
+                    if self._small.tilted:                 # people want to see it upright, like the camera picture
+                        shown = self._small.upright(shown, min(self.WIDTH, self._calib.width))
                     self._seq += 1
                     self.valid = round(r.valid_fraction, 3)
-                    self.video.pictures[DEPTH] = Picture(self._seq, _jpeg(colour_depth(r.depth, self.max_m), 85),
+                    self.video.pictures[DEPTH] = Picture(self._seq, _jpeg(shown, 85),
                                                          min(pair.left.t_arrival, pair.right.t_arrival))
                     self.status, self.note = "OK", ""
                     self.video.on_picture()

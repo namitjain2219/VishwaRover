@@ -32,6 +32,8 @@ int stallEvents = 0;
 uint32_t steerWaitUntilMs = 0;           // motors wait for the servos until this time
 bool steerBusy = false;                  // telemetry: wheels still turning to their angle
 float servoTestDeg = NAN;                // "K <deg>": hold all wheels at this angle (trim check)
+int steerNow = 0;                        // the one servo that may move at the moment
+uint32_t steerUsedMs = 0;                // last time the rover moved or steered
 int servoTestWheel = -1;                 // "K <deg> <1-4>": only this servo, -1 = all
 
 // ---------- PWM (motors PWM_FREQ_HZ, servos 50 Hz) ----------
@@ -76,6 +78,8 @@ void setServo(int i, float deg) {
   float us = (SERVO_MIN_US + SERVO_MAX_US) / 2.0f + a * (SERVO_MAX_US - SERVO_MIN_US) / 180.0f;
   pwmWrite(SERVO_PIN[i], (uint32_t)(us * (1 << SERVO_BITS) / 20000.0f));
 }
+
+void servosOff() { for (int i = 0; i < NUM_WHEELS; i++) pwmWrite(SERVO_PIN[i], 0); }
 
 void motorsSetup() {
   for (int i = 0; i < 2; i++) {
@@ -133,8 +137,9 @@ int rampWithKick(int side, int current, int target, uint32_t nowMs) {
 
 void driveMotors(int L, int R, int side, bool autoLimit, uint32_t nowMs) {
   if (autoLimit) {
-    L = constrain(L, -AUTO_MAX_PWM, AUTO_MAX_PWM);
-    R = constrain(R, -AUTO_MAX_PWM, AUTO_MAX_PWM);
+    int lim = L == -R ? TURN_BOOST_PWM : AUTO_MAX_PWM;   // turning on the spot may need more push than driving
+    L = constrain(L, -lim, lim);
+    R = constrain(R, -lim, lim);
     side = 0;                                  // sideways is blind: never in autonomy
   }
   side = constrain(side, -CRAB_MAX_PWM, CRAB_MAX_PWM);
@@ -187,14 +192,19 @@ void driveMotors(int L, int R, int side, bool autoLimit, uint32_t nowMs) {
     speed[0] = speed[1] = 0;
   }
 
-  // ---- steering: move the servos (slew-limited), wait for big changes ----
+  // ---- steering: one servo at a time (the 5 V supply can not start four together), wait for big changes ----
   float worst = 0;
-  for (int i = 0; i < NUM_WHEELS; i++) {
-    float err = steerTarget[i] - steerCmd[i];
-    worst = max(worst, fabsf(err));
-    steerCmd[i] += constrain(err, -STEER_SLEW_DEG, STEER_SLEW_DEG);
-    setServo(i, steerCmd[i]);
+  for (int i = 0; i < NUM_WHEELS; i++) worst = max(worst, fabsf(steerTarget[i] - steerCmd[i]));
+  float left = STEER_SLEW_DEG;               // degrees to share in this tick; a finished wheel passes the rest on
+  for (int k = 0; k < NUM_WHEELS && left > 0; k++) {
+    float step = constrain(steerTarget[steerNow] - steerCmd[steerNow], -left, left);
+    steerCmd[steerNow] += step;
+    left -= fabsf(step);
+    if (left > 0) steerNow = (steerNow + 1) % NUM_WHEELS;
   }
+  if (moving || worst > 0 || !isnan(servoTestDeg)) steerUsedMs = nowMs;
+  if (STEER_REST_MS > 0 && nowMs - steerUsedMs > STEER_REST_MS) servosOff();
+  else for (int i = 0; i < NUM_WHEELS; i++) setServo(i, steerCmd[i]);
   if (worst > STEER_HOLD_DEG) steerWaitUntilMs = nowMs + STEER_SETTLE_MS;
   steerBusy = (int32_t)(steerWaitUntilMs - nowMs) > 0;
   if (steerBusy) speed[0] = speed[1] = 0;   // don't drag tyres sideways

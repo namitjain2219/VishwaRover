@@ -59,7 +59,10 @@
 #define SERVO_DIR_RL      -1
 #define SERVO_DIR_RR      -1
 #define STEER_MAX_DEG    90.0f  // servo range is +-90 deg
-#define STEER_SLEW_DEG    6.0f  // max steering change per control tick (MG995 is slower than MG90S; also limits current)
+// 29 Dec: turning and exploring made the ESP32 restart (voltage dip) about 1 s after the command: all four
+// servos started together. Now they move ONE AT A TIME, slower, and get no pulses while the rover stands still.
+#define STEER_SLEW_DEG    3.0f  // steering change per control tick of the ONE servo that is moving (3 = 150 deg/s)
+#define STEER_REST_MS    1500   // standing still this long -> servo pulses off (less current). 0 = never
 #define STEER_HOLD_DEG   15.0f  // a wheel this far from its target -> motors wait (don't drag the tyre)
 #define STEER_SETTLE_MS  200    // extra wait after a big steering change before driving
 
@@ -117,7 +120,9 @@
 #define CRAB_MAX_PWM    120     // sideways speed limit (blind direction) - human only, never autonomy
 
 // ---------- Turn by X degrees (spin about the centre, arc, orbit) ----------
-#define TURN_MIN_PWM    120     // slowest spin that still moves the rover - TUNE on the floor
+#define TURN_MIN_PWM    140     // slowest spin that still moves the rover. 29 Dec: at 120 it stood still at 52 of 90 deg
+#define TURN_BOOST_PWM  200     // not turning although pushed: the power climbs step by step up to this
+#define TURN_WAIT_MS    300     // no progress for this long = start climbing
 #define TURN_MAX_PWM    160
 #define TURN_KP         3.0f    // PWM per degree of remaining error
 #define TURN_TOL_DEG    3.0f    // "close enough"

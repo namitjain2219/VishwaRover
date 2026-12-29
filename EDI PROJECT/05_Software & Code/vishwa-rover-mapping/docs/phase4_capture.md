@@ -106,7 +106,9 @@ About 5–10 MB per pair at 2K, so a 20-step run is about 200 MB. That's why it 
 
 ## 5. Task 4.6: mounting guide (Members 1 + 3)
 - **Rigid bar** (metal or thick acrylic), cameras bolted or clamped, **no wobble** when you tap it.
-- **Parallel** lenses facing the same way, **same height**, **level**. Use `preview` with guides (key **G**): the same object should sit on the same guide line in both pictures.
+- **Parallel** lenses facing the same way, **level**, best at the **same height**. Use `preview` with guides (key **G**): with lenses at the same height, the same object sits on the same guide line in both pictures.
+- **One lens higher than the other** (two different phones side by side) is allowed: the calibration measures it and the depth step corrects it. Keep it below about a quarter of the sideways lens distance, and always smaller than that distance. A spacer under the lower phone removes it.
+- **Phone upside down or on its side:** set `cameras.left_rotate` / `right_rotate` in `config.yaml` until both pictures are upright. Both phones must send the same picture size (1280x720). After moving a phone, take new calibration photos.
 - **Baseline 10–20 cm** (lens centre to lens centre). Measure it with calipers or a ruler and write it down; calibration (Phase 5) should get the same number ± 3 mm.
 - Cables tied down (strain relief) so they can't pull the cameras.
 - **Done when:** the baseline is measured and tapping or shaking doesn't change the picture alignment.

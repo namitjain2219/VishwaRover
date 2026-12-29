@@ -156,6 +156,7 @@ No 3D printing. Make **1:1 dimensioned drawings** (printed at 100 % and stuck on
 | HC-SR04 ECHO | 19 | **Through a divider: ECHO → 1 k → GPIO 19, GPIO 19 → 2 k → GND** (2 k = two 1 k in series). 5 V straight in damages the ESP32. HC-SR04 VCC = 5 V. |
 | MPU6050 SDA / SCL | 21 / 22 | VCC 3.3 V. Mount flat, firmly, near the centre. |
 | Sync LED | 2 | Add a bright LED (+ ~220 Ω) facing the cameras. |
+| Status LED | 12 | GPIO 12 → 220 Ω → LED +, LED − → **GND** (never to 3.3 V: GPIO 12 must be low at power-on). Steady = laptop connected, blinking = not connected. Place it where people see it but the phones do not. |
 | Battery monitor | 36 | Divider: 20 k (two 10 k) from battery+ to pin, 10 k from pin to GND. |
 
 Every usable pin is now used. If you need another signal, ask before using anything.

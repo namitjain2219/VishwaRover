@@ -146,7 +146,8 @@ class StereoCamera:
             return CameraStream(side, src, buffer_frames=cams.get("buffer_frames", 8),
                                 stale_s=cams.get("stale_s", 3.0), open_timeout_s=cams.get("open_timeout_s", 8),
                                 transport=cams.get("rtsp_transport", "tcp"),
-                                latency_s=lat, arrival_latency_s=arr)
+                                latency_s=lat, arrival_latency_s=arr,
+                                rotate=0 if sources else cams.get(f"{side}_rotate", 0))
 
         left = make("left", left_src)
         right = left if (isinstance(left_src, int) and left_src == right_src) else make("right", right_src)

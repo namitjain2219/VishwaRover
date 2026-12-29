@@ -58,7 +58,7 @@ Health check: correct calibration → rows off by **0.12 px (OK)**. Right camera
 
 ## 5. How to do it (with hardware)
 1. `python -m calibration.make_board` → print `calibration/boards/chessboard_10x7_25mm.pdf` at **100% / Actual size**. Check that the 100 mm line really measures 100 mm, glue the board **flat** on stiff board, measure a square, and put the real size in `config.yaml → calibration.square_mm`.
-2. Measure the lens-centre distance with a ruler → `calibration.measured_baseline_mm`.
+2. Measure the lens-centre distance with a ruler, straight from lens to lens (slanted if one phone is higher) → `calibration.measured_baseline_mm`.
 3. Rover **still**, good even light, cameras on the **full-quality** stream (the default).
 4. `python -m calibration.capture_pairs`. One person holds the board and follows the on-screen hint ("move to the TOP-LEFT", "bring it CLOSER", "turn LEFT"…). A pair saves automatically when the board is held **still** and the view is **new**. Aim for 30. Keys: SPACE save now, U undo, **C finish + calibrate**, Q quit.
 5. Read the verdict. All OK → `calibration/stereo_params.yml` + `calibration_report.json` are saved. **Commit both to GitHub** so the whole team uses the same calibration.
