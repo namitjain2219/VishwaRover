@@ -1,0 +1,14 @@
+1/4 clock sync with the ESP32 ...
+    clocks aligned (round trip 0.0 ms - smaller = more exact)
+2/4 recording both cameras ...
+3/4 blinking the LED 5 times ...
+4/4 finding the LED + measuring ...
+
+===== LED sync test (stream2) =====
+ESP32 clock aligned with the laptop (round trip 0.0 ms)
+ left: delay  186.1 ms (+-16)  arrival 229.1 ms  fps 15.2  blinks 5/5  camera timestamps used
+right: delay  270.3 ms (+-17)  arrival 313.9 ms  fps 15.0  blinks 5/5  camera timestamps used
+left-right sync error: -84.2 ms  (one frame = 66 ms)
+-> more than one frame apart: ALWAYS use stop-and-shoot for mapping (record_run.py).
+full result: <recordings folder>\sync_test_20261229_235655.yaml
+(simulation: camera_timing.yaml NOT changed)

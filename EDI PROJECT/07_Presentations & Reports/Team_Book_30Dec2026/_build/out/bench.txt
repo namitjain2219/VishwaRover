@@ -1,0 +1,4 @@
+recipe               valid  median err  off >10cm  ms/pair
+A raw                  53%       0.68%       1.4%       91
+B CLAHE                53%       0.75%       1.9%       86
+C CLAHE+LR+WLS         45%       0.62%       1.3%      178

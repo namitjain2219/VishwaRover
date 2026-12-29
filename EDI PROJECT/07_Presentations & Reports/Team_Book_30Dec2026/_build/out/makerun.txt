@@ -1,0 +1,22 @@
+rendering a simulated run to ..\rec\judge
+  [0000] start true x +0.00 y +0.00 h +0   odometry x +0.00 y +0.00 h +0.0
+  [0001] drive true x +0.30 y +0.00 h +0   odometry x +0.32 y -0.00 h -0.8
+  [0002] drive true x +0.60 y +0.00 h +0   odometry x +0.63 y -0.01 h -0.9
+  [0003] drive true x +0.90 y +0.00 h +0   odometry x +0.93 y -0.01 h -1.0
+  [0004] turn  true x +0.90 y +0.00 h +30   odometry x +0.93 y -0.02 h +30.1
+  [0005] turn  true x +0.90 y +0.00 h +60   odometry x +0.93 y -0.02 h +62.3
+  [0006] turn  true x +0.90 y +0.00 h +90   odometry x +0.93 y -0.02 h +93.4
+  [0007] turn  true x +0.90 y +0.00 h +120   odometry x +0.93 y -0.02 h +124.4
+  [0008] turn  true x +0.90 y +0.00 h +150   odometry x +0.93 y -0.02 h +155.5
+  [0009] turn  true x +0.90 y +0.00 h -180   odometry x +0.93 y -0.02 h -173.4
+  [0010] drive true x +0.60 y -0.00 h -180   odometry x +0.62 y -0.06 h -173.4
+  [0011] drive true x +0.30 y -0.00 h -180   odometry x +0.31 y -0.10 h -173.0
+  [0012] drive true x -0.00 y -0.00 h -180   odometry x +0.00 y -0.13 h -173.1
+  [0013] turn  true x -0.00 y -0.00 h -150   odometry x +0.00 y -0.13 h -141.8
+  [0014] turn  true x -0.00 y -0.00 h -120   odometry x +0.00 y -0.14 h -110.6
+  [0015] turn  true x -0.00 y -0.00 h -90   odometry x +0.00 y -0.14 h -79.1
+  [0016] turn  true x -0.00 y -0.00 h -60   odometry x -0.00 y -0.13 h -48.0
+  [0017] turn  true x -0.00 y -0.00 h -30   odometry x +0.00 y -0.14 h -16.6
+  [0018] turn  true x -0.00 y -0.00 h +0   odometry x +0.00 y -0.14 h +14.8
+done. Build the map with:
+  python -m mapping.build_map "..\rec\judge"

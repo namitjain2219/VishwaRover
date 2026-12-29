@@ -1,0 +1,20 @@
+recording to <recordings folder>\run_20261229_235657_judge
+clocks aligned with the ESP32 (round trip 0.0 ms)
+  [0000] start x +0.00 y +0.00 h +0.0  gap +116 ms  sharp 2952/2961
+  [0001] drive x +0.30 y +0.00 h +0.0  gap -82 ms  sharp 1116/1109
+  [0002] drive x +0.60 y +0.00 h +0.0  gap +52 ms  sharp 1036/1040
+  [0003] drive x +0.90 y +0.00 h +0.0  gap -82 ms  sharp 962/980
+  [0004] turn  x +0.90 y +0.00 h +30.0  gap -15 ms  sharp 1058/1053
+  [0005] drive x +1.16 y +0.15 h +30.0  gap -15 ms  sharp 991/1003
+
+===== run summary =====
+          pairs: 6
+   failed_moves: 0
+      not_still: 0
+     pose_moved: 0
+        no_pair: 0
+        aborted: 
+     duration_s: 13.8
+    mean_gap_ms: 60.1
+ mean_sharpness: 1355.0
+         folder: <recordings folder>\run_20261229_235657_judge

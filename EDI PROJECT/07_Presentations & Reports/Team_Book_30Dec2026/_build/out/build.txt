@@ -1,0 +1,40 @@
+building map of judge: 19 frames, baseline 12.0 cm, focal 500 px
+  [0000] start  x +0.00 y +0.00 h   +0.0  depth 35%  trust 0.68 accept    
+  [0001] vo     x +0.31 y +0.01 h   -0.2  depth 36%  trust 0.79 accept    
+  [0002] vo     x +0.62 y +0.00 h   -0.2  depth 34%  trust 0.87 accept    
+  [0003] vo     x +0.90 y +0.01 h   -0.2  depth 29%  trust 0.84 accept    
+  [0004] vo     x +0.92 y +0.01 h  +29.4  depth 46%  trust 0.74 accept    
+  [0005] vo     x +0.91 y +0.00 h  +59.4  depth 54%  trust 0.69 accept    
+  [0006] vo     x +0.90 y -0.00 h  +89.1  depth 50%  trust 0.94 accept    
+  [0007] wheels x +0.90 y -0.00 h +120.1  depth 52%  trust 0.61 downweight
+  [0008] vo     x +0.83 y -0.05 h +148.8  depth 54%  trust 0.59 downweight
+  [0009] vo     x +0.84 y -0.04 h +179.0  depth 50%  trust 0.94 accept    
+  [0010] vo     x +0.54 y -0.04 h +179.0  depth 43%  trust 0.94 accept    
+  [0011] vo     x +0.24 y -0.02 h +180.0  depth 35%  trust 0.90 accept    
+  [0012] wheels x -0.05 y -0.02 h +179.6  depth 22%  trust 0.83 accept    
+  [0013] wheels x -0.05 y +0.05 h -151.5  depth 26%  trust 0.60 downweight
+  [0014] wheels x -0.05 y +0.04 h -120.4  depth 47%  trust 0.77 accept    
+  [0015] vo     x -0.07 y +0.05 h  -89.9  depth 53%  trust 0.73 accept    
+  [0016] vo     x +0.00 y +0.06 h  -62.0  depth 57%  trust 0.58 downweight
+  [0017] vo     x -0.02 y +0.04 h  -31.3  depth 49%  trust 0.71 accept    
+  [0018] vo     x -0.05 y +0.00 h   -0.2  depth 35%  trust 0.57 downweight loop->0
+pose graph: 1 loop closure(s) -> path straightened
+
+===== map report =====
+               run: judge
+            engine: open3d
+            folder: results\judge
+            frames: 19
+          accepted: 14
+      downweighted: 5
+          rejected: 0
+     loop_closures: 1
+           seconds: 58.6
+      ms_per_frame: 824.0
+      fused_frames: 19
+            points: 58651
+         triangles: 288525
+             floor: {'free_m2': 11.55, 'blocked_m2': 1.33, 'known_m2': 12.88}
+         frontiers: [{'xy': [3.5323768925208237, -0.15724123873993445], 'cells': 131}, {'xy': [0.702876626232878, 0.526737103173788], 'cells': 86}, {'xy': [0.09625517920445437, -0.5162054032861603], 'cells': 72}, {'xy': [1.3314278518771274, -1.4799253732561302], 'cells': 37}, {'xy': [-0.38985593190665657, 1.4275445967138398], 'cells': 36}, {'xy': [1.902055832799226, -1.6003148804103433], 'cells': 34}, {'xy': [2.3010923439554123, -1.6109132576922904], 'cells': 29}, {'xy': [2.8437979142471894, 1.5261557078249512], 'cells': 26}, {'xy': [2.7059774014266766, -1.78495540328616], 'cells': 18}, {'xy': [1.8297869252362002, -1.2024157207464776], 'cells': 14}]
+              grid: {'origin': [-1.7273559319066567, -2.623844292175049], 'cell_m': 0.05}
+  trajectory_error: {'map': {'mean_cm': 3.1, 'max_cm': 6.6, 'end_cm': 0.5, 'mean_deg': 0.52, 'max_deg': 1.34}, 'before_loop_closure': {'mean_cm': 4.2, 'max_cm': 8.7, 'end_cm': 5.0, 'mean_deg': 0.63, 'max_deg': 1.99}, 'wheels_only': {'mean_cm': 7.3, 'max_cm': 13.7, 'end_cm': 13.5, 'mean_deg': 6.01, 'max_deg': 14.75}}

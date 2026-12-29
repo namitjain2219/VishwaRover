@@ -1,0 +1,4 @@
+cameras as calibrated: OK - calibration is still good
+   1208 matches, row difference median 0.12 px, 90% under 0.27 px
+right camera bumped 0.34 deg: RECALIBRATE - a camera moved - recalibrate before mapping
+   1187 matches, row difference median 6.20 px, 90% under 6.49 px
